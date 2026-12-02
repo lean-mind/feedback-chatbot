@@ -8,12 +8,12 @@ the model, stores the structured feedback and serves the widget bundle.
 > (`git subtree split --prefix=sirvi-feedback`). Nothing in it depends on the course app, and
 > the course app (`../frontend`) only attaches it with a `<script>` tag, like any other site.
 
-| Directory    | Contents                                                                          |
-| ------------ | --------------------------------------------------------------------------------- |
-| `server/`    | Go module (standard library only): API, prompt, OpenRouter adapter, report store. |
-| `widget/`    | Vue custom element built into one `sirvi-feedback.js`, plus a demo page.          |
-| `docs/`      | Step-by-step guide (Spanish) to get an OpenRouter key and connect the model.      |
-| `Dockerfile` | One image with the server and the widget, ready for Coolify.                      |
+| Directory    | Contents                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server/`    | Go module (standard library only): API, prompt, OpenRouter adapter, report store.                                                                  |
+| `widget/`    | Vue custom element built into one `sirvi-feedback.js`, plus a demo page.                                                                           |
+| `docs/`      | Landing page with diagrams (`docs/index.html`), model connection guide and migration plan to its own repository (`docs/MIGRACION.md`), in Spanish. |
+| `Dockerfile` | One image with the server and the widget, ready for Coolify.                                                                                       |
 
 ```
 course page ──<script>──▶ /widget/sirvi-feedback.js

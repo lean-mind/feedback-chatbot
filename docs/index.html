@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sirvi feedback</title>
+    <meta
+      name="description"
+      content="Chatbot incrustable que recoge el feedback de los alumnos mientras hacen el curso y lo convierte en JSON estructurado."
+    />
+    <style>
+      :root {
+        --bg: #0e101b;
+        --surface: #191c2d;
+        --surface-raised: #202338;
+        --border: #2b2f46;
+        --text: #f4f3ff;
+        --text-muted: #b6b6ca;
+        --accent: #c08aff;
+        --accent-soft: #2a1e4d;
+        --teal: #3ab2c1;
+        --teal-soft: #12313a;
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --warn-soft: #2e2410;
+        --code-bg: #0d1117;
+        --code-text: #e6edf3;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme='dark']) {
+          --bg: #f7f8fc;
+          --surface: #ffffff;
+          --surface-raised: #eef0f8;
+          --border: #d9dceb;
+          --text: #14172b;
+          --text-muted: #50567a;
+          --accent: #5046e5;
+          --accent-soft: #eeedff;
+          --teal: #06707e;
+          --teal-soft: #dff3f5;
+          --ok: #047857;
+          --warn: #8a5a00;
+          --warn-soft: #fcf0d2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--text);
+        background: var(--bg);
+        font:
+          16px/1.6 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 3rem 1rem 4rem;
+      }
+      a {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(2rem, 6vw, 3rem);
+        line-height: 1.1;
+      }
+      h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.45rem;
+      }
+      h3 {
+        margin: 1.25rem 0 0.5rem;
+        font-size: 1.05rem;
+      }
+      p,
+      ul,
+      ol {
+        margin: 0 0 0.85rem;
+      }
+      li {
+        margin-bottom: 0.3rem;
+      }
+      code {
+        padding: 0.1rem 0.35rem;
+        border-radius: 0.3rem;
+        background: var(--surface-raised);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+      }
+      pre {
+        margin: 0 0 0.85rem;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        border-radius: 0.6rem;
+        color: var(--code-text);
+        background: var(--code-bg);
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 1.5rem;
+        align-items: center;
+        margin-bottom: 2.5rem;
+      }
+      .mascot {
+        width: 120px;
+        height: 120px;
+        padding: 8px;
+        border-radius: 50%;
+        color: var(--bg);
+        background: var(--text);
+      }
+      .tagline {
+        margin: 0.6rem 0 1rem;
+        color: var(--text-muted);
+        font-size: 1.15rem;
+      }
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .pills li {
+        margin: 0;
+        padding: 0.2rem 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--text-muted);
+        background: var(--surface);
+        font-size: 0.85rem;
+      }
+      nav.toc {
+        margin-bottom: 2rem;
+        padding: 0.9rem 1.1rem;
+        border: 1px solid var(--border);
+        border-radius: 0.8rem;
+        background: var(--surface);
+        font-size: 0.92rem;
+      }
+      nav.toc ol {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+        gap: 0.2rem 1.5rem;
+        margin: 0;
+        padding-left: 1.2rem;
+      }
+      section {
+        margin: 0 0 1.5rem;
+        padding: 1.5rem 1.4rem 1.1rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: var(--surface);
+      }
+      .lead {
+        color: var(--text-muted);
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .card {
+        padding: 1rem 1.1rem;
+        border: 1px solid var(--border);
+        border-radius: 0.8rem;
+        background: var(--surface-raised);
+      }
+      .card h3 {
+        margin-top: 0;
+      }
+      .card.before {
+        border-left: 4px solid var(--warn);
+      }
+      .card.after {
+        border-left: 4px solid var(--ok);
+      }
+      .callout {
+        margin: 0 0 0.85rem;
+        padding: 0.7rem 0.9rem;
+        border-left: 4px solid var(--warn);
+        border-radius: 0.4rem;
+        background: var(--warn-soft);
+      }
+      .callout strong {
+        color: var(--warn);
+      }
+      .callout.tip {
+        border-left-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .callout.tip strong {
+        color: var(--accent);
+      }
+      .steps {
+        counter-reset: step;
+        margin: 0 0 1rem;
+        padding: 0;
+        list-style: none;
+      }
+      .steps > li {
+        position: relative;
+        margin-bottom: 1rem;
+        padding-left: 2.8rem;
+      }
+      .steps > li::before {
+        position: absolute;
+        top: 0;
+        left: 0;
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--bg);
+        background: var(--accent);
+        content: counter(step);
+        counter-increment: step;
+        font-weight: 700;
+      }
+      .table-wrap {
+        margin-bottom: 0.85rem;
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+      figure {
+        margin: 0.5rem 0 1rem;
+      }
+      figcaption {
+        margin-top: 0.4rem;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+      }
+      .diagram {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .diagram text {
+        fill: var(--text);
+        font:
+          600 13px Inter,
+          system-ui,
+          sans-serif;
+      }
+      .diagram .small {
+        fill: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 400;
+      }
+      .diagram .label {
+        fill: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 600;
+      }
+      .diagram .box {
+        fill: var(--surface-raised);
+        stroke: var(--border);
+        stroke-width: 1.5;
+      }
+      .diagram .box.accent {
+        fill: var(--accent-soft);
+        stroke: var(--accent);
+      }
+      .diagram .box.teal {
+        fill: var(--teal-soft);
+        stroke: var(--teal);
+      }
+      .diagram .zone {
+        fill: none;
+        stroke: var(--border);
+        stroke-width: 1.5;
+        stroke-dasharray: 6 5;
+      }
+      .diagram .line {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2;
+      }
+      .diagram .line.muted {
+        stroke: var(--text-muted);
+        stroke-dasharray: 5 4;
+      }
+      .diagram .life {
+        stroke: var(--border);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 4;
+      }
+      .diagram .head {
+        fill: var(--accent);
+      }
+      .diagram .head.muted {
+        fill: var(--text-muted);
+      }
+      footer {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+      }
+      @media (max-width: 600px) {
+        .hero {
+          grid-template-columns: 1fr;
+          justify-items: start;
+        }
+        .mascot {
+          width: 88px;
+          height: 88px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <svg
+          class="mascot"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <g stroke-width="3.2">
+            <path d="M60 70 L42 52 M60 70 L86 78 M60 70 L46 92 M60 70 L74 98 M86 78 L74 98" />
+            <path d="M76 55 L64 64" />
+            <path d="M42 52 L35 36" />
+            <path d="M29 33 L35 37 L41 31" />
+          </g>
+          <g fill="currentColor" stroke="none">
+            <circle cx="60" cy="70" r="12" />
+            <circle cx="42" cy="52" r="4.5" />
+            <circle cx="86" cy="78" r="6" />
+            <circle cx="46" cy="92" r="6.5" />
+            <circle cx="74" cy="98" r="5" />
+          </g>
+          <g transform="translate(80 40) rotate(10)">
+            <path
+              d="M-18 6 a18 16 0 0 1 36 0 v4 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4 z"
+              fill="currentColor"
+              stroke="none"
+            />
+            <path d="M0 -10 V-16" stroke-width="2.6" />
+            <circle cx="0" cy="-18.5" r="2.6" fill="currentColor" stroke="none" />
+            <circle cx="-20.5" cy="5" r="3" fill="currentColor" stroke="none" />
+            <g fill="var(--text)" stroke="none">
+              <circle cx="-6.5" cy="2" r="3.4" />
+              <circle cx="6.5" cy="2" r="3.4" />
+            </g>
+          </g>
+          <g transform="translate(33 22) rotate(-18)">
+            <path d="M-13 3 a13 12 0 0 1 26 0 z" fill="currentColor" stroke="none" />
+            <circle cx="0" cy="-10.5" r="2.2" fill="currentColor" stroke="none" />
+            <path d="M-17 5.5 H17" stroke-width="3" />
+            <path
+              d="M-4.5 -5 l-3.2 2.6 l3.2 2.6 M4.5 -5 l3.2 2.6 l-3.2 2.6 M1.6 -6.4 l-3.2 7.6"
+              stroke="var(--text)"
+              stroke-width="1.6"
+            />
+          </g>
+        </svg>
+        <div>
+          <h1>Sirvi feedback</h1>
+          <p class="tagline">
+            El robot camarero de Sirviendo Código pregunta a los alumnos qué tal va el curso
+            <strong>mientras lo hacen</strong>, conversando, y entrega al equipo un feedback
+            estructurado en JSON.
+          </p>
+          <ul class="pills">
+            <li>Web Component &lt;sirvi-feedback&gt;</li>
+            <li>32 KB gzip</li>
+            <li>Servidor Go sin dependencias</li>
+            <li>OpenRouter + DeepSeek</li>
+            <li>Docker · Coolify</li>
+          </ul>
+        </div>
+      </header>
+
+      <nav class="toc" aria-label="Contenido">
+        <ol>
+          <li><a href="#problema">El problema y la idea</a></li>
+          <li><a href="#resultado">Qué obtiene el equipo</a></li>
+          <li><a href="#vista">Vista general</a></li>
+          <li><a href="#conversacion">Una conversación, paso a paso</a></li>
+          <li><a href="#momentos">Cuándo pregunta Sirvi</a></li>
+          <li><a href="#arquitectura">Arquitectura del servidor</a></li>
+          <li><a href="#integrar">Integrarlo en otra web</a></li>
+          <li><a href="#desplegar">Desplegar</a></li>
+          <li><a href="#seguridad">Seguridad y límites</a></li>
+          <li><a href="#repo">Estructura y desarrollo</a></li>
+        </ol>
+      </nav>
+
+      <section id="problema" aria-labelledby="problema-title">
+        <h2 id="problema-title">El problema y la idea</h2>
+        <p class="lead">
+          Mejorar un curso exige saber qué esperaba el alumno, dónde se atascó y qué cambiaría. Las
+          herramientas habituales llegan tarde o se quedan cortas.
+        </p>
+        <div class="cards">
+          <div class="card before">
+            <h3>Hoy: la encuesta del final</h3>
+            <ul>
+              <li>Llega cuando el alumno ya ha olvidado lo que le costó del módulo 2.</li>
+              <li>Pocas respuestas: es un formulario más.</li>
+              <li>Preguntas cerradas: no explican el <em>porqué</em>.</li>
+              <li>Quien abandona a mitad nunca la rellena.</li>
+            </ul>
+          </div>
+          <div class="card after">
+            <h3>Con Sirvi: conversación en el momento</h3>
+            <ul>
+              <li>
+                Pregunta al <strong>empezar</strong> (expectativas) y al
+                <strong>acabar cada módulo</strong> (qué funcionó, qué no).
+              </li>
+              <li>Habla como una persona: una pregunta cada vez y repregunta lo interesante.</li>
+              <li>3–6 respuestas y se despide. Nunca insiste.</li>
+              <li>
+                El LLM convierte la charla en un <strong>informe JSON</strong> listo para analizar.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <p>
+          Y es <strong>incrustable</strong>: cualquier curso o web lo instala con dos etiquetas
+          HTML, sin depender de su framework.
+        </p>
+      </section>
+
+      <section id="resultado" aria-labelledby="resultado-title">
+        <h2 id="resultado-title">Qué obtiene el equipo</h2>
+        <p>
+          Cada vez que Sirvi aprende algo útil, el servidor guarda un informe por línea en
+          <code>/data/reports.jsonl</code>. El curso, el momento y el módulo los pone el servidor,
+          no el modelo:
+        </p>
+        <pre><code>{
+  "receivedAt": "2026-12-02T10:31:25Z",
+  "courseId": "agentes-java",
+  "moment": "module-completed",
+  "moduleId": "modelos",
+  "expectations": [],
+  "concerns": ["No sé si me dará tiempo a seguir el ritmo"],
+  "highlights": ["Ver la petición y respuesta del proveedor aclaró mucho"],
+  "painPoints": ["El lab 3 va demasiado rápido"],
+  "suggestions": ["Añadir una pausa con un ejemplo intermedio en el lab 3"],
+  "experienceLevel": "intermediate",
+  "sentiment": "mixed",
+  "satisfaction": 4,
+  "summary": "Le gusta el enfoque práctico, pero pide más pausa en el lab 3."
+}</code></pre>
+        <p>Se consultan con el token de administración:</p>
+        <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  "https://feedback.example.com/api/feedback/reports?courseId=agentes-java"</code></pre>
+      </section>
+
+      <section id="vista" aria-labelledby="vista-title">
+        <h2 id="vista-title">Vista general</h2>
+        <figure>
+          <svg class="diagram" viewBox="0 0 900 330" role="img" aria-labelledby="d1-title d1-desc">
+            <title id="d1-title">Componentes de Sirvi feedback</title>
+            <desc id="d1-desc">
+              La página del curso carga el widget desde el servidor Go y le envía la conversación.
+              El servidor añade la API key, llama a OpenRouter, que usa DeepSeek, y guarda los
+              informes en un volumen. El equipo del curso los lee con un token de administración.
+            </desc>
+            <defs>
+              <marker
+                id="a1"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path class="head" d="M0 0 L10 5 L0 10 z" />
+              </marker>
+              <marker
+                id="a1m"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto-start-reverse"
+              >
+                <path class="head muted" d="M0 0 L10 5 L0 10 z" />
+              </marker>
+            </defs>
+
+            <rect class="zone" x="10" y="20" width="250" height="200" rx="14" />
+            <text class="label" x="26" y="42">Navegador del alumno</text>
+            <rect class="box" x="30" y="60" width="210" height="60" rx="10" />
+            <text x="135" y="86" text-anchor="middle">Página del curso</text>
+            <text class="small" x="135" y="105" text-anchor="middle">
+              cualquier web o framework
+            </text>
+            <rect class="box accent" x="30" y="140" width="210" height="62" rx="10" />
+            <text x="135" y="166" text-anchor="middle">&lt;sirvi-feedback&gt;</text>
+            <text class="small" x="135" y="185" text-anchor="middle">Shadow DOM · Vue dentro</text>
+
+            <rect class="zone" x="320" y="20" width="290" height="290" rx="14" />
+            <text class="label" x="336" y="42">Servidor (Docker en Coolify)</text>
+            <rect class="box teal" x="340" y="60" width="250" height="110" rx="10" />
+            <text x="465" y="86" text-anchor="middle">sirvi-feedback (Go)</text>
+            <text class="small" x="465" y="108" text-anchor="middle">
+              /widget/sirvi-feedback.js
+            </text>
+            <text class="small" x="465" y="126" text-anchor="middle">POST /api/feedback/chat</text>
+            <text class="small" x="465" y="144" text-anchor="middle">
+              GET /api/feedback/reports
+            </text>
+            <text class="small" x="465" y="162" text-anchor="middle">🔑 OPENROUTER_API_KEY</text>
+            <rect class="box" x="340" y="220" width="250" height="60" rx="10" />
+            <text x="465" y="246" text-anchor="middle">Volumen /data</text>
+            <text class="small" x="465" y="265" text-anchor="middle">reports.jsonl</text>
+
+            <rect class="box" x="680" y="60" width="200" height="60" rx="10" />
+            <text x="780" y="86" text-anchor="middle">OpenRouter</text>
+            <text class="small" x="780" y="105" text-anchor="middle">enruta el modelo</text>
+            <rect class="box" x="680" y="150" width="200" height="60" rx="10" />
+            <text x="780" y="176" text-anchor="middle">DeepSeek</text>
+            <text class="small" x="780" y="195" text-anchor="middle">
+              u otro modelo de OpenRouter
+            </text>
+            <rect class="box" x="680" y="250" width="200" height="60" rx="10" />
+            <text x="780" y="276" text-anchor="middle">Equipo del curso</text>
+            <text class="small" x="780" y="295" text-anchor="middle">curl / análisis</text>
+
+            <path class="line muted" d="M240 90 H300 V80 H336" marker-end="url(#a1m)" />
+            <text class="small" x="262" y="74">carga el script</text>
+            <path class="line" d="M240 171 H300 V130 H336" marker-end="url(#a1)" />
+            <text class="small" x="250" y="160">conversación</text>
+            <path class="line" d="M590 90 H676" marker-end="url(#a1)" />
+            <path class="line" d="M780 120 V146" marker-end="url(#a1)" />
+            <path class="line" d="M465 170 V216" marker-end="url(#a1)" />
+            <text class="small" x="472" y="198">informe JSON</text>
+            <path class="line muted" d="M680 280 H594" marker-end="url(#a1m)" />
+            <text class="small" x="606" y="272">token admin</text>
+          </svg>
+          <figcaption>
+            La API key solo existe en el servidor. El navegador habla con el servidor, nunca con
+            OpenRouter.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="conversacion" aria-labelledby="conversacion-title">
+        <h2 id="conversacion-title">Una conversación, paso a paso</h2>
+        <figure>
+          <svg class="diagram" viewBox="0 0 900 420" role="img" aria-labelledby="d2-title d2-desc">
+            <title id="d2-title">Secuencia de un turno de conversación</title>
+            <desc id="d2-desc">
+              El alumno escribe. El widget envía el contexto y todos los mensajes al servidor. El
+              servidor valida, construye el prompt y llama a OpenRouter. Interpreta el JSON del
+              modelo, guarda el informe si lo hay y devuelve la respuesta al widget.
+            </desc>
+            <defs>
+              <marker
+                id="a2"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path class="head" d="M0 0 L10 5 L0 10 z" />
+              </marker>
+              <marker
+                id="a2m"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path class="head muted" d="M0 0 L10 5 L0 10 z" />
+              </marker>
+            </defs>
+            <g>
+              <rect class="box" x="20" y="10" width="130" height="40" rx="8" />
+              <text x="85" y="35" text-anchor="middle">Alumno</text>
+              <rect class="box accent" x="210" y="10" width="150" height="40" rx="8" />
+              <text x="285" y="35" text-anchor="middle">Widget</text>
+              <rect class="box teal" x="440" y="10" width="170" height="40" rx="8" />
+              <text x="525" y="35" text-anchor="middle">Servidor Go</text>
+              <rect class="box" x="700" y="10" width="170" height="40" rx="8" />
+              <text x="785" y="35" text-anchor="middle">OpenRouter</text>
+            </g>
+            <path class="life" d="M85 50 V410 M285 50 V410 M525 50 V410 M785 50 V410" />
+
+            <path class="line" d="M85 85 H281" marker-end="url(#a2)" />
+            <text class="small" x="95" y="78">escribe y pulsa Enviar</text>
+
+            <path class="line" d="M285 125 H521" marker-end="url(#a2)" />
+            <text class="small" x="295" y="110">POST /api/feedback/chat</text>
+            <text class="small" x="295" y="122">{ context, messages }</text>
+
+            <rect class="box" x="540" y="140" width="230" height="74" rx="8" />
+            <text class="small" x="552" y="160">1. CORS + límite por IP</text>
+            <text class="small" x="552" y="177">2. valida curso, rol y tamaños</text>
+            <text class="small" x="552" y="194">3. prompt de sistema propio</text>
+            <text class="small" x="552" y="208">(curso y módulo como datos)</text>
+
+            <path class="line" d="M525 240 H781" marker-end="url(#a2)" />
+            <text class="small" x="535" y="232">chat/completions · JSON mode</text>
+            <path class="line muted" d="M785 275 H529" marker-end="url(#a2m)" />
+            <text class="small" x="600" y="268">{"reply", "feedback"?, …}</text>
+
+            <rect class="box" x="540" y="290" width="230" height="56" rx="8" />
+            <text class="small" x="552" y="310">4. interpreta y normaliza el JSON</text>
+            <text class="small" x="552" y="327">5. si hay feedback ➜ reports.jsonl</text>
+
+            <path class="line muted" d="M525 370 H289" marker-end="url(#a2m)" />
+            <text class="small" x="300" y="362">{ reply, feedback, conversationComplete }</text>
+            <path class="line muted" d="M285 400 H89" marker-end="url(#a2m)" />
+            <text class="small" x="95" y="392">respuesta de Sirvi · «Feedback registrado»</text>
+          </svg>
+          <figcaption>
+            El servidor no guarda estado de la conversación: el widget manda el historial en cada
+            turno (máximo 30 mensajes de 2000 caracteres).
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="momentos" aria-labelledby="momentos-title">
+        <h2 id="momentos-title">Cuándo pregunta Sirvi</h2>
+        <figure>
+          <svg class="diagram" viewBox="0 0 900 260" role="img" aria-labelledby="d3-title d3-desc">
+            <title id="d3-title">Momentos que abren una conversación</title>
+            <desc id="d3-desc">
+              Tres disparadores: la primera visita al curso, el aviso de módulo terminado desde la
+              página y la apertura manual. Los dos primeros muestran una invitación una sola vez por
+              curso y navegador. Al abrirla empieza una conversación de tres a seis respuestas que
+              produce el informe.
+            </desc>
+            <defs>
+              <marker
+                id="a3"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path class="head" d="M0 0 L10 5 L0 10 z" />
+              </marker>
+            </defs>
+            <rect class="box" x="10" y="20" width="250" height="56" rx="10" />
+            <text x="135" y="44" text-anchor="middle">Primera visita al curso</text>
+            <text class="small" x="135" y="62" text-anchor="middle">automático</text>
+            <rect class="box" x="10" y="100" width="250" height="56" rx="10" />
+            <text x="135" y="124" text-anchor="middle">Módulo terminado</text>
+            <text class="small" x="135" y="142" text-anchor="middle">
+              SirviFeedback.moduleCompleted()
+            </text>
+            <rect class="box" x="10" y="180" width="250" height="56" rx="10" />
+            <text x="135" y="204" text-anchor="middle">El alumno lo abre</text>
+            <text class="small" x="135" y="222" text-anchor="middle">
+              mascota o SirviFeedback.open()
+            </text>
+
+            <rect class="box accent" x="330" y="45" width="220" height="86" rx="10" />
+            <text x="440" y="74" text-anchor="middle">Invitación</text>
+            <text class="small" x="440" y="94" text-anchor="middle">
+              «¿Me cuentas qué esperas…?»
+            </text>
+            <text class="small" x="440" y="112" text-anchor="middle">
+              1 vez por curso y navegador
+            </text>
+
+            <rect class="box teal" x="620" y="100" width="260" height="86" rx="10" />
+            <text x="750" y="129" text-anchor="middle">Conversación</text>
+            <text class="small" x="750" y="149" text-anchor="middle">
+              3–6 respuestas · 1 pregunta cada vez
+            </text>
+            <text class="small" x="750" y="167" text-anchor="middle">➜ informe JSON</text>
+
+            <path class="line" d="M260 48 H300 V80 H326" marker-end="url(#a3)" />
+            <path class="line" d="M260 128 H300 V100 H326" marker-end="url(#a3)" />
+            <path class="line" d="M550 100 H585 V130 H616" marker-end="url(#a3)" />
+            <text class="small" x="556" y="92">la abre</text>
+            <path class="line" d="M260 208 H585 V160 H616" marker-end="url(#a3)" />
+            <text class="small" x="330" y="200">conversación abierta (sin invitación)</text>
+          </svg>
+          <figcaption>
+            Si el alumno descarta la invitación, no se vuelve a mostrar. Las marcas se guardan en
+            <code>localStorage</code> con la clave <code>sirvi-feedback:&lt;courseId&gt;:…</code>.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section id="arquitectura" aria-labelledby="arquitectura-title">
+        <h2 id="arquitectura-title">Arquitectura del servidor</h2>
+        <p>
+          Hexagonal: el dominio (<code>internal/feedback</code>) define las reglas y dos puertos;
+          los adaptadores los implementan. Cambiar de proveedor de LLM o de almacenamiento es
+          escribir otro adaptador, sin tocar el dominio.
+        </p>
+        <figure>
+          <svg class="diagram" viewBox="0 0 900 330" role="img" aria-labelledby="d4-title d4-desc">
+            <title id="d4-title">Arquitectura hexagonal del servidor</title>
+            <desc id="d4-desc">
+              En el centro, el dominio feedback con la conversación, el prompt, el parseo del modelo
+              y el servicio, y los puertos LanguageModel y ReportStore. A la izquierda el adaptador
+              HTTP que lo usa. A la derecha los adaptadores OpenRouter y JSONL que implementan los
+              puertos. Debajo, config y cmd conectan todo.
+            </desc>
+            <defs>
+              <marker
+                id="a4"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="7"
+                markerHeight="7"
+                orient="auto"
+              >
+                <path class="head" d="M0 0 L10 5 L0 10 z" />
+              </marker>
+            </defs>
+            <rect class="box" x="10" y="90" width="200" height="110" rx="10" />
+            <text x="110" y="118" text-anchor="middle">internal/httpapi</text>
+            <text class="small" x="110" y="140" text-anchor="middle">rutas · CORS · límite IP</text>
+            <text class="small" x="110" y="158" text-anchor="middle">token admin · /widget</text>
+            <text class="small" x="110" y="176" text-anchor="middle">errores ➜ códigos HTTP</text>
+
+            <polygon class="box accent" points="330,60 570,60 640,150 570,240 330,240 260,150" />
+            <text x="450" y="98" text-anchor="middle">internal/feedback</text>
+            <text class="small" x="450" y="120" text-anchor="middle">Conversation.Validate</text>
+            <text class="small" x="450" y="138" text-anchor="middle">SystemPrompt</text>
+            <text class="small" x="450" y="156" text-anchor="middle">ParseModelTurn</text>
+            <text class="small" x="450" y="174" text-anchor="middle">Service.Reply / Reports</text>
+            <text class="label" x="450" y="204" text-anchor="middle">
+              puertos: LanguageModel · ReportStore
+            </text>
+
+            <rect class="box" x="690" y="40" width="200" height="80" rx="10" />
+            <text x="790" y="70" text-anchor="middle">internal/openrouter</text>
+            <text class="small" x="790" y="92" text-anchor="middle">implementa LanguageModel</text>
+            <rect class="box" x="690" y="180" width="200" height="80" rx="10" />
+            <text x="790" y="210" text-anchor="middle">internal/reports</text>
+            <text class="small" x="790" y="232" text-anchor="middle">
+              implementa ReportStore (JSONL)
+            </text>
+
+            <rect class="box teal" x="300" y="270" width="300" height="50" rx="10" />
+            <text x="450" y="300" text-anchor="middle">cmd/sirvi-feedback + internal/config</text>
+
+            <path class="line" d="M210 145 H256" marker-end="url(#a4)" />
+            <text class="small" x="214" y="136">usa</text>
+            <path class="line" d="M686 80 H620 V105" marker-end="url(#a4)" />
+            <path class="line" d="M686 220 H620 V195" marker-end="url(#a4)" />
+            <text class="small" x="628" y="74">implementa</text>
+            <path class="line" d="M450 270 V244" marker-end="url(#a4)" />
+            <text class="small" x="458" y="262">conecta</text>
+          </svg>
+          <figcaption>
+            Solo librería estándar de Go: binario estático de ~9 MB en una imagen distroless.
+          </figcaption>
+        </figure>
+        <h3>Decisiones clave</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Decisión</th>
+                <th>Por qué</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Web Component con Shadow DOM</td>
+                <td>
+                  Funciona en cualquier web y framework; los estilos de la página no lo rompen ni él
+                  rompe la página.
+                </td>
+              </tr>
+              <tr>
+                <td>Servidor propio entre el navegador y el LLM</td>
+                <td>
+                  La API key nunca llega al navegador; el prompt y la validación viven en el
+                  servidor.
+                </td>
+              </tr>
+              <tr>
+                <td>Go, solo librería estándar</td>
+                <td>Imagen mínima, poca RAM en el droplet y nada que actualizar salvo Go.</td>
+              </tr>
+              <tr>
+                <td>OpenRouter</td>
+                <td>
+                  Una key para muchos modelos: cambiar de modelo es cambiar
+                  <code>OPENROUTER_MODEL</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>El servidor fija curso, momento y módulo del informe</td>
+                <td>El modelo no puede atribuir feedback a otro curso o módulo.</td>
+              </tr>
+              <tr>
+                <td>JSON Lines en un volumen</td>
+                <td>
+                  Lo más simple para un PoC con una instancia. Se cambia por una base de datos
+                  implementando <code>ReportStore</code>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="integrar" aria-labelledby="integrar-title">
+        <h2 id="integrar-title">Integrarlo en otra web</h2>
+        <ol class="steps">
+          <li>
+            <strong>Autoriza el dominio.</strong> Añade el origen de la web a
+            <code>ALLOWED_ORIGINS</code> en el servidor (por ejemplo
+            <code>https://curso.leanmind.es</code>). Sin esto, el chat responde <code>403</code>.
+          </li>
+          <li>
+            <strong>Pega dos etiquetas</strong> antes de cerrar <code>&lt;body&gt;</code>:
+            <pre><code>&lt;script src="https://feedback.example.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
+&lt;sirvi-feedback
+  endpoint="https://feedback.example.com/api/feedback/chat"
+  course-id="agentes-java"
+  course-name="Desarrollo de agentes en Java"
+&gt;&lt;/sirvi-feedback&gt;</code></pre>
+          </li>
+          <li>
+            <strong>Avisa de los módulos terminados</strong> (opcional, pero es donde está el
+            valor):
+            <pre><code>window.SirviFeedback?.moduleCompleted({ id: 'modelos', name: 'Modelos' })
+// y, si quieres un enlace «Dar feedback»:
+window.SirviFeedback?.open()</code></pre>
+          </li>
+        </ol>
+
+        <h3>Atributos</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Atributo</th>
+                <th>Obligatorio</th>
+                <th>Descripción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>course-id</code></td>
+                <td>sí</td>
+                <td>
+                  Identificador estable: minúsculas, números y guiones (máx. 64). Agrupa los
+                  informes.
+                </td>
+              </tr>
+              <tr>
+                <td><code>course-name</code></td>
+                <td>no</td>
+                <td>Nombre que Sirvi usa en la conversación.</td>
+              </tr>
+              <tr>
+                <td><code>endpoint</code></td>
+                <td>no</td>
+                <td>
+                  URL del chat. Por defecto <code>/api/feedback/chat</code> en el mismo dominio.
+                </td>
+              </tr>
+              <tr>
+                <td><code>theme</code></td>
+                <td>no</td>
+                <td><code>light</code> para la paleta clara. Oscura por defecto.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Con frameworks</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Stack</th>
+                <th>Qué hacer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>HTML, WordPress, Moodle…</td>
+                <td>Las dos etiquetas tal cual, en la plantilla o en un bloque HTML.</td>
+              </tr>
+              <tr>
+                <td>Vue</td>
+                <td>
+                  Ponlo en <code>index.html</code> o, si va en una plantilla, marca la etiqueta como
+                  custom element:
+                  <code>compilerOptions.isCustomElement: (tag) =&gt; tag === 'sirvi-feedback'</code
+                  >.
+                </td>
+              </tr>
+              <tr>
+                <td>React</td>
+                <td>
+                  Se usa como cualquier etiqueta:
+                  <code>&lt;sirvi-feedback course-id="…" /&gt;</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>Angular</td>
+                <td>
+                  Añade <code>CUSTOM_ELEMENTS_SCHEMA</code> a <code>schemas</code> del componente o
+                  módulo.
+                </td>
+              </tr>
+              <tr>
+                <td>SPA con router</td>
+                <td>
+                  Llama a <code>moduleCompleted</code> cuando la ruta pasa de un módulo a otro.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Adaptar el aspecto</h3>
+        <p>Los colores son variables CSS que la página puede sobrescribir:</p>
+        <pre><code>sirvi-feedback {
+  --sirvi-accent: #3ab2c1;
+  --sirvi-mascot-bg: #ffffff;
+  --sirvi-z-index: 1000;
+}</code></pre>
+        <p class="callout">
+          <strong>¿La web tiene Content Security Policy?</strong> Añade el dominio del servidor a
+          <code>script-src</code> (para el script) y a <code>connect-src</code> (para el chat).
+        </p>
+      </section>
+
+      <section id="desplegar" aria-labelledby="desplegar-title">
+        <h2 id="desplegar-title">Desplegar</h2>
+        <p>
+          Una imagen Docker contiene el servidor y el widget. En Coolify (DigitalOcean): build pack
+          Dockerfile, puerto <code>8080</code>, dominio con HTTPS, volumen en <code>/data</code> y
+          estas variables:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>Para qué</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>OPENROUTER_API_KEY</code></td>
+                <td>Obligatoria. Solo en tiempo de ejecución, nunca en el build.</td>
+              </tr>
+              <tr>
+                <td><code>ALLOWED_ORIGINS</code></td>
+                <td>Obligatoria. Webs que pueden usar el chat, separadas por comas.</td>
+              </tr>
+              <tr>
+                <td><code>ADMIN_TOKEN</code></td>
+                <td>Activa la lectura de informes. Largo y aleatorio.</td>
+              </tr>
+              <tr>
+                <td><code>OPENROUTER_MODEL</code></td>
+                <td>Por defecto <code>deepseek/deepseek-chat</code>.</td>
+              </tr>
+              <tr>
+                <td><code>RATE_LIMIT_PER_MINUTE</code></td>
+                <td>Mensajes por IP y minuto. Por defecto 20.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Paso a paso en el <a href="../README.md">README</a>. Para conseguir la key de OpenRouter,
+          la <a href="guia-conectar-modelo.html">guía de conexión del modelo</a>.
+        </p>
+      </section>
+
+      <section id="seguridad" aria-labelledby="seguridad-title">
+        <h2 id="seguridad-title">Seguridad y límites</h2>
+        <ul>
+          <li>
+            <strong>API key</strong> solo en el servidor; el navegador nunca habla con OpenRouter.
+          </li>
+          <li>
+            <strong>CORS</strong> con lista de dominios permitidos; el resto recibe
+            <code>403</code> antes de llamar al modelo.
+          </li>
+          <li>
+            <strong>Límite por IP</strong> (20 mensajes/minuto por defecto): cada mensaje cuesta
+            dinero.
+          </li>
+          <li>
+            <strong>Validación</strong>: solo roles <code>user</code>/<code>assistant</code>, 30
+            mensajes, 2000 caracteres, cuerpo de 256 KiB.
+          </li>
+          <li>
+            <strong>Informes de administración</strong> tras un token comparado en tiempo constante.
+          </li>
+          <li><strong>Imagen</strong> distroless, sin shell y sin root.</li>
+        </ul>
+        <p class="callout">
+          <strong>Ten en cuenta:</strong> los alumnos son anónimos y el texto de los informes lo
+          escribe un LLM a partir de lo que dice el alumno. Trátalo como texto no confiable al
+          mostrarlo o procesarlo.
+        </p>
+        <h3>Limitaciones conocidas</h3>
+        <ul>
+          <li>
+            Los informes van a un fichero: una sola instancia. Varias réplicas necesitan una base de
+            datos.
+          </li>
+          <li>
+            Con Cloudflare u otro proxy delante de Coolify, el límite por IP vería la IP del proxy:
+            ajustar antes.
+          </li>
+          <li>Interfaz solo en español.</li>
+        </ul>
+      </section>
+
+      <section id="repo" aria-labelledby="repo-title">
+        <h2 id="repo-title">Estructura y desarrollo</h2>
+        <pre><code>sirvi-feedback/
+├── server/      Go: API, prompt, adaptadores (go test -race ./...)
+├── widget/      Web Component: build ➜ dist/sirvi-feedback.js · demo en npm run dev
+├── docs/        esta página, guía del modelo y migración
+├── Dockerfile   servidor + widget en una imagen
+└── README.md    referencia técnica: API, variables, Coolify</code></pre>
+        <p>En local, con dos terminales:</p>
+        <pre><code># 1. Servidor (sirve el widget de widget/dist)
+cd widget &amp;&amp; npm install &amp;&amp; npm run build
+cd ../server
+OPENROUTER_API_KEY=sk-or-v1-… ALLOWED_ORIGINS=http://127.0.0.1:5180 \
+DATA_DIR=./.data WIDGET_DIR=../widget/dist go run ./cmd/sirvi-feedback
+
+# 2. Página de demo que incrusta el widget
+cd widget &amp;&amp; npm run dev     # http://127.0.0.1:5180</code></pre>
+      </section>
+
+      <footer>
+        Sirvi feedback · Sirviendo Código · LeanMind. Pasar a repositorio propio:
+        <a href="MIGRACION.md">MIGRACION.md</a>.
+      </footer>
+    </main>
+  </body>
+</html>
