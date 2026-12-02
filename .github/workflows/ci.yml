@@ -54,5 +54,20 @@ jobs:
         with:
           context: .
           push: false
+          load: true
+          tags: feedback-chatbot:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Smoke test the container
+        run: |
+          docker run -d --name smoke -p 8080:8080 \
+            -e LLM_API_KEY=ci -e ALLOWED_ORIGINS='*' feedback-chatbot:ci
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:8080/healthz && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/healthz | grep -q '"status":"ok"'
+          curl -fsS -o /dev/null http://127.0.0.1:8080/widget/sirvi-feedback.js
+      - name: Container logs
+        if: failure()
+        run: docker logs smoke
