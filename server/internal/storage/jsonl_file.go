@@ -3,9 +3,12 @@ package storage
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -31,18 +34,39 @@ func (f *jsonlFile[T]) append(value T) error {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	file, err := os.OpenFile(f.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o640)
+	file, err := os.OpenFile(f.path, os.O_CREATE|os.O_APPEND|os.O_RDWR, 0o640)
 	if err != nil {
 		return err
 	}
-	if _, err := file.Write(append(line, '\n')); err != nil {
+	// A crash can leave the last line without its newline; starting a new line keeps the new
+	// record from being glued to (and lost with) the cut one.
+	record := append(line, '\n')
+	if endsMidLine(file) {
+		record = append([]byte{'\n'}, record...)
+	}
+	if _, err := file.Write(record); err != nil {
 		_ = file.Close()
 		return err
 	}
 	return file.Close()
 }
 
-// readAll calls visit for every stored value in write order.
+func endsMidLine(file *os.File) bool {
+	info, err := file.Stat()
+	if err != nil || info.Size() == 0 {
+		return false
+	}
+	last := make([]byte, 1)
+	if _, err := file.ReadAt(last, info.Size()-1); err != nil {
+		return false
+	}
+	return last[0] != '\n'
+}
+
+// readAll calls visit for every readable value in write order. A line that cannot be read (cut
+// by a crash, edited by hand, written by an older version) is skipped with a warning that names
+// the file and line number, never its content: it holds student text. One bad line must not take
+// down every report, the dashboard and the exports.
 func (f *jsonlFile[T]) readAll(visit func(T)) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -55,14 +79,39 @@ func (f *jsonlFile[T]) readAll(visit func(T)) error {
 	}
 	defer file.Close()
 
-	scanner := bufio.NewScanner(file)
-	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	for scanner.Scan() {
-		var value T
-		if err := json.Unmarshal(scanner.Bytes(), &value); err != nil {
-			return fmt.Errorf("read %s: %w", filepath.Base(f.path), err)
+	reader := bufio.NewReader(file)
+	for number := 1; ; number++ {
+		line, readErr := reader.ReadBytes('\n')
+		if number == 1 {
+			line = bytes.TrimPrefix(line, []byte("\xef\xbb\xbf"))
 		}
-		visit(value)
+		if trimmed := bytes.TrimSpace(line); len(trimmed) > 0 {
+			var value T
+			if err := json.Unmarshal(trimmed, &value); err != nil {
+				slog.Warn("skipping unreadable line", "file", filepath.Base(f.path), "line", number, "error", errorKind(err))
+			} else {
+				visit(value)
+			}
+		}
+		if errors.Is(readErr, io.EOF) {
+			return nil
+		}
+		if readErr != nil {
+			return fmt.Errorf("read %s: %w", filepath.Base(f.path), readErr)
+		}
 	}
-	return scanner.Err()
+}
+
+// errorKind names what is wrong without echoing the text of the line, which json errors can quote.
+func errorKind(err error) string {
+	var syntax *json.SyntaxError
+	var typed *json.UnmarshalTypeError
+	switch {
+	case errors.As(err, &syntax):
+		return "invalid JSON"
+	case errors.As(err, &typed):
+		return "unexpected type for field " + typed.Field
+	default:
+		return "unreadable"
+	}
 }

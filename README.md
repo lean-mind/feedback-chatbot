@@ -140,6 +140,11 @@ cada conversación**, para que una charla larga no cuente varias veces. Campos: 
 (`expectations`, `concerns`, `highlights`, `painPoints`, `suggestions`) de elementos
 `{ "text", "topic" }`.
 
+Si una línea de `reports.jsonl` o `events.jsonl` no se puede leer (un corte de luz a mitad de
+escritura, una edición a mano), el servidor y los comandos la **saltan** y avisan en el log con el
+fichero y el número de línea, nunca con su contenido, que es texto de alumnos. El resto de datos
+se sigue leyendo, y la siguiente escritura empieza en una línea nueva para no pegarse a la cortada.
+
 **Temas.** Cada elemento lleva uno de esta lista cerrada (`server/internal/feedback/topic.go`):
 
 | Tema            | Qué agrupa                              |
