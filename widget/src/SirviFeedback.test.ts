@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SirviFeedback from './SirviFeedback.ce.vue'
 import { defineSirviFeedback } from './define'
 import { learnerId, newId } from './feedback-triggers'
+import { requestFeedbackTurn } from './feedback-client'
 import { moduleCompleted, openFeedback } from './public-api'
+import styles from './SirviFeedback.css?raw'
 
 const course = { courseId: 'agentes-java', courseName: 'Agentes en Java' }
 const openLabel = 'Abrir el chat de feedback con Sirvi'
@@ -340,6 +342,141 @@ describe('SirviFeedback', () => {
     await nextTick()
 
     expect(screen.getByRole('dialog', { name: 'Chat de feedback del curso' })).toBeTruthy()
+  })
+})
+
+describe('SirviFeedback keyboard and screen reader behaviour', () => {
+  const input = () => screen.getByLabelText('Tu mensaje para Sirvi') as HTMLTextAreaElement
+
+  it('moves the focus into the text box when the chat opens', async () => {
+    render(SirviFeedback, { props: course })
+    await fireEvent.click(screen.getByRole('button', { name: openLabel }))
+    await nextTick()
+
+    expect(document.activeElement).toBe(input())
+  })
+
+  it('closes with Escape and gives the focus back to the launcher', async () => {
+    render(SirviFeedback, { props: course })
+    const launcher = screen.getByRole('button', { name: openLabel })
+    await fireEvent.click(launcher)
+    await nextTick()
+
+    await fireEvent.keyDown(input(), { key: 'Escape' })
+    await nextTick()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(launcher)
+  })
+
+  it('gives the focus back to the launcher when the close button is used', async () => {
+    render(SirviFeedback, { props: course })
+    const launcher = screen.getByRole('button', { name: openLabel })
+    await fireEvent.click(launcher)
+    await nextTick()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Cerrar el chat de feedback' }))
+    await nextTick()
+
+    expect(document.activeElement).toBe(launcher)
+  })
+
+  it('keeps the focus in the text box after sending, so typing can go on', async () => {
+    replyWith({ reply: 'Cuéntame más', feedback: null, conversationComplete: false })
+    render(SirviFeedback, { props: course })
+    await openAndSend('Hola')
+    await screen.findByText('Cuéntame más')
+
+    expect(document.activeElement).toBe(input())
+  })
+
+  it('does not send when Enter confirms an IME composition', async () => {
+    const fetchMock = replyWith({ reply: 'Hola', feedback: null, conversationComplete: false })
+    render(SirviFeedback, { props: course })
+    await fireEvent.click(screen.getByRole('button', { name: openLabel }))
+    await fireEvent.update(input(), 'こんにちは')
+
+    await fireEvent.keyDown(input(), { key: 'Enter', isComposing: true })
+
+    expect(chatCalls(fetchMock)).toHaveLength(0)
+  })
+
+  it('names the message list, makes it reachable and says who wrote each message', async () => {
+    replyWith({ reply: 'Cuéntame más', feedback: null, conversationComplete: false })
+    render(SirviFeedback, { props: course })
+    await openAndSend('Hola')
+    await screen.findByText('Cuéntame más')
+
+    const list = screen.getByRole('list', { name: 'Conversación con Sirvi' })
+    expect(list.getAttribute('tabindex')).toBe('0')
+    const speakers = [...list.querySelectorAll('.visually-hidden')].map((e) =>
+      e.textContent?.trim(),
+    )
+    expect(speakers).toEqual(['Sirvi:', 'Tú:', 'Sirvi:'])
+  })
+
+  it('does not point aria-controls at a panel that is not on the page', () => {
+    render(SirviFeedback, { props: course })
+    expect(screen.getByRole('button', { name: openLabel }).hasAttribute('aria-controls')).toBe(
+      false,
+    )
+  })
+})
+
+describe('SirviFeedback chat timeout', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('aborts a request that does not answer and tells the student to try again', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init: RequestInit) =>
+        isEventCall(url)
+          ? Promise.resolve(new Response(null, { status: 204 }))
+          : new Promise((_, reject) =>
+              init.signal?.addEventListener('abort', () =>
+                reject(new DOMException('The operation was aborted.', 'AbortError')),
+              ),
+            ),
+      ),
+    )
+    render(SirviFeedback, { props: course })
+    await openAndSend('Hola')
+    await vi.advanceTimersByTimeAsync(31_000)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('tarda demasiado')
+    const send = screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement
+    expect(send.disabled).toBe(false)
+    expect((screen.getByLabelText('Tu mensaje para Sirvi') as HTMLTextAreaElement).value).toBe(
+      'Hola',
+    )
+  })
+
+  it('requestFeedbackTurn gives up after the given time', async () => {
+    const never = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) =>
+        init?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('aborted', 'AbortError')),
+        ),
+      )
+    const context = {
+      moment: 'open-conversation',
+      courseId: 'a',
+      conversationId: 'c',
+      learnerId: 'l',
+    } as const
+    await expect(requestFeedbackTurn('/x', context, [], never as typeof fetch, 20)).rejects.toThrow(
+      /timed out/i,
+    )
+  })
+})
+
+describe('SirviFeedback styles for small screens', () => {
+  it('lets the text box stay reachable at 400% zoom', () => {
+    expect(styles).toMatch(/@media \(max-height: [^)]+\)/)
+    expect(styles).toMatch(/\.message-list \{[^}]*min-height: 0/)
+    expect(styles).toContain('100dvh')
   })
 })
 

@@ -5,6 +5,7 @@ import { copy } from './copy'
 import {
   DEFAULT_ENDPOINT,
   FeedbackChatError,
+  FeedbackChatTimeout,
   requestFeedbackTurn,
   sendUsageEvent,
   type ChatContext,
@@ -40,6 +41,9 @@ const {
 
 const storage = browserStorage()
 const messageList = useTemplateRef<HTMLOListElement>('messageList')
+const launcher = useTemplateRef<HTMLButtonElement>('launcher')
+const panel = useTemplateRef<HTMLElement>('panel')
+const input = useTemplateRef<HTMLTextAreaElement>('input')
 const course = computed(() => ({ id: courseId, name: courseName }))
 
 const isOpen = ref(false)
@@ -101,10 +105,24 @@ function openChat() {
   isOpen.value = true
   if (context.value) track('chat-opened', context.value)
   void scrollToLatest()
+  void focusPanel()
+}
+
+/** Keyboard users start inside the chat: in the text box, or in the panel once it is finished. */
+async function focusPanel() {
+  await nextTick()
+  if (input.value && !input.value.disabled) input.value.focus()
+  else panel.value?.focus()
+}
+
+async function closeChat() {
+  isOpen.value = false
+  await nextTick()
+  launcher.value?.focus()
 }
 
 function toggleChat() {
-  if (isOpen.value) isOpen.value = false
+  if (isOpen.value) void closeChat()
   else openChat()
 }
 
@@ -135,12 +153,15 @@ async function send() {
   draft.value = ''
   isSending.value = true
   chatError.value = undefined
+  // Send is disabled while waiting: keep the focus in the text box so it is not lost.
+  input.value?.focus()
   void scrollToLatest()
   try {
     const turn = await requestFeedbackTurn(endpoint, context.value, [...conversation.value])
     conversation.value.push({ role: 'assistant', content: turn.reply })
     if (turn.feedback) feedbackSaved.value = true
     isComplete.value = turn.conversationComplete
+    if (isComplete.value) void focusPanel()
   } catch (error) {
     // Give the message back to the input: resending it must not duplicate it in the history.
     conversation.value.pop()
@@ -153,8 +174,16 @@ async function send() {
 }
 
 function errorKind(error: unknown): ChatError {
+  if (error instanceof FeedbackChatTimeout) return 'timeout'
   if (!(error instanceof FeedbackChatError)) return 'network'
   return error.status === 429 ? 'busy' : 'server'
+}
+
+/** Enter sends; Enter that confirms an IME composition (Japanese, Chinese…) must not. */
+function onEnter(event: KeyboardEvent) {
+  if (event.isComposing) return
+  event.preventDefault()
+  void send()
 }
 
 function track(type: UsageEventType, target: FeedbackContext | ChatContext) {
@@ -180,13 +209,16 @@ async function scrollToLatest() {
 </script>
 
 <template>
-  <div class="feedback-chat">
+  <div class="feedback-chat" :class="{ 'is-open': isOpen }">
     <section
       v-if="isOpen"
       id="feedback-chat-panel"
+      ref="panel"
       class="chat-panel"
       role="dialog"
+      tabindex="-1"
       :aria-label="copy.panelLabel"
+      @keydown.esc="closeChat"
     >
       <header class="chat-header">
         <span class="avatar"><ServingCodeMascot /></span>
@@ -194,23 +226,26 @@ async function scrollToLatest() {
           ><strong>{{ copy.botName }}</strong
           ><small>{{ copy.botRole }}</small></span
         >
-        <button
-          type="button"
-          class="icon-button"
-          :aria-label="copy.closeLabel"
-          @click="isOpen = false"
-        >
+        <button type="button" class="icon-button" :aria-label="copy.closeLabel" @click="closeChat">
           <span aria-hidden="true">×</span>
         </button>
       </header>
-      <ol ref="messageList" class="message-list" aria-live="polite">
+      <ol
+        ref="messageList"
+        class="message-list"
+        aria-live="polite"
+        :aria-label="copy.conversationLabel"
+        tabindex="0"
+      >
         <li
           v-for="(message, index) in conversation"
           :key="index"
           class="message"
           :class="`is-${message.role}`"
         >
-          {{ message.content }}
+          <span class="visually-hidden"
+            >{{ message.role === 'user' ? copy.you : copy.botName }}: </span
+          >{{ message.content }}
         </li>
         <li v-if="isSending" class="message is-assistant is-typing">{{ copy.typing }}</li>
       </ol>
@@ -225,12 +260,13 @@ async function scrollToLatest() {
         <label class="visually-hidden" for="feedback-chat-input">{{ copy.inputLabel }}</label>
         <textarea
           id="feedback-chat-input"
+          ref="input"
           v-model="draft"
           rows="2"
           maxlength="2000"
           :placeholder="copy.inputPlaceholder"
           :disabled="isComplete"
-          @keydown.enter.exact.prevent="send"
+          @keydown.enter.exact="onEnter"
         ></textarea>
         <button type="submit" class="send-button" :disabled="!canSend">{{ copy.send }}</button>
       </form>
@@ -250,10 +286,11 @@ async function scrollToLatest() {
 
     <button
       type="button"
+      ref="launcher"
       class="launcher"
       :aria-label="copy.launcherLabel"
       :aria-expanded="isOpen"
-      aria-controls="feedback-chat-panel"
+      :aria-controls="isOpen ? 'feedback-chat-panel' : undefined"
       @click="toggleChat"
     >
       <ServingCodeMascot :framed="false" />

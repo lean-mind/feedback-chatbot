@@ -68,7 +68,7 @@
 .chat-panel {
   display: flex;
   width: min(23.75rem, calc(100vw - 2rem));
-  height: min(35rem, calc(100vh - 7rem));
+  height: min(35rem, calc(100dvh - 7rem));
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--sirvi-border);
@@ -129,6 +129,7 @@
 .message-list {
   display: flex;
   flex: 1;
+  min-height: 0;
   flex-direction: column;
   gap: 0.6rem;
   margin: 0;
@@ -233,5 +234,16 @@
   .feedback-chat {
     right: 1rem;
     bottom: 1rem;
+  }
+}
+
+/* Very short viewports (for example 400% zoom, 320x256): the panel covers the launcher so that the
+   header and the text box both fit; it closes with the x button or Escape. */
+@media (max-height: 30rem) {
+  .feedback-chat.is-open .launcher {
+    display: none;
+  }
+  .chat-panel {
+    height: calc(100dvh - 3rem);
   }
 }

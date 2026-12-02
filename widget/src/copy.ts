@@ -10,8 +10,11 @@ export const copy = {
   inputPlaceholder: 'Escribe tu respuesta…',
   send: 'Enviar',
   typing: 'Sirvi está escribiendo…',
+  conversationLabel: 'Conversación con Sirvi',
+  you: 'Tú',
   errors: {
     network: 'No he podido conectar con Sirvi. Revisa tu conexión e inténtalo de nuevo.',
+    timeout: 'Sirvi tarda demasiado en responder. Inténtalo de nuevo en un momento.',
     busy: 'Has enviado muchos mensajes seguidos. Espera un minuto y vuelve a intentarlo.',
     server: 'Sirvi se ha liado al responder. Inténtalo de nuevo en un momento.',
   },

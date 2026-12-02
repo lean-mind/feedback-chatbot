@@ -36,19 +36,40 @@ export class FeedbackChatError extends Error {
   }
 }
 
+/** The server did not answer in time: the request was aborted so the student can try again. */
+export class FeedbackChatTimeout extends Error {
+  constructor(readonly afterMs: number) {
+    super(`Feedback chat timed out after ${afterMs} ms`)
+  }
+}
+
+/** A model call usually takes 1-3 s; this only stops a request that is stuck. */
+export const CHAT_TIMEOUT_MS = 30_000
+
 export async function requestFeedbackTurn(
   endpoint: string,
   context: ChatContext,
   messages: FeedbackChatMessage[],
   fetchImpl: typeof fetch = fetch,
+  timeoutMs: number = CHAT_TIMEOUT_MS,
 ): Promise<FeedbackTurn> {
-  const response = await fetchImpl(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ context, messages }),
-  })
-  if (!response.ok) throw new FeedbackChatError(response.status)
-  return (await response.json()) as FeedbackTurn
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const response = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ context, messages }),
+      signal: controller.signal,
+    })
+    if (!response.ok) throw new FeedbackChatError(response.status)
+    return (await response.json()) as FeedbackTurn
+  } catch (error) {
+    if (controller.signal.aborted) throw new FeedbackChatTimeout(timeoutMs)
+    throw error
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export type UsageEventType = 'invitation-shown' | 'invitation-dismissed' | 'chat-opened'
