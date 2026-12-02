@@ -1,13 +1,13 @@
 ---
 name: brand-ui-system
-description: Aplica el sistema de diseño de Feedback Chatbot (AI Dev Labs) al widget y a las páginas HTML de docs/. Se activa al crear o modificar componentes Vue (.vue) del widget, SirviFeedback.css, tokens.css, docs/*.html, temas claro/oscuro o variables --sirvi-*. Garantiza tokens semánticos, estados interactivos completos y contraste WCAG AA dentro del Shadow DOM.
+description: Aplica el sistema de diseño de Feedback Chatbot (AI Dev Labs) al widget y a las páginas HTML de docs/. Se activa al crear o modificar componentes Vue (.vue) del widget, SirviFeedback.css, tokens.css, docs/*.html, widget/index.html, temas claro/oscuro o variables --sirvi-*. Garantiza tokens semánticos, estados interactivos completos y contraste WCAG AA dentro del Shadow DOM.
 ---
 
 # Brand UI System — Feedback Chatbot
 
 Sistema de diseño del widget y de las páginas de `docs/`. El widget (`widget/`, Vue 3 + `<script setup lang="ts">`, compilado como Custom Element con Shadow DOM). Los estilos son **CSS nativo con variables**. No se usa Tailwind.
 
-Las páginas HTML de `docs/` (`index.html`, `guia-conectar-modelo.html`) usan **los mismos tokens `--sirvi-*`**, definidos en un bloque `:root` al inicio del `<style>` de **cada página**, idéntico en todas. Van en línea, no en un `.css` aparte, para que cada HTML se vea bien abierto suelto (visores de GitHub, móvil, adjuntos). Las páginas no declaran más colores.
+Las páginas HTML sueltas (`docs/index.html`, `docs/guia-conectar-modelo.html` y la demo `widget/index.html`) usan **los mismos tokens `--sirvi-*`**, definidos en un bloque `:root` al inicio del `<style>` de **cada página**, idéntico en todas. Van en línea, no en un `.css` aparte, para que cada HTML se vea bien abierto suelto (visores de GitHub, móvil, adjuntos). Las páginas no declaran más colores.
 
 El widget se incrusta en páginas ajenas, así que **todo vive dentro del shadow root**: los tokens se declaran en `widget/src/tokens.css` bajo `:host`, no en la página anfitriona.
 

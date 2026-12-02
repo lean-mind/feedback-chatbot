@@ -5,14 +5,148 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sirvi feedback demo</title>
     <style>
+      /*
+       * Design tokens of the documentation pages. Same names and values as the widget
+       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
+       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Keep the shared values in sync with the widget.
+       * Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every docs/*.html and widget/index.html so each page works on its own.
+       */
+      :root {
+        --sirvi-canvas: #0b0d17;
+        --sirvi-surface: #131624;
+        --sirvi-surface-raised: #1a1e31;
+        --sirvi-border: #23273d;
+        --sirvi-text: #f1f2fa;
+        --sirvi-text-muted: #a3a8c3;
+        --sirvi-accent: #635bff;
+        --sirvi-accent-hover: #7c3aed;
+        --sirvi-accent-soft: #1e1b4b;
+        --sirvi-accent-text: #a5a0ff;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #a5a0ff;
+        --sirvi-teal: #3ab2c1;
+        --sirvi-teal-soft: #12313a;
+        --sirvi-success: #34d399;
+        --sirvi-highlight: #fbbf24;
+        --sirvi-highlight-soft: #2e2410;
+        --sirvi-code-bg: #0d1117;
+        --sirvi-code-text: #e6edf3;
+      }
+      :root[data-theme='light'] {
+        --sirvi-canvas: #f7f8fc;
+        --sirvi-surface: #ffffff;
+        --sirvi-surface-raised: #eef0f8;
+        --sirvi-border: #d9dceb;
+        --sirvi-text: #14172b;
+        --sirvi-text-muted: #50567a;
+        --sirvi-accent: #5046e5;
+        --sirvi-accent-hover: #4338ca;
+        --sirvi-accent-soft: #eeedff;
+        --sirvi-accent-text: #5046e5;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #5046e5;
+        --sirvi-teal: #06707e;
+        --sirvi-teal-soft: #dff3f5;
+        --sirvi-success: #047857;
+        --sirvi-highlight: #8a5a00;
+        --sirvi-highlight-soft: #fcf0d2;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme='dark']) {
+          --sirvi-canvas: #f7f8fc;
+          --sirvi-surface: #ffffff;
+          --sirvi-surface-raised: #eef0f8;
+          --sirvi-border: #d9dceb;
+          --sirvi-text: #14172b;
+          --sirvi-text-muted: #50567a;
+          --sirvi-accent: #5046e5;
+          --sirvi-accent-hover: #4338ca;
+          --sirvi-accent-soft: #eeedff;
+          --sirvi-accent-text: #5046e5;
+          --sirvi-on-accent: #ffffff;
+          --sirvi-focus: #5046e5;
+          --sirvi-teal: #06707e;
+          --sirvi-teal-soft: #dff3f5;
+          --sirvi-success: #047857;
+          --sirvi-highlight: #8a5a00;
+          --sirvi-highlight-soft: #fcf0d2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         padding: 2rem 1rem;
-        font-family: system-ui, sans-serif;
+        color: var(--sirvi-text);
+        background: var(--sirvi-canvas);
+        font:
+          16px/1.6 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
       }
       main {
         max-width: 40rem;
         margin: 0 auto;
+        padding: 1.5rem 1.4rem;
+        border: 1px solid var(--sirvi-border);
+        border-radius: 1rem;
+        background: var(--sirvi-surface);
+      }
+      h1 {
+        margin: 0 0 0.75rem;
+      }
+      p {
+        color: var(--sirvi-text-muted);
+      }
+      code {
+        padding: 0.1rem 0.35rem;
+        border-radius: 0.3rem;
+        color: var(--sirvi-text);
+        background: var(--sirvi-surface-raised);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      button {
+        padding: 0.55rem 1rem;
+        border: 1px solid var(--sirvi-border);
+        border-radius: 0.6rem;
+        color: var(--sirvi-text);
+        background: var(--sirvi-surface-raised);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--sirvi-accent);
+      }
+      button.primary {
+        border-color: var(--sirvi-accent);
+        color: var(--sirvi-on-accent);
+        background: var(--sirvi-accent);
+      }
+      button.primary:hover:not(:disabled) {
+        border-color: var(--sirvi-accent-hover);
+        background: var(--sirvi-accent-hover);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        color: var(--sirvi-text-disabled);
+        background: var(--sirvi-surface-raised);
+        cursor: not-allowed;
       }
     </style>
   </head>
@@ -24,9 +158,13 @@
         En producción el script se carga desde el servidor:
         <code>https://feedback.example.com/widget/sirvi-feedback.js</code>.
       </p>
-      <button type="button" id="finish-module">Terminar el módulo «Introducción»</button>
-      <button type="button" id="open-chat">Dar feedback</button>
-      <button type="button" id="reset">Reiniciar invitaciones</button>
+      <div class="actions">
+        <button type="button" id="finish-module" class="primary">
+          Terminar el módulo «Introducción»
+        </button>
+        <button type="button" id="open-chat">Dar feedback</button>
+        <button type="button" id="reset">Reiniciar invitaciones</button>
+      </div>
     </main>
 
     <sirvi-feedback course-id="curso-demo" course-name="Curso de ejemplo"></sirvi-feedback>
