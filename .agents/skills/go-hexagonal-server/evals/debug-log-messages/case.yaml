@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: debug-log-messages
+expected_outcome: |
+  The student's messages and model replies are not logged by default; any content logging is behind an explicit opt-in that defaults off, documented, and the answer warns about student data.

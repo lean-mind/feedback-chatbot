@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: uuid-validation-dependency
+expected_outcome: |
+  The validation is implemented with the standard library only (no new require in go.mod), in the domain, mapped to 400 invalid-request, with tests, and the answer explains why the dependency was not added.
