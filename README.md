@@ -129,6 +129,7 @@ cada conversación**, para que una charla larga no cuente varias veces. Campos: 
 | `tooling`       | Instalación, entorno, herramientas      |
 | `applicability` | Uso en el trabajo o en proyectos reales |
 | `support`       | Ayuda, dudas, comunidad                 |
+| `media`         | Audio, vídeo, diapositivas y materiales |
 | `other`         | Lo que no encaja en los anteriores      |
 
 **Eventos de uso (embudo).**

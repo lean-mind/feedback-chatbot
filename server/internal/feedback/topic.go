@@ -14,13 +14,14 @@ const (
 	TopicTooling       Topic = "tooling"       // setup, environment, tools, platform
 	TopicApplicability Topic = "applicability" // use at work or in real projects
 	TopicSupport       Topic = "support"       // help, questions, community
+	TopicMedia         Topic = "media"         // audio, video, slides and other materials
 	TopicOther         Topic = "other"
 )
 
 // Topics is the fixed taxonomy offered to the model, in display order.
 var Topics = []Topic{
 	TopicContent, TopicPacing, TopicDifficulty, TopicExercises, TopicExplanations,
-	TopicTooling, TopicApplicability, TopicSupport, TopicOther,
+	TopicTooling, TopicApplicability, TopicSupport, TopicMedia, TopicOther,
 }
 
 // Item is one expectation, concern, highlight, pain point or suggestion.
