@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sirvi feedback demo</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 2rem 1rem;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        max-width: 40rem;
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Curso de ejemplo</h1>
+      <p>
+        Página de demo: incrusta <code>&lt;sirvi-feedback&gt;</code> como lo haría cualquier curso.
+        En producción el script se carga desde el servidor:
+        <code>https://feedback.example.com/widget/sirvi-feedback.js</code>.
+      </p>
+      <button type="button" id="finish-module">Terminar el módulo «Introducción»</button>
+      <button type="button" id="open-chat">Dar feedback</button>
+      <button type="button" id="reset">Reiniciar invitaciones</button>
+    </main>
+
+    <sirvi-feedback course-id="curso-demo" course-name="Curso de ejemplo"></sirvi-feedback>
+    <script type="module" src="/src/widget-entry.ts"></script>
+    <script type="module">
+      document.getElementById('finish-module').addEventListener('click', () =>
+        window.SirviFeedback.moduleCompleted({
+          id: 'introduccion',
+          name: 'Introducción',
+        }),
+      )
+      document
+        .getElementById('open-chat')
+        .addEventListener('click', () => window.SirviFeedback.open())
+      document.getElementById('reset').addEventListener('click', () => {
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('sirvi-feedback:'))
+          .forEach((key) => localStorage.removeItem(key))
+        location.reload()
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conectar el chatbot de feedback</title>
+    <style>
+      :root {
+        --bg: #0e101b;
+        --surface: #191c2d;
+        --surface-raised: #202338;
+        --border: #2b2f46;
+        --text: #f4f3ff;
+        --text-muted: #b6b6ca;
+        --accent: #c08aff;
+        --accent-soft: #2a1e4d;
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --warn-soft: #2e2410;
+        --code-bg: #0d1117;
+        --code-text: #e6edf3;
+      }
+      :root[data-theme='light'] {
+        --bg: #f7f8fc;
+        --surface: #ffffff;
+        --surface-raised: #eef0f8;
+        --border: #d9dceb;
+        --text: #14172b;
+        --text-muted: #50567a;
+        --accent: #5046e5;
+        --accent-soft: #eeedff;
+        --ok: #047857;
+        --warn: #8a5a00;
+        --warn-soft: #fcf0d2;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme='dark']) {
+          --bg: #f7f8fc;
+          --surface: #ffffff;
+          --surface-raised: #eef0f8;
+          --border: #d9dceb;
+          --text: #14172b;
+          --text-muted: #50567a;
+          --accent: #5046e5;
+          --accent-soft: #eeedff;
+          --ok: #047857;
+          --warn: #8a5a00;
+          --warn-soft: #fcf0d2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--text);
+        background: var(--bg);
+        font:
+          16px/1.6 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 2.5rem 1rem 4rem;
+      }
+      header.hero {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+      }
+      .mascot {
+        flex: 0 0 auto;
+        width: 84px;
+        height: 84px;
+        padding: 6px;
+        border-radius: 50%;
+        color: var(--bg);
+        background: var(--text);
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+        font-size: clamp(1.5rem, 4vw, 2.1rem);
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+        color: var(--text-muted);
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 0.75rem;
+        font-size: 1.2rem;
+      }
+      .step-number {
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--bg);
+        background: var(--accent);
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      section {
+        margin: 0 0 1.25rem;
+        padding: 1.25rem 1.25rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: var(--surface);
+      }
+      section p,
+      section ol,
+      section ul {
+        margin: 0 0 0.75rem;
+      }
+      li {
+        margin-bottom: 0.3rem;
+      }
+      a {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      code {
+        padding: 0.1rem 0.35rem;
+        border-radius: 0.3rem;
+        background: var(--surface-raised);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+      }
+      pre {
+        margin: 0 0 0.75rem;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        border-radius: 0.6rem;
+        color: var(--code-text);
+        background: var(--code-bg);
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+      }
+      .callout {
+        margin: 0 0 0.75rem;
+        padding: 0.7rem 0.9rem;
+        border-left: 4px solid var(--warn);
+        border-radius: 0.4rem;
+        background: var(--warn-soft);
+      }
+      .callout strong {
+        color: var(--warn);
+      }
+      .tip {
+        border-left-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .tip strong {
+        color: var(--accent);
+      }
+      .flow {
+        width: 100%;
+        height: auto;
+        margin: 0.25rem 0 0.5rem;
+      }
+      .flow text {
+        fill: var(--text);
+        font:
+          600 13px Inter,
+          system-ui,
+          sans-serif;
+      }
+      .flow .muted {
+        fill: var(--text-muted);
+        font-weight: 400;
+        font-size: 11.5px;
+      }
+      .flow .box {
+        fill: var(--surface-raised);
+        stroke: var(--border);
+        stroke-width: 1.5;
+      }
+      .flow .box.key {
+        stroke: var(--accent);
+        stroke-width: 2;
+      }
+      .flow .arrow {
+        stroke: var(--accent);
+        stroke-width: 2;
+        fill: none;
+      }
+      .flow .arrow-head {
+        fill: var(--accent);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      .checklist {
+        padding-left: 0;
+        list-style: none;
+      }
+      .checklist li::before {
+        content: '✓ ';
+        color: var(--ok);
+        font-weight: 700;
+      }
+      footer {
+        color: var(--text-muted);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <!-- Sirviendo Código mascot (same drawing as ServingCodeMascot.vue). -->
+        <svg
+          class="mascot"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <g stroke-width="3.2">
+            <path d="M60 70 L42 52 M60 70 L86 78 M60 70 L46 92 M60 70 L74 98 M86 78 L74 98" />
+            <path d="M76 55 L64 64" />
+            <path d="M42 52 L35 36" />
+            <path d="M29 33 L35 37 L41 31" />
+          </g>
+          <g fill="currentColor" stroke="none">
+            <circle cx="60" cy="70" r="12" />
+            <circle cx="42" cy="52" r="4.5" />
+            <circle cx="86" cy="78" r="6" />
+            <circle cx="46" cy="92" r="6.5" />
+            <circle cx="74" cy="98" r="5" />
+          </g>
+          <g transform="translate(80 40) rotate(10)">
+            <path
+              d="M-18 6 a18 16 0 0 1 36 0 v4 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4 z"
+              fill="currentColor"
+              stroke="none"
+            />
+            <path d="M0 -10 V-16" stroke-width="2.6" />
+            <circle cx="0" cy="-18.5" r="2.6" fill="currentColor" stroke="none" />
+            <circle cx="-20.5" cy="5" r="3" fill="currentColor" stroke="none" />
+            <g fill="var(--text)" stroke="none">
+              <circle cx="-6.5" cy="2" r="3.4" />
+              <circle cx="6.5" cy="2" r="3.4" />
+            </g>
+          </g>
+          <g transform="translate(33 22) rotate(-18)">
+            <path d="M-13 3 a13 12 0 0 1 26 0 z" fill="currentColor" stroke="none" />
+            <circle cx="0" cy="-10.5" r="2.2" fill="currentColor" stroke="none" />
+            <path d="M-17 5.5 H17" stroke-width="3" />
+            <path
+              d="M-4.5 -5 l-3.2 2.6 l3.2 2.6 M4.5 -5 l3.2 2.6 l-3.2 2.6 M1.6 -6.4 l-3.2 7.6"
+              stroke="var(--text)"
+              stroke-width="1.6"
+            />
+          </g>
+        </svg>
+        <div>
+          <h1>Conectar el chatbot de feedback a un modelo</h1>
+          <p class="lead">
+            De cero a Sirvi hablando con DeepSeek en 8 pasos: cuenta, key, servidor y widget. Vamos
+            con
+            <strong>OpenRouter</strong>: una sola cuenta y una sola key para muchos modelos.
+          </p>
+        </div>
+      </header>
+
+      <section aria-labelledby="flow-title">
+        <h2 id="flow-title">Cómo encaja todo</h2>
+        <svg class="flow" viewBox="0 0 820 200" role="img" aria-labelledby="flow-desc">
+          <desc id="flow-desc">
+            El widget sirvi-feedback envía la conversación a /api/feedback/chat. El servidor Go
+            añade la API key y la reenvía a OpenRouter, que llama a DeepSeek. La respuesta vuelve
+            como JSON y el feedback se guarda en reports.jsonl.
+          </desc>
+          <defs>
+            <marker
+              id="head"
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="7"
+              markerHeight="7"
+              orient="auto"
+            >
+              <path class="arrow-head" d="M0 0 L10 5 L0 10 z" />
+            </marker>
+          </defs>
+          <rect class="box" x="10" y="40" width="170" height="78" rx="12" />
+          <text x="95" y="72" text-anchor="middle">Página del curso</text>
+          <text class="muted" x="95" y="94" text-anchor="middle">&lt;sirvi-feedback&gt;</text>
+
+          <rect class="box key" x="230" y="40" width="190" height="78" rx="12" />
+          <text x="325" y="66" text-anchor="middle">Servidor Go (Coolify)</text>
+          <text class="muted" x="325" y="86" text-anchor="middle">/api/feedback/chat</text>
+          <text class="muted" x="325" y="104" text-anchor="middle">🔑 añade la API key</text>
+
+          <rect class="box" x="470" y="40" width="150" height="78" rx="12" />
+          <text x="545" y="72" text-anchor="middle">OpenRouter</text>
+          <text class="muted" x="545" y="94" text-anchor="middle">enruta el modelo</text>
+
+          <rect class="box" x="670" y="40" width="140" height="78" rx="12" />
+          <text x="740" y="72" text-anchor="middle">DeepSeek</text>
+          <text class="muted" x="740" y="94" text-anchor="middle">el LLM</text>
+
+          <path class="arrow" d="M180 70 H226" marker-end="url(#head)" />
+          <path class="arrow" d="M420 70 H466" marker-end="url(#head)" />
+          <path class="arrow" d="M620 70 H666" marker-end="url(#head)" />
+
+          <path class="arrow" d="M325 118 V160 H180" marker-end="url(#head)" />
+          <text class="muted" x="335" y="150">feedback JSON ➜ /data/reports.jsonl</text>
+        </svg>
+        <p class="callout tip">
+          <strong>Clave:</strong> la API key vive solo en el servidor Go (variable de entorno
+          <code>OPENROUTER_API_KEY</code>). El navegador nunca la ve.
+        </p>
+      </section>
+
+      <section aria-labelledby="s1">
+        <h2 id="s1"><span class="step-number">1</span>Crea tu cuenta en OpenRouter</h2>
+        <ol>
+          <li>Entra en <a href="https://openrouter.ai/sign-up">openrouter.ai/sign-up</a>.</li>
+          <li>
+            Regístrate con el método que te ofrezca la página y confirma tu correo si te lo pide.
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="s2">
+        <h2 id="s2"><span class="step-number">2</span>Carga créditos (o usa un modelo gratis)</h2>
+        <p>
+          Ve a <a href="https://openrouter.ai/settings/credits">Settings › Credits</a> y añade
+          saldo. Pagas lo que gastas, sin cuota fija. OpenRouter cobra una comisión del
+          <strong>5,5 %</strong> al comprar créditos; el uso del modelo va a precio del proveedor.
+        </p>
+        <p>
+          Para el PoC unos pocos dólares dan para muchísimas conversaciones: DeepSeek V3 cuesta en
+          torno a <strong>0,26 $ por millón de tokens de entrada</strong> y menos de 1,1 $ por
+          millón de salida, según el proveedor.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <caption class="lead" style="text-align: left; padding-bottom: 0.4rem">
+              ¿Sin tarjeta? Los modelos con sufijo
+              <code>:free</code>
+              son gratis, con estos límites:
+            </caption>
+            <thead>
+              <tr>
+                <th>Créditos comprados (histórico)</th>
+                <th>Peticiones/minuto</th>
+                <th>Peticiones/día</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Menos de 10</td>
+                <td>20</td>
+                <td>50</td>
+              </tr>
+              <tr>
+                <td>10 o más</td>
+                <td>20</td>
+                <td>1000</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="callout">
+          <strong>Ojo:</strong> con 50 peticiones al día te quedas corto enseguida: cada mensaje del
+          alumno es una petición. Para probar con gente real, carga créditos.
+        </p>
+      </section>
+
+      <section aria-labelledby="s3">
+        <h2 id="s3"><span class="step-number">3</span>Elige el modelo y copia su ID</h2>
+        <ol>
+          <li>
+            Abre la ficha del modelo:
+            <a href="https://openrouter.ai/deepseek/deepseek-chat"
+              >openrouter.ai/deepseek/deepseek-chat</a
+            >
+            (DeepSeek V3).
+          </li>
+          <li>Copia su <strong>ID</strong>, el texto con barra que aparece bajo el nombre:</li>
+        </ol>
+        <pre><code>deepseek/deepseek-chat</code></pre>
+        <p>
+          Puedes usar cualquier otro modelo del <a href="https://openrouter.ai/models">catálogo</a>:
+          solo cambia el ID. Elige uno que acepte el parámetro <code>response_format</code>, porque
+          el bot exige que el modelo responda en JSON.
+        </p>
+      </section>
+
+      <section aria-labelledby="s4">
+        <h2 id="s4"><span class="step-number">4</span>Crea la API key</h2>
+        <ol>
+          <li>
+            Ve a <a href="https://openrouter.ai/keys">openrouter.ai/keys</a> y crea una key nueva.
+          </li>
+          <li>Ponle un nombre reconocible, por ejemplo <code>sirvi-feedback-poc</code>.</li>
+          <li>
+            <strong>Fija un límite de crédito</strong> (por ejemplo 2 $). Si la key se filtra, el
+            daño queda acotado.
+          </li>
+          <li>Copia la key y guárdala ya en un lugar seguro. Tiene esta forma:</li>
+        </ol>
+        <pre><code>sk-or-v1-…</code></pre>
+        <p class="callout">
+          <strong>Trátala como una contraseña.</strong> No la pegues en Slack, en un commit ni en el
+          código del frontend. Si se te escapa, bórrala en la misma página y crea otra.
+        </p>
+      </section>
+
+      <section aria-labelledby="s5">
+        <h2 id="s5"><span class="step-number">5</span>Arranca el servidor en local</h2>
+        <p>Necesitas Go y Node instalados. Desde <code>sirvi-feedback/</code>:</p>
+        <pre><code>(cd widget &amp;&amp; npm install &amp;&amp; npm run build)
+cd server
+OPENROUTER_API_KEY=sk-or-v1-tu-key-aquí \
+ALLOWED_ORIGINS=http://127.0.0.1:5173 \
+DATA_DIR=./.data \
+WIDGET_DIR=../widget/dist \
+go run ./cmd/sirvi-feedback</code></pre>
+        <ul>
+          <li>
+            <code>ALLOWED_ORIGINS</code> son las webs que pueden usar el chat. Cualquier otra recibe
+            un <code>403</code>.
+          </li>
+          <li>
+            Si no pones <code>OPENROUTER_MODEL</code>, se usa <code>deepseek/deepseek-chat</code>.
+          </li>
+          <li><code>server/.data</code> está en <code>.gitignore</code>.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="s6">
+        <h2 id="s6"><span class="step-number">6</span>Prueba que funciona</h2>
+        <p>
+          <strong>a) La key, sin el chatbot</strong> (si esto falla, el problema está en la key o
+          los créditos):
+        </p>
+        <pre><code>curl https://openrouter.ai/api/v1/chat/completions \
+  -H "Authorization: Bearer sk-or-v1-tu-key-aquí" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"deepseek/deepseek-chat","messages":[{"role":"user","content":"Di hola"}]}'</code></pre>
+        <p>
+          <strong>b) El chatbot en la app del curso</strong>, en otra terminal. La app carga el
+          widget como cualquier web y reenvía <code>/widget</code> y <code>/api/feedback</code> al
+          servidor del paso 5:
+        </p>
+        <pre><code>cd frontend
+npm install
+npm run dev</code></pre>
+        <ol>
+          <li>Abre <code>http://127.0.0.1:5173</code>.</li>
+          <li>Pulsa la mascota abajo a la derecha y contesta a Sirvi.</li>
+          <li>
+            Cuando veas <em>«Feedback registrado. ¡Gracias!»</em>, el JSON ya está en
+            <code>sirvi-feedback/server/.data/reports.jsonl</code>.
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="s7">
+        <h2 id="s7"><span class="step-number">7</span>Publícalo en Coolify</h2>
+        <ol>
+          <li>
+            Nueva aplicación desde este repositorio, con build pack <strong>Dockerfile</strong>:
+            <em>Base Directory</em> <code>/sirvi-feedback</code> (o <code>/</code> cuando tenga
+            repositorio propio), <em>Dockerfile Location</em> <code>/Dockerfile</code>,
+            <em>Ports Exposes</em> <code>8080</code>.
+          </li>
+          <li>Asígnale un dominio, por ejemplo <code>https://feedback.tudominio.com</code>.</li>
+          <li>
+            Variables: <code>OPENROUTER_API_KEY</code>, <code>ALLOWED_ORIGINS</code> (las webs de
+            tus cursos) y <code>ADMIN_TOKEN</code>. Marca las dos secretas como
+            <em>no disponibles durante el build</em>.
+          </li>
+          <li>
+            <em>Persistent Storage › Volume Mount</em> en <code>/data</code>. Sin él, cada redeploy
+            borra los informes.
+          </li>
+          <li>
+            Healthcheck: déjalo desactivado en el panel (se usa el del Dockerfile) o usa tipo
+            <em>CMD</em> con <code>/sirvi-feedback healthcheck</code>. El tipo HTTP no funciona: la
+            imagen no tiene <code>curl</code>.
+          </li>
+        </ol>
+        <p>
+          Detalles y todas las variables en <code>sirvi-feedback/README.md</code>. Para leer los
+          informes:
+        </p>
+        <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  "https://feedback.tudominio.com/api/feedback/reports?courseId=agentes-java"</code></pre>
+      </section>
+
+      <section aria-labelledby="s8">
+        <h2 id="s8"><span class="step-number">8</span>Incrústalo en cualquier curso</h2>
+        <p>Dos líneas en el HTML de la página. No hace falta Vue ni nada más:</p>
+        <pre><code>&lt;script src="https://feedback.tudominio.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
+&lt;sirvi-feedback
+  endpoint="https://feedback.tudominio.com/api/feedback/chat"
+  course-id="agentes-java"
+  course-name="Desarrollo de agentes en Java"
+&gt;&lt;/sirvi-feedback&gt;</code></pre>
+        <p>
+          Sirvi invita solo al empezar el curso. Cuando el alumno termine un módulo, avísale desde
+          la página:
+        </p>
+        <pre><code>window.SirviFeedback.moduleCompleted({ id: 'modelos', name: 'Modelos' })</code></pre>
+        <p class="callout tip">
+          <strong>Recuerda:</strong> añade el dominio del curso a <code>ALLOWED_ORIGINS</code> en
+          Coolify. Si no, el chat responde con <code>403</code>.
+        </p>
+      </section>
+
+      <section aria-labelledby="errors">
+        <h2 id="errors">Si algo falla</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Respuesta de <code>/api/feedback/chat</code></th>
+                <th>Qué significa</th>
+                <th>Qué hacer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>403 origin-not-allowed</code></td>
+                <td>La web del curso no está autorizada.</td>
+                <td>Añade su origen a <code>ALLOWED_ORIGINS</code> y reinicia el servidor.</td>
+              </tr>
+              <tr>
+                <td><code>429 rate-limited</code></td>
+                <td>Demasiados mensajes desde la misma IP en un minuto.</td>
+                <td>Espera un minuto o sube <code>RATE_LIMIT_PER_MINUTE</code>.</td>
+              </tr>
+              <tr>
+                <td><code>502 upstream</code></td>
+                <td>OpenRouter rechazó la petición.</td>
+                <td>
+                  Key mal copiada, sin créditos, límite de la key agotado o ID de modelo incorrecto.
+                  Prueba el <code>curl</code> del paso 6a.
+                </td>
+              </tr>
+              <tr>
+                <td><code>502 invalid-model-output</code></td>
+                <td>El modelo no respondió con el JSON esperado.</td>
+                <td>Cambia a un modelo que soporte <code>response_format</code>.</td>
+              </tr>
+              <tr>
+                <td><code>400 invalid-request</code></td>
+                <td>
+                  Conversación demasiado larga (más de 30 mensajes) o <code>course-id</code> no
+                  válido (solo minúsculas, números y guiones).
+                </td>
+                <td>Revisa el <code>course-id</code> o abre una conversación nueva.</td>
+              </tr>
+              <tr>
+                <td>El servidor no arranca</td>
+                <td>Falta <code>OPENROUTER_API_KEY</code> o <code>ALLOWED_ORIGINS</code>.</td>
+                <td>El log dice cuál. Añádela y vuelve a arrancar.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="direct">
+        <h2 id="direct">¿Y DeepSeek directo, sin OpenRouter?</h2>
+        <p>
+          Se puede: la key se crea en
+          <a href="https://platform.deepseek.com/api_keys">platform.deepseek.com/api_keys</a> y la
+          API es compatible con OpenAI en <code>https://api.deepseek.com</code>. Puede salir algo
+          más barato, pero <strong>hoy el servidor solo habla con OpenRouter</strong>: habría que
+          añadir otro adaptador junto a <code>sirvi-feedback/server/internal/openrouter</code>.
+          DeepSeek ha renombrado sus modelos (ahora <code>deepseek-flash</code> y
+          <code>deepseek-v4-pro</code>), así que revisa su documentación antes.
+        </p>
+      </section>
+
+      <section aria-labelledby="security">
+        <h2 id="security">Checklist de seguridad</h2>
+        <ul class="checklist">
+          <li>Una key por entorno, cada una con su límite de crédito.</li>
+          <li>
+            La key solo en las variables del servidor (Coolify o tu terminal), nunca en el HTML ni
+            en el JavaScript del curso.
+          </li>
+          <li>
+            <code>ALLOWED_ORIGINS</code> con tus dominios concretos; usa <code>*</code> solo para
+            probar.
+          </li>
+          <li><code>ADMIN_TOKEN</code> largo y aleatorio: <code>openssl rand -hex 32</code>.</li>
+          <li>
+            Si la key se filtra, bórrala en
+            <a href="https://openrouter.ai/keys">openrouter.ai/keys</a>, crea otra y actualízala en
+            Coolify.
+          </li>
+        </ul>
+      </section>
+
+      <footer>
+        Precios, comisiones y límites comprobados en la documentación de OpenRouter y DeepSeek el 2
+        de diciembre de 2026. Pueden cambiar: ante la duda, manda la web del proveedor.
+      </footer>
+    </main>
+  </body>
+</html>

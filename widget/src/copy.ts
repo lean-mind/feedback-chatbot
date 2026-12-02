@@ -1,0 +1,29 @@
+// Spanish copy of the widget. It ships inside the bundle, independent from the host page.
+export const copy = {
+  botName: 'Sirvi',
+  botRole: 'Mascota de Sirviendo Código',
+  launcherLabel: 'Abrir el chat de feedback con Sirvi',
+  closeLabel: 'Cerrar el chat de feedback',
+  dismissTeaserLabel: 'Descartar la invitación',
+  panelLabel: 'Chat de feedback del curso',
+  inputLabel: 'Tu mensaje para Sirvi',
+  inputPlaceholder: 'Escribe tu respuesta…',
+  send: 'Enviar',
+  typing: 'Sirvi está escribiendo…',
+  error: 'No he podido conectar con Sirvi. Inténtalo de nuevo en un momento.',
+  feedbackSaved: 'Feedback registrado. ¡Gracias!',
+  conversationComplete: 'Conversación terminada. Puedes cerrar el chat.',
+  teasers: {
+    'course-start': '¡Hola! ¿Me cuentas qué esperas de este curso?',
+    'module-completed': '¡Has terminado «{module}»! ¿Qué tal te ha ido?',
+    'open-conversation': '¿Quieres contarme algo sobre el curso?',
+  },
+  greetings: {
+    'course-start':
+      '¡Hola! Soy Sirvi, la mascota de Sirviendo Código. Antes de que empieces me encantaría saber qué esperas de este curso. ¿Qué te gustaría ser capaz de construir al terminarlo?',
+    'module-completed':
+      '¡Enhorabuena por terminar «{module}»! ¿Qué es lo que mejor te ha funcionado de este módulo?',
+    'open-conversation':
+      '¡Hola! Soy Sirvi. Cuéntame lo que quieras sobre el curso: lo que te gusta, lo que te cuesta o lo que cambiarías.',
+  },
+} as const

@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import ServingCodeMascot from './ServingCodeMascot.vue'
+import { copy } from './copy'
+import {
+  DEFAULT_ENDPOINT,
+  requestFeedbackTurn,
+  type FeedbackChatMessage,
+  type FeedbackContext,
+} from './feedback-client'
+import {
+  browserStorage,
+  courseStartContext,
+  markAsked,
+  moduleCompletedContext,
+  openConversationContext,
+  wasAsked,
+  type CourseModule,
+} from './feedback-triggers'
+import { MODULE_COMPLETED_EVENT, OPEN_EVENT } from './public-api'
+
+const {
+  endpoint = DEFAULT_ENDPOINT,
+  courseId,
+  courseName,
+} = defineProps<{
+  /** URL of the feedback server chat endpoint. */
+  endpoint?: string
+  /** Stable course identifier: lowercase letters, digits and dashes. */
+  courseId: string
+  /** Human-readable course name, used by Sirvi in the conversation. */
+  courseName?: string
+}>()
+
+const storage = browserStorage()
+const messageList = useTemplateRef<HTMLOListElement>('messageList')
+const course = computed(() => ({ id: courseId, name: courseName }))
+
+const isOpen = ref(false)
+const pendingContext = ref<FeedbackContext | undefined>(initialInvitation())
+const context = ref<FeedbackContext>()
+const conversation = ref<FeedbackChatMessage[]>([])
+const draft = ref('')
+const isSending = ref(false)
+const hasError = ref(false)
+const feedbackSaved = ref(false)
+const isComplete = ref(false)
+
+const teaserText = computed(() =>
+  pendingContext.value
+    ? withModule(copy.teasers[pendingContext.value.moment], pendingContext.value)
+    : '',
+)
+const canSend = computed(() => draft.value.trim() !== '' && !isSending.value && !isComplete.value)
+
+onMounted(() => {
+  window.addEventListener(MODULE_COMPLETED_EVENT, onModuleCompleted)
+  window.addEventListener(OPEN_EVENT, openChat)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener(MODULE_COMPLETED_EVENT, onModuleCompleted)
+  window.removeEventListener(OPEN_EVENT, openChat)
+})
+
+function initialInvitation(): FeedbackContext | undefined {
+  const start = courseStartContext({ id: courseId, name: courseName })
+  return wasAsked(start, storage) ? undefined : start
+}
+
+function onModuleCompleted(event: Event) {
+  const module = (event as CustomEvent<CourseModule | undefined>).detail
+  if (!module?.id) return
+  const completed = moduleCompletedContext(course.value, module)
+  if (!wasAsked(completed, storage) && !isOpen.value) pendingContext.value = completed
+}
+
+function openChat() {
+  if (pendingContext.value) startConversation(pendingContext.value)
+  else if (!context.value || isComplete.value)
+    startConversation(openConversationContext(course.value))
+  pendingContext.value = undefined
+  isOpen.value = true
+  void scrollToLatest()
+}
+
+function toggleChat() {
+  if (isOpen.value) isOpen.value = false
+  else openChat()
+}
+
+function dismissTeaser() {
+  if (pendingContext.value) markAsked(pendingContext.value, storage)
+  pendingContext.value = undefined
+}
+
+function startConversation(next: FeedbackContext) {
+  markAsked(next, storage)
+  context.value = next
+  conversation.value = [
+    { role: 'assistant', content: withModule(copy.greetings[next.moment], next) },
+  ]
+  feedbackSaved.value = false
+  isComplete.value = false
+  hasError.value = false
+}
+
+async function send() {
+  const text = draft.value.trim()
+  if (!canSend.value || !context.value) return
+
+  conversation.value.push({ role: 'user', content: text })
+  draft.value = ''
+  isSending.value = true
+  hasError.value = false
+  void scrollToLatest()
+  try {
+    const turn = await requestFeedbackTurn(endpoint, context.value, [...conversation.value])
+    conversation.value.push({ role: 'assistant', content: turn.reply })
+    if (turn.feedback) feedbackSaved.value = true
+    isComplete.value = turn.conversationComplete
+  } catch {
+    hasError.value = true
+  } finally {
+    isSending.value = false
+    void scrollToLatest()
+  }
+}
+
+function withModule(template: string, target: FeedbackContext): string {
+  return template.replace('{module}', target.moduleName ?? '')
+}
+
+async function scrollToLatest() {
+  await nextTick()
+  const list = messageList.value
+  if (list) list.scrollTop = list.scrollHeight
+}
+</script>
+
+<template>
+  <div class="feedback-chat">
+    <section
+      v-if="isOpen"
+      id="feedback-chat-panel"
+      class="chat-panel"
+      role="dialog"
+      :aria-label="copy.panelLabel"
+    >
+      <header class="chat-header">
+        <span class="avatar"><ServingCodeMascot /></span>
+        <span class="bot-identity"
+          ><strong>{{ copy.botName }}</strong
+          ><small>{{ copy.botRole }}</small></span
+        >
+        <button
+          type="button"
+          class="icon-button"
+          :aria-label="copy.closeLabel"
+          @click="isOpen = false"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+      <ol ref="messageList" class="message-list" aria-live="polite">
+        <li
+          v-for="(message, index) in conversation"
+          :key="index"
+          class="message"
+          :class="`is-${message.role}`"
+        >
+          {{ message.content }}
+        </li>
+        <li v-if="isSending" class="message is-assistant is-typing">{{ copy.typing }}</li>
+      </ol>
+      <p v-if="hasError" class="chat-status is-error" role="alert">{{ copy.error }}</p>
+      <p v-if="feedbackSaved" class="chat-status is-saved">
+        <span aria-hidden="true">✓</span> {{ copy.feedbackSaved }}
+      </p>
+      <p v-if="isComplete" class="chat-status">{{ copy.conversationComplete }}</p>
+      <form class="composer" @submit.prevent="send">
+        <label class="visually-hidden" for="feedback-chat-input">{{ copy.inputLabel }}</label>
+        <textarea
+          id="feedback-chat-input"
+          v-model="draft"
+          rows="2"
+          maxlength="2000"
+          :placeholder="copy.inputPlaceholder"
+          :disabled="isComplete"
+          @keydown.enter.exact.prevent="send"
+        ></textarea>
+        <button type="submit" class="send-button" :disabled="!canSend">{{ copy.send }}</button>
+      </form>
+    </section>
+
+    <div v-else-if="pendingContext" class="teaser">
+      <button type="button" class="teaser-text" @click="openChat">{{ teaserText }}</button>
+      <button
+        type="button"
+        class="icon-button"
+        :aria-label="copy.dismissTeaserLabel"
+        @click="dismissTeaser"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="launcher"
+      :aria-label="copy.launcherLabel"
+      :aria-expanded="isOpen"
+      aria-controls="feedback-chat-panel"
+      @click="toggleChat"
+    >
+      <ServingCodeMascot :framed="false" />
+      <span v-if="pendingContext" class="badge" aria-hidden="true"></span>
+    </button>
+  </div>
+</template>
+
+<style src="./tokens.css"></style>
+<style src="./SirviFeedback.css"></style>

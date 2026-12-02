@@ -1,0 +1,236 @@
+package feedback
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+)
+
+func validConversation() Conversation {
+	return Conversation{
+		Context: Context{
+			Moment:     ModuleCompleted,
+			CourseID:   "agentes-java",
+			CourseName: "Desarrollo de agentes en Java",
+			ModuleID:   "modelos",
+			ModuleName: "Modelos",
+		},
+		Messages: []Message{
+			{Role: "assistant", Content: "¿Qué tal el módulo?"},
+			{Role: "user", Content: "Bien, pero el lab 3 fue muy rápido."},
+		},
+	}
+}
+
+func TestConversationValidate(t *testing.T) {
+	tests := []struct {
+		name    string
+		mutate  func(*Conversation)
+		wantErr bool
+	}{
+		{name: "valid conversation", mutate: func(*Conversation) {}},
+		{name: "unknown moment", mutate: func(c *Conversation) { c.Context.Moment = "anything" }, wantErr: true},
+		{name: "missing course id", mutate: func(c *Conversation) { c.Context.CourseID = "" }, wantErr: true},
+		{name: "course id with unsafe characters", mutate: func(c *Conversation) { c.Context.CourseID = "../etc" }, wantErr: true},
+		{name: "course name too long", mutate: func(c *Conversation) { c.Context.CourseName = strings.Repeat("x", 121) }, wantErr: true},
+		{name: "no messages", mutate: func(c *Conversation) { c.Messages = nil }, wantErr: true},
+		{name: "client provided system message", mutate: func(c *Conversation) { c.Messages[0].Role = "system" }, wantErr: true},
+		{name: "oversized message", mutate: func(c *Conversation) { c.Messages[1].Content = strings.Repeat("x", 2001) }, wantErr: true},
+		{name: "too many messages", mutate: func(c *Conversation) {
+			c.Messages = make([]Message, MaxMessages+1)
+			for i := range c.Messages {
+				c.Messages[i] = Message{Role: "user", Content: "hola"}
+			}
+		}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			conversation := validConversation()
+			tt.mutate(&conversation)
+			err := conversation.Validate()
+			if tt.wantErr && !errors.Is(err, ErrInvalidConversation) {
+				t.Fatalf("Validate() = %v, want ErrInvalidConversation", err)
+			}
+			if !tt.wantErr && err != nil {
+				t.Fatalf("Validate() = %v, want nil", err)
+			}
+		})
+	}
+}
+
+func TestParseModelTurn(t *testing.T) {
+	ctx := validConversation().Context
+	tests := []struct {
+		name    string
+		raw     string
+		wantErr bool
+		check   func(t *testing.T, turn Turn)
+	}{
+		{
+			name: "reply without feedback",
+			raw:  `{"reply":" Gracias ","conversationComplete":false,"feedback":null}`,
+			check: func(t *testing.T, turn Turn) {
+				if turn.Reply != "Gracias" || turn.Feedback != nil || turn.ConversationComplete {
+					t.Fatalf("unexpected turn %+v", turn)
+				}
+			},
+		},
+		{
+			name: "reply wrapped in a markdown fence",
+			raw:  "```json\n{\"reply\":\"Hola\"}\n```",
+			check: func(t *testing.T, turn Turn) {
+				if turn.Reply != "Hola" {
+					t.Fatalf("Reply = %q", turn.Reply)
+				}
+			},
+		},
+		{
+			name: "feedback is normalized and bound to the request context",
+			raw: `{"reply":"¡Gracias!","conversationComplete":true,"feedback":{
+				"moment":"course-start","courseId":"other","painPoints":["Lab 3 rápido", 7, ""],
+				"experienceLevel":"expert","sentiment":"mixed","satisfaction":4,"summary":" Pide más pausa "}}`,
+			check: func(t *testing.T, turn Turn) {
+				report := turn.Feedback
+				if report == nil {
+					t.Fatal("Feedback = nil")
+				}
+				if report.Moment != ModuleCompleted || report.CourseID != "agentes-java" || report.ModuleID != "modelos" {
+					t.Fatalf("context not taken from request: %+v", report)
+				}
+				if len(report.PainPoints) != 1 || report.PainPoints[0] != "Lab 3 rápido" {
+					t.Fatalf("PainPoints = %v", report.PainPoints)
+				}
+				if report.Expectations == nil || len(report.Expectations) != 0 {
+					t.Fatalf("Expectations = %#v, want empty non-nil list", report.Expectations)
+				}
+				if report.ExperienceLevel != "unknown" || report.Sentiment != "mixed" {
+					t.Fatalf("enums = %q/%q", report.ExperienceLevel, report.Sentiment)
+				}
+				if report.Satisfaction == nil || *report.Satisfaction != 4 || report.Summary != "Pide más pausa" {
+					t.Fatalf("satisfaction/summary = %v/%q", report.Satisfaction, report.Summary)
+				}
+				if !turn.ConversationComplete {
+					t.Fatal("ConversationComplete = false")
+				}
+			},
+		},
+		{
+			name: "satisfaction out of range is dropped",
+			raw:  `{"reply":"ok","feedback":{"satisfaction":9}}`,
+			check: func(t *testing.T, turn Turn) {
+				if turn.Feedback.Satisfaction != nil {
+					t.Fatalf("Satisfaction = %v, want nil", *turn.Feedback.Satisfaction)
+				}
+			},
+		},
+		{name: "not json", raw: "hola", wantErr: true},
+		{name: "empty reply", raw: `{"reply":"  "}`, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			turn, err := ParseModelTurn(tt.raw, ctx)
+			if tt.wantErr {
+				if !errors.Is(err, ErrInvalidModelOutput) {
+					t.Fatalf("err = %v, want ErrInvalidModelOutput", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error %v", err)
+			}
+			tt.check(t, turn)
+		})
+	}
+}
+
+func TestSystemPromptDescribesTheCourseAndMoment(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	for _, want := range []string{"Desarrollo de agentes en Java", "Modelos", "Spanish", `"reply"`} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt does not mention %q", want)
+		}
+	}
+}
+
+type fakeModel struct {
+	reply    string
+	err      error
+	system   string
+	messages []Message
+}
+
+func (m *fakeModel) Complete(_ context.Context, system string, messages []Message) (string, error) {
+	m.system, m.messages = system, messages
+	return m.reply, m.err
+}
+
+type fakeStore struct{ saved []Report }
+
+func (s *fakeStore) Save(_ context.Context, report Report) error {
+	s.saved = append(s.saved, report)
+	return nil
+}
+
+func (s *fakeStore) List(context.Context, string) ([]Report, error) { return s.saved, nil }
+
+func TestServiceReply(t *testing.T) {
+	now := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+
+	t.Run("stores the feedback with a timestamp", func(t *testing.T) {
+		model := &fakeModel{reply: `{"reply":"Gracias","feedback":{"summary":"Bien"}}`}
+		store := &fakeStore{}
+		service := NewService(model, store, func() time.Time { return now })
+
+		turn, err := service.Reply(context.Background(), validConversation())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(store.saved) != 1 || !store.saved[0].ReceivedAt.Equal(now) {
+			t.Fatalf("saved = %+v", store.saved)
+		}
+		if turn.Feedback == nil || !turn.Feedback.ReceivedAt.Equal(now) {
+			t.Fatalf("turn feedback = %+v", turn.Feedback)
+		}
+		if !strings.Contains(model.system, "Modelos") || len(model.messages) != 2 {
+			t.Fatalf("model got system=%q messages=%v", model.system, model.messages)
+		}
+	})
+
+	t.Run("does not store anything without feedback", func(t *testing.T) {
+		store := &fakeStore{}
+		service := NewService(&fakeModel{reply: `{"reply":"Hola"}`}, store, time.Now)
+		if _, err := service.Reply(context.Background(), validConversation()); err != nil {
+			t.Fatal(err)
+		}
+		if len(store.saved) != 0 {
+			t.Fatalf("saved = %+v", store.saved)
+		}
+	})
+
+	t.Run("classifies failures", func(t *testing.T) {
+		tests := []struct {
+			name    string
+			model   *fakeModel
+			mutate  func(*Conversation)
+			wantErr error
+		}{
+			{name: "invalid conversation", model: &fakeModel{}, mutate: func(c *Conversation) { c.Messages = nil }, wantErr: ErrInvalidConversation},
+			{name: "model unavailable", model: &fakeModel{err: errors.New("timeout")}, wantErr: ErrModelUnavailable},
+			{name: "invalid model output", model: &fakeModel{reply: "nope"}, wantErr: ErrInvalidModelOutput},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				conversation := validConversation()
+				if tt.mutate != nil {
+					tt.mutate(&conversation)
+				}
+				_, err := NewService(tt.model, &fakeStore{}, time.Now).Reply(context.Background(), conversation)
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("err = %v, want %v", err, tt.wantErr)
+				}
+			})
+		}
+	})
+}

@@ -1,0 +1,93 @@
+// Command sirvi-feedback serves the Sirvi feedback chatbot API and its embeddable widget.
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/leanmind/sirvi-feedback/internal/config"
+	"github.com/leanmind/sirvi-feedback/internal/feedback"
+	"github.com/leanmind/sirvi-feedback/internal/httpapi"
+	"github.com/leanmind/sirvi-feedback/internal/openrouter"
+	"github.com/leanmind/sirvi-feedback/internal/reports"
+)
+
+func main() {
+	// The runtime image has no shell or curl, so the binary checks its own health.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck())
+	}
+	if err := run(); err != nil {
+		slog.Error("server stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+func healthcheck() int {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	response, err := client.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		return 1
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return 1
+	}
+	return 0
+}
+
+func run() error {
+	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return err
+	}
+	store, err := reports.NewJSONLStore(filepath.Join(cfg.DataDir, "reports.jsonl"))
+	if err != nil {
+		return err
+	}
+	service := feedback.NewService(openrouter.New(cfg.APIKey, cfg.Model), store, time.Now)
+	server := &http.Server{
+		Addr: ":" + cfg.Port,
+		Handler: httpapi.NewHandler(service, httpapi.Options{
+			AllowedOrigins:     cfg.AllowedOrigins,
+			AdminToken:         cfg.AdminToken,
+			RateLimitPerMinute: cfg.RateLimitPerMinute,
+			TrustProxy:         cfg.TrustProxy,
+			WidgetDir:          cfg.WidgetDir,
+		}),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      90 * time.Second,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	errs := make(chan error, 1)
+	go func() {
+		slog.Info("sirvi feedback listening", "addr", server.Addr, "model", cfg.Model)
+		errs <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errs:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return server.Shutdown(shutdown)
+	}
+}

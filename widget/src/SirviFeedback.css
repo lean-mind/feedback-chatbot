@@ -1,0 +1,236 @@
+.feedback-chat {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: var(--sirvi-z-index);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.75rem;
+  color: var(--sirvi-text);
+}
+.launcher {
+  position: relative;
+  display: grid;
+  width: 3.75rem;
+  height: 3.75rem;
+  place-items: center;
+  padding: 0.45rem;
+  border: 2px solid var(--sirvi-border);
+  border-radius: 50%;
+  color: var(--sirvi-mascot-fg);
+  background: var(--sirvi-mascot-bg);
+  cursor: pointer;
+  --mascot-detail: var(--sirvi-mascot-bg);
+}
+.launcher:hover:not(:disabled) {
+  border-color: var(--sirvi-accent);
+}
+.launcher svg {
+  width: 100%;
+  height: 100%;
+}
+.badge {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.1rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--sirvi-canvas);
+  border-radius: 50%;
+  background: var(--sirvi-accent);
+}
+.teaser {
+  display: flex;
+  max-width: min(18rem, calc(100vw - 3rem));
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  border: 1px solid var(--sirvi-border);
+  border-radius: 0.9rem 0.9rem 0.25rem;
+  background: var(--sirvi-surface-raised);
+}
+.teaser-text {
+  flex: 1;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 0.6rem;
+  color: var(--sirvi-text);
+  background: transparent;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.teaser-text:hover:not(:disabled) {
+  background: var(--sirvi-surface);
+}
+.chat-panel {
+  display: flex;
+  width: min(23.75rem, calc(100vw - 2rem));
+  height: min(35rem, calc(100vh - 7rem));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--sirvi-border);
+  border-radius: 1rem;
+  background: var(--sirvi-surface);
+}
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  border-bottom: 1px solid var(--sirvi-border);
+  background: var(--sirvi-header);
+}
+.avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  padding: 0.2rem;
+  border-radius: 50%;
+  color: var(--sirvi-mascot-fg);
+  background: var(--sirvi-mascot-bg);
+  --mascot-detail: var(--sirvi-mascot-bg);
+}
+.avatar svg {
+  width: 100%;
+  height: 100%;
+}
+.bot-identity {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+}
+.bot-identity small {
+  color: var(--sirvi-text-muted);
+  font-size: 0.75rem;
+}
+.icon-button {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  color: var(--sirvi-text-muted);
+  background: transparent;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.icon-button:hover:not(:disabled) {
+  color: var(--sirvi-text);
+  background: var(--sirvi-surface-raised);
+}
+.message-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  list-style: none;
+}
+.message {
+  max-width: 85%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message.is-assistant {
+  align-self: flex-start;
+  border-bottom-left-radius: 0.25rem;
+  background: var(--sirvi-surface-raised);
+}
+.message.is-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 0.25rem;
+  background: var(--sirvi-accent-soft);
+}
+.message.is-typing {
+  color: var(--sirvi-text-muted);
+  font-style: italic;
+}
+.chat-status {
+  margin: 0 1rem 0.5rem;
+  color: var(--sirvi-text-muted);
+  font-size: 0.8rem;
+}
+.chat-status.is-saved {
+  color: var(--sirvi-accent);
+}
+.chat-status.is-error {
+  color: var(--sirvi-text);
+}
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--sirvi-border);
+}
+.composer textarea {
+  flex: 1;
+  min-height: 2.75rem;
+  max-height: 8rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--sirvi-text-muted);
+  border-radius: 0.6rem;
+  color: var(--sirvi-text);
+  background: var(--sirvi-canvas);
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+.composer textarea:hover:not(:disabled) {
+  border-color: var(--sirvi-text);
+}
+.composer textarea:focus-visible {
+  outline: 2px solid var(--sirvi-focus);
+  outline-offset: 2px;
+}
+.composer textarea:disabled {
+  color: var(--sirvi-text-disabled);
+  background: var(--sirvi-surface-raised);
+  cursor: not-allowed;
+}
+.send-button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.6rem;
+  color: var(--sirvi-on-accent);
+  background: var(--sirvi-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.send-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sirvi-accent) 85%, var(--sirvi-text));
+}
+.send-button:disabled {
+  color: var(--sirvi-text-disabled);
+  background: var(--sirvi-surface-raised);
+  cursor: not-allowed;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .feedback-chat {
+    right: 1rem;
+    bottom: 1rem;
+  }
+}

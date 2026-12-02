@@ -1,0 +1,55 @@
+/*
+ * Design tokens of the embeddable widget. They live here, not in the host page, so the widget
+ * looks right on any site. Host pages can override any of them on the element:
+ *   sirvi-feedback { --sirvi-accent: #5046e5; }
+ * Values match the AI Dev Labs dark theme; theme="light" switches to the light palette.
+ */
+:host {
+  all: initial;
+  --sirvi-canvas: #0e101b;
+  --sirvi-header: #111321;
+  --sirvi-surface: #191c2d;
+  --sirvi-surface-raised: #202338;
+  --sirvi-border: #2b2f46;
+  --sirvi-text: #f4f3ff;
+  --sirvi-text-muted: #b6b6ca;
+  --sirvi-text-disabled: #76798e;
+  --sirvi-accent: #c08aff;
+  --sirvi-accent-soft: #2a1e4d;
+  --sirvi-on-accent: #0e101b;
+  --sirvi-focus: #e1bdff;
+  --sirvi-mascot-bg: #f4f3ff;
+  --sirvi-mascot-fg: #0e101b;
+  --sirvi-font:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sirvi-z-index: 2147483000;
+  font-family: var(--sirvi-font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+:host([theme='light']) {
+  --sirvi-canvas: #f7f8fc;
+  --sirvi-header: #eef0f8;
+  --sirvi-surface: #ffffff;
+  --sirvi-surface-raised: #eef0f8;
+  --sirvi-border: #d9dceb;
+  --sirvi-text: #14172b;
+  --sirvi-text-muted: #50567a;
+  --sirvi-text-disabled: #8c91ad;
+  --sirvi-accent: #5046e5;
+  --sirvi-accent-soft: #eeedff;
+  --sirvi-on-accent: #ffffff;
+  --sirvi-focus: #5046e5;
+  --sirvi-mascot-bg: #14172b;
+  --sirvi-mascot-fg: #ffffff;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--sirvi-focus);
+  outline-offset: 2px;
+}

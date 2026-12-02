@@ -1,0 +1,31 @@
+{
+  "name": "@leanmind/sirvi-feedback-widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Embeddable <sirvi-feedback> web component: the Sirviendo Código feedback chatbot.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "format:check": "prettier --check .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@testing-library/vue": "8.1.0",
+    "@types/node": "24.10.1",
+    "@vitejs/plugin-vue": "6.0.11",
+    "jsdom": "26.1.0",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.3.14"
+  }
+}

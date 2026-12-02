@@ -1,0 +1,8 @@
+# Only send what the image needs.
+**/node_modules
+**/dist
+**/.env
+**/.env.local
+server/.data
+docs
+*.md
