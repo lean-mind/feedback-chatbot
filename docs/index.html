@@ -466,29 +466,86 @@
 
       <section id="resultado" aria-labelledby="resultado-title">
         <h2 id="resultado-title">Qué obtiene el equipo</h2>
+        <p class="lead">
+          Las dos caras de la aceptación: <strong>cuánto gusta el curso</strong> y
+          <strong>cuánto se usa Sirvi</strong>.
+        </p>
+        <h3>1. Un informe por conversación</h3>
         <p>
-          Cada vez que Sirvi aprende algo útil, el servidor guarda un informe por línea en
-          <code>/data/reports.jsonl</code>. El curso, el momento y el módulo los pone el servidor,
-          no el modelo:
+          Cada idea lleva un <strong>tema</strong> de una lista cerrada, para poder agruparlas en
+          gráficas. Curso, momento, módulo e ids los pone el servidor, no el modelo. Si la charla
+          sigue, el informe se actualiza: cuenta una sola vez.
         </p>
         <pre><code>{
   "receivedAt": "2026-12-02T10:31:25Z",
+  "conversationId": "3f1c…",
+  "learnerId": "9a07…",
   "courseId": "agentes-java",
   "moment": "module-completed",
   "moduleId": "modelos",
   "expectations": [],
-  "concerns": ["No sé si me dará tiempo a seguir el ritmo"],
-  "highlights": ["Ver la petición y respuesta del proveedor aclaró mucho"],
-  "painPoints": ["El lab 3 va demasiado rápido"],
-  "suggestions": ["Añadir una pausa con un ejemplo intermedio en el lab 3"],
+  "concerns": [{ "text": "No sé si me dará tiempo a seguir el ritmo", "topic": "pacing" }],
+  "highlights": [{ "text": "Ver la petición al proveedor aclaró mucho", "topic": "explanations" }],
+  "painPoints": [{ "text": "El lab 3 va demasiado rápido", "topic": "pacing" }],
+  "suggestions": [{ "text": "Un ejemplo intermedio en el lab 3", "topic": "exercises" }],
   "experienceLevel": "intermediate",
   "sentiment": "mixed",
   "satisfaction": 4,
   "summary": "Le gusta el enfoque práctico, pero pide más pausa en el lab 3."
 }</code></pre>
-        <p>Se consultan con el token de administración:</p>
-        <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
-  "https://feedback.example.com/api/feedback/reports?courseId=agentes-java"</code></pre>
+        <p>
+          Temas: <code>content</code>, <code>pacing</code>, <code>difficulty</code>,
+          <code>exercises</code>, <code>explanations</code>, <code>tooling</code>,
+          <code>applicability</code>, <code>support</code> y <code>other</code>.
+        </p>
+        <h3>2. El embudo de uso de Sirvi</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Paso</th>
+                <th>Evento</th>
+                <th>Responde a</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td><code>invitation-shown</code></td>
+                <td>¿Cuántos alumnos ven a Sirvi?</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td><code>invitation-dismissed</code> / <code>chat-opened</code></td>
+                <td>¿Lo ignoran o lo abren?</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td><code>conversation-started</code></td>
+                <td>¿Llegan a contestar?</td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td><code>conversation-completed</code></td>
+                <td>¿Terminan la conversación?</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Los pasos 3 y 4 los registra el servidor a partir de la propia conversación; los demás, el
+          widget, sin bloquear nada si fallan. Todo va por curso, módulo y alumno anónimo.
+        </p>
+        <h3>3. CSV para la hoja de cálculo</h3>
+        <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" -o informes.csv \
+  "https://feedback.example.com/api/feedback/reports.csv?courseId=agentes-java"
+curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
+  "https://feedback.example.com/api/feedback/events.csv?courseId=agentes-java"</code></pre>
+        <p>
+          <code>informes.csv</code> tiene una fila por idea (con su tema) para hacer tablas
+          dinámicas; <code>eventos.csv</code>, una fila por evento. El siguiente paso es Postgres y
+          un dashboard en Metabase con estas mismas métricas.
+        </p>
       </section>
 
       <section id="vista" aria-labelledby="vista-title">
@@ -551,7 +608,9 @@
             <text class="small" x="465" y="162" text-anchor="middle">🔑 LLM_API_KEY</text>
             <rect class="box" x="340" y="220" width="250" height="60" rx="10" />
             <text x="465" y="246" text-anchor="middle">Volumen /data</text>
-            <text class="small" x="465" y="265" text-anchor="middle">reports.jsonl</text>
+            <text class="small" x="465" y="265" text-anchor="middle">
+              reports.jsonl · events.jsonl
+            </text>
 
             <rect class="box" x="680" y="60" width="200" height="60" rx="10" />
             <text x="780" y="86" text-anchor="middle">API de DeepSeek</text>
@@ -1043,7 +1102,13 @@ window.SirviFeedback?.open()</code></pre>
             mensajes, 2000 caracteres, cuerpo de 256 KiB.
           </li>
           <li>
-            <strong>Informes de administración</strong> tras un token comparado en tiempo constante.
+            <strong>Informes y eventos</strong> (JSON y CSV) tras un token comparado en tiempo
+            constante; el CSV neutraliza las celdas que una hoja de cálculo ejecutaría como fórmula.
+          </li>
+          <li>
+            <strong>Alumnos anónimos</strong>: el <code>learnerId</code> es aleatorio y vive en el
+            navegador; no se guarda nombre ni email. Los datos se quedan en el volumen del servidor,
+            nunca en un repositorio.
           </li>
           <li><strong>Imagen</strong> distroless, sin shell y sin root.</li>
         </ul>

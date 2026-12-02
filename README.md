@@ -22,9 +22,10 @@ Visión general, diagramas y guía de integración: [`docs/index.html`](docs/ind
 ```
 página del curso ──<script>──▶ /widget/sirvi-feedback.js
      │
-     └─ <sirvi-feedback> ──POST──▶ /api/feedback/chat ──▶ API de DeepSeek
-                                        │
-                                        └─▶ /data/reports.jsonl ◀── GET /api/feedback/reports (admin)
+     ├─ <sirvi-feedback> ──POST──▶ /api/feedback/chat ──▶ API de DeepSeek
+     │                                  │
+     │                                  └─▶ /data/reports.jsonl ◀── GET /api/feedback/reports(.csv) (admin)
+     └─ eventos de uso  ──POST──▶ /api/feedback/events ──▶ /data/events.jsonl ◀── GET /api/feedback/events(.csv) (admin)
 ```
 
 ## Incrustar el widget en cualquier curso
@@ -69,37 +70,103 @@ sirvi-feedback {
 
 ## API
 
-| Método | Ruta                              | Descripción                                                                                                                             |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/feedback/chat`              | `{ context, messages }` → `{ reply, feedback, conversationComplete }`. CORS limitado a `ALLOWED_ORIGINS` y límite de peticiones por IP. |
-| `GET`  | `/api/feedback/reports?courseId=` | Informes guardados. Requiere `Authorization: Bearer $ADMIN_TOKEN`; desactivado si `ADMIN_TOKEN` está vacío.                             |
-| `GET`  | `/healthz`                        | Estado del servicio: `{"status":"ok"}`.                                                                                                 |
-| `GET`  | `/widget/sirvi-feedback.js`       | Bundle del widget.                                                                                                                      |
+| Método | Ruta                                  | Descripción                                                                                                                             |
+| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/feedback/chat`                  | `{ context, messages }` → `{ reply, feedback, conversationComplete }`. CORS limitado a `ALLOWED_ORIGINS` y límite de peticiones por IP. |
+| `POST` | `/api/feedback/events`                | Evento de uso del widget: `{ type, courseId, learnerId, moment, moduleId?, conversationId? }` → `204`. CORS y límite propio por IP.     |
+| `GET`  | `/api/feedback/reports?courseId=`     | Informes (el último de cada conversación) en JSON. Requiere `Authorization: Bearer $ADMIN_TOKEN`; sin `ADMIN_TOKEN` no existe.          |
+| `GET`  | `/api/feedback/reports.csv?courseId=` | Los mismos informes en CSV, una fila por elemento. Mismo token.                                                                         |
+| `GET`  | `/api/feedback/events?courseId=`      | Eventos de uso en JSON. Mismo token.                                                                                                    |
+| `GET`  | `/api/feedback/events.csv?courseId=`  | Eventos de uso en CSV. Mismo token.                                                                                                     |
+| `GET`  | `/healthz`                            | Estado del servicio: `{"status":"ok"}`.                                                                                                 |
+| `GET`  | `/widget/sirvi-feedback.js`           | Bundle del widget.                                                                                                                      |
 
 Errores del chat: `400 invalid-request`, `403 origin-not-allowed`, `413 request-too-large`,
 `429 rate-limited`, `502 upstream` (key no válida, sin saldo o ID de modelo incorrecto) y
 `502 invalid-model-output` (el modelo no respondió con el JSON esperado ni tras un reintento).
 
 ```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" \
-  "https://feedback.example.com/api/feedback/reports?courseId=agentes-java"
+curl -H "Authorization: Bearer $ADMIN_TOKEN" -o informes.csv \
+  "https://feedback.example.com/api/feedback/reports.csv?courseId=agentes-java"
 ```
+
+## Datos que se recogen
+
+Sirve para medir las dos caras de la aceptación: **cuánto gusta el curso** (informes) y **cuánto
+se usa Sirvi** (eventos). Todo se guarda en el volumen del servidor (`/data`), nunca en un
+repositorio: son opiniones de alumnos.
+
+**Identificadores.** El widget genera un `conversationId` nuevo por conversación y un
+`learnerId` aleatorio que guarda en `localStorage`. No contienen nombre, email ni nada personal;
+solo permiten unir las conversaciones de un mismo navegador (por ejemplo, lo que esperaba al
+empezar frente a lo que opina al acabar un módulo).
+
+**Informes.** En cada turno el modelo puede devolver el feedback acumulado de la conversación.
+El servidor lo añade a `reports.jsonl` y, al leer, se queda solo con el **último informe de
+cada conversación**, para que una charla larga no cuente varias veces. Campos: curso, momento,
+módulo, `experienceLevel`, `sentiment`, `satisfaction` (1–5), `summary` y cinco listas
+(`expectations`, `concerns`, `highlights`, `painPoints`, `suggestions`) de elementos
+`{ "text", "topic" }`.
+
+**Temas.** Cada elemento lleva uno de esta lista cerrada (`server/internal/feedback/topic.go`):
+
+| Tema            | Qué agrupa                              |
+| --------------- | --------------------------------------- |
+| `content`       | Lo que cubre el curso                   |
+| `pacing`        | Ritmo y tiempo necesario                |
+| `difficulty`    | Nivel y requisitos previos              |
+| `exercises`     | Labs, retos y práctica                  |
+| `explanations`  | Claridad de explicaciones y ejemplos    |
+| `tooling`       | Instalación, entorno, herramientas      |
+| `applicability` | Uso en el trabajo o en proyectos reales |
+| `support`       | Ayuda, dudas, comunidad                 |
+| `other`         | Lo que no encaja en los anteriores      |
+
+**Eventos de uso (embudo).**
+
+| Evento                   | Quién lo registra | Cuándo                                         |
+| ------------------------ | ----------------- | ---------------------------------------------- |
+| `invitation-shown`       | widget            | Aparece una invitación (cada vez que se ve).   |
+| `invitation-dismissed`   | widget            | El alumno la descarta.                         |
+| `chat-opened`            | widget            | Se abre el chat (desde invitación o no).       |
+| `conversation-started`   | servidor          | El primer mensaje del alumno recibe respuesta. |
+| `conversation-completed` | servidor          | Sirvi cierra la conversación.                  |
+
+Los eventos del widget no bloquean nada: si fallan (sin red, bloqueador de anuncios), el chat
+sigue funcionando. `conversation-started` solo se registra cuando el modelo responde.
+
+**CSV.** `reports.csv` tiene una fila por elemento (formato largo: `kind`, `topic`, `text` más
+los datos del informe), listo para una tabla dinámica por tema. `events.csv` tiene una fila
+por evento. Las celdas que empiezan por `=`, `+`, `-` o `@` llevan un `'` delante para que una
+hoja de cálculo no las ejecute como fórmulas.
+
+**Siguientes fases.** `reports.jsonl` y `events.jsonl` sirven para las primeras pruebas, con una
+sola instancia. Después:
+
+1. **Postgres:** implementar `feedback.ReportStore` y `feedback.EventStore` con tablas
+   `conversations`, `reports` (_upsert_ por `conversation_id`), `report_items` (una fila por
+   elemento con su tema) y `events`.
+2. **Dashboard:** Metabase sobre Postgres, con satisfacción y sentimiento por curso y módulo,
+   temas más repetidos y el embudo de uso.
+3. **Síntesis:** un proceso periódico que resuma con el LLM, por curso, qué esperaba la gente y
+   qué acabó encontrando.
 
 ## Configuración
 
-| Variable                | Por defecto                                                | Descripción                                                                                                                         |
-| ----------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `LLM_API_KEY`           | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                  |
-| `ALLOWED_ORIGINS`       | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web. |
-| `LLM_PROVIDER`          | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                        |
-| `LLM_MODEL`             | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                 |
-| `LLM_BASE_URL`          | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                        |
-| `ADMIN_TOKEN`           | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                            |
-| `RATE_LIMIT_PER_MINUTE` | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                               |
-| `TRUST_PROXY`           | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                  |
-| `DATA_DIR`              | `/data`                                                    | Dónde se escribe `reports.jsonl`. Monta aquí un volumen persistente.                                                                |
-| `WIDGET_DIR`            | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                         |
-| `PORT`                  | `8080`                                                     | Puerto de escucha.                                                                                                                  |
+| Variable                      | Por defecto                                                | Descripción                                                                                                                         |
+| ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `LLM_API_KEY`                 | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                  |
+| `ALLOWED_ORIGINS`             | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web. |
+| `LLM_PROVIDER`                | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                        |
+| `LLM_MODEL`                   | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                 |
+| `LLM_BASE_URL`                | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                        |
+| `ADMIN_TOKEN`                 | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                            |
+| `EVENT_RATE_LIMIT_PER_MINUTE` | `60`                                                       | Eventos de uso por IP y minuto, aparte del límite del chat. `0` lo desactiva.                                                       |
+| `RATE_LIMIT_PER_MINUTE`       | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                               |
+| `TRUST_PROXY`                 | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                  |
+| `DATA_DIR`                    | `/data`                                                    | Dónde se escriben `reports.jsonl` y `events.jsonl`. Monta aquí un volumen persistente.                                              |
+| `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                         |
+| `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                  |
 
 ### Proveedor del modelo
 
@@ -181,9 +248,10 @@ cd widget && npm run typecheck && npm run format:check && npm test
 
 ```
 cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
-internal/feedback/    dominio: reglas de la conversación, prompt, lectura de la respuesta del modelo, servicio y puertos
+internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lectura de la respuesta del modelo, servicio y puertos
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
-internal/reports/     adaptador ReportStore (fichero JSON Lines)
+internal/storage/     adaptadores ReportStore y EventStore (ficheros JSON Lines)
+internal/export/      exportación CSV de informes y eventos
 internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth de administración, ficheros del widget
 internal/config/      variables de entorno
 ```
