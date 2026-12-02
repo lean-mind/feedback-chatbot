@@ -3,3 +3,6 @@
 
 # Local agent tooling state (skill registry).
 .atl/
+
+# JetBrains IDE settings.
+.idea/
