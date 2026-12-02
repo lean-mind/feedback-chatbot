@@ -363,9 +363,9 @@
         <h1>Feedback de los cursos</h1>
         <p class="muted">Generado el {{date .GeneratedAt}} a partir de las conversaciones con Sirvi.</p>
         <ul class="totals">
-          <li><strong>{{len .Courses}}</strong> cursos</li>
-          <li><strong>{{totalReports .Courses}}</strong> conversaciones con feedback</li>
-          <li><strong>{{totalRatings .Courses}}</strong> valoraciones</li>
+          <li><strong>{{len .Courses}}</strong> {{plural (len .Courses) "curso" "cursos"}}</li>
+          <li><strong>{{totalReports .Courses}}</strong> {{plural (totalReports .Courses) "conversación" "conversaciones"}} con feedback</li>
+          <li><strong>{{totalRatings .Courses}}</strong> {{plural (totalRatings .Courses) "valoración" "valoraciones"}}</li>
         </ul>
       </header>
 
@@ -416,7 +416,7 @@
         <div class="course-head">
           <h2 id="{{.CourseID}}-title">{{.CourseName}}</h2>
           <p class="muted">
-            {{if .AverageSatisfaction}}<strong>{{score .AverageSatisfaction}} / 5</strong> · {{.Ratings}} valoraciones · {{else}}Sin valoraciones · {{end}}{{.Reports}} conversaciones
+            {{if .AverageSatisfaction}}<strong>{{score .AverageSatisfaction}} / 5</strong> · {{.Ratings}} {{plural .Ratings "valoración" "valoraciones"}} · {{else}}Sin valoraciones · {{end}}{{.Reports}} {{plural .Reports "conversación" "conversaciones"}}
           </p>
         </div>
         {{with .Synthesis}}

@@ -111,3 +111,31 @@ func TestWriteFilesSavesTheJSONAndThePagePrivately(t *testing.T) {
 		t.Fatal("dashboard.html does not hold the synthesis")
 	}
 }
+
+func TestRenderUsesTheSingularForOneItem(t *testing.T) {
+	one := insights.Insights{
+		GeneratedAt: time.Date(2026, 12, 2, 10, 30, 0, 0, time.UTC),
+		Courses: []insights.Course{{CourseID: "go", CourseName: "Testing en Go", Reports: 1, Ratings: 1,
+			AverageSatisfaction: avg(4), FewRatings: true}},
+	}
+	var out bytes.Buffer
+	if err := Render(&out, one); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+	for _, want := range []string{"</strong> curso</li>", "</strong> conversación con feedback</li>",
+		"</strong> valoración</li>", "1 valoración ·", "1 conversación"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("dashboard does not say %q", want)
+		}
+	}
+	for _, bad := range []string{"1 valoraciones", "1 conversaciones", "</strong> cursos"} {
+		if strings.Contains(page, bad) {
+			t.Errorf("dashboard says %q for a single item", bad)
+		}
+	}
+	// The plural still applies to every other count.
+	if page := render(t); !strings.Contains(page, "</strong> cursos</li>") || !strings.Contains(page, "9 valoraciones") {
+		t.Error("plural lost for several items")
+	}
+}

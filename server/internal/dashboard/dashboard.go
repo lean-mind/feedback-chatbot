@@ -39,7 +39,14 @@ var months = []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "ju
 	"septiembre", "octubre", "noviembre", "diciembre"}
 
 var page = template.Must(template.New("dashboard").Funcs(template.FuncMap{
-	"inc":        func(i int) int { return i + 1 },
+	"inc": func(i int) int { return i + 1 },
+	// plural picks the singular form for exactly one item: "1 valoración", "2 valoraciones".
+	"plural": func(n int, one, many string) string {
+		if n == 1 {
+			return one
+		}
+		return many
+	},
 	"minRatings": func() int { return insights.MinRatings },
 	// Spanish decimal comma, one decimal: 4,5.
 	"score":   func(v *float64) string { return strings.Replace(strconv.FormatFloat(*v, 'f', 1, 64), ".", ",", 1) },
