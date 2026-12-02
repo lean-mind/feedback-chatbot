@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
+	"github.com/lean-mind/chatbot-feedback/server/internal/feedback"
 )
 
 // Provider describes an OpenAI-compatible API and the options it needs.

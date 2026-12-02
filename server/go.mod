@@ -1,3 +1,3 @@
-module github.com/lean-mind/feedback-chatbot/server
+module github.com/lean-mind/chatbot-feedback/server
 
 go 1.25

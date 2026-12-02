@@ -12,8 +12,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/lean-mind/feedback-chatbot/server/internal/export"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
+	"github.com/lean-mind/chatbot-feedback/server/internal/export"
+	"github.com/lean-mind/chatbot-feedback/server/internal/storage"
 )
 
 func main() {

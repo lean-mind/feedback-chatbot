@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
+	"github.com/lean-mind/chatbot-feedback/server/internal/feedback"
 )
 
 type capturedRequest struct {
