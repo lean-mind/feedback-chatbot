@@ -20,6 +20,7 @@
   --sirvi-accent-text: #a5a0ff;
   --sirvi-on-accent: #ffffff;
   --sirvi-focus: #a5a0ff;
+  --sirvi-error: #ff8a8a;
   --sirvi-mascot-bg: #f1f2fa;
   --sirvi-mascot-fg: #0b0d17;
   --sirvi-font:
@@ -44,6 +45,7 @@
   --sirvi-accent-text: #5046e5;
   --sirvi-on-accent: #ffffff;
   --sirvi-focus: #5046e5;
+  --sirvi-error: #b91c1c;
   --sirvi-mascot-bg: #14172b;
   --sirvi-mascot-fg: #ffffff;
 }

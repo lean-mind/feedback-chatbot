@@ -59,7 +59,8 @@ window.SirviFeedback.moduleCompleted({ id: 'modelos', name: 'Modelos' })
 window.SirviFeedback.open()
 ```
 
-Cada invitación aparece una sola vez por curso y navegador (`localStorage`).
+Cada invitación aparece una sola vez por curso y navegador (`localStorage`), aunque el alumno
+no la abra ni la descarte.
 
 Para adaptar el aspecto, sobrescribe sus variables desde la página (la lista completa está en
 `widget/src/tokens.css`):
@@ -103,14 +104,16 @@ se usa Sirvi** (eventos). Todo se guarda en el volumen del servidor (`/data`), n
 repositorio: son opiniones de alumnos.
 
 **Identificadores.** El widget genera un `conversationId` nuevo por conversación y un
-`learnerId` aleatorio que guarda en `localStorage`. No contienen nombre, email ni nada personal;
+`learnerId` aleatorio que guarda en `localStorage`. Los dos son UUID y el servidor rechaza
+con `400 invalid-request` cualquier otro formato; si un navegador guardaba un `learnerId`
+antiguo que no es UUID, el widget lo sustituye por uno nuevo. No contienen nombre, email ni nada personal;
 solo permiten unir las conversaciones de un mismo navegador (por ejemplo, lo que esperaba al
 empezar frente a lo que opina al acabar un módulo).
 
 **Informes.** En cada turno el modelo puede devolver el feedback acumulado de la conversación.
 El servidor lo añade a `reports.jsonl` y, al leer, se queda solo con el **último informe de
-cada conversación**, para que una charla larga no cuente varias veces. Campos: curso, momento,
-módulo, `experienceLevel`, `sentiment`, `satisfaction` (1–5), `summary` y cinco listas
+cada conversación**, para que una charla larga no cuente varias veces. Campos: curso (`courseId` y
+`courseName`), momento, módulo (`moduleId` y `moduleName`), `experienceLevel`, `sentiment`, `satisfaction` (1–5), `summary` y cinco listas
 (`expectations`, `concerns`, `highlights`, `painPoints`, `suggestions`) de elementos
 `{ "text", "topic" }`.
 
@@ -156,7 +159,7 @@ endpoints `.csv` y el token (ver API). Los ficheros se crean con permisos `0640`
 ignora cualquier `*.csv`, para que unas opiniones de alumnos no acaben en un commit.
 
 **Formato del CSV.** `reports.csv` tiene una fila por elemento (formato largo: `kind`, `topic`, `text` más
-los datos del informe), listo para una tabla dinámica por tema. `events.csv` tiene una fila
+los datos del informe; `course_name` y `module_name` van al final), listo para una tabla dinámica por tema. `events.csv` tiene una fila
 por evento. Las celdas que empiezan por `=`, `+`, `-` o `@` llevan un `'` delante para que una
 hoja de cálculo no las ejecute como fórmulas.
 

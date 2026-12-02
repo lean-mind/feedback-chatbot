@@ -4,6 +4,7 @@ import ServingCodeMascot from './ServingCodeMascot.vue'
 import { copy } from './copy'
 import {
   DEFAULT_ENDPOINT,
+  FeedbackChatError,
   requestFeedbackTurn,
   sendUsageEvent,
   type ChatContext,
@@ -47,7 +48,8 @@ const context = ref<ChatContext>()
 const conversation = ref<FeedbackChatMessage[]>([])
 const draft = ref('')
 const isSending = ref(false)
-const hasError = ref(false)
+type ChatError = keyof typeof copy.errors
+const chatError = ref<ChatError>()
 const feedbackSaved = ref(false)
 const isComplete = ref(false)
 
@@ -62,7 +64,10 @@ const canSend = computed(() => draft.value.trim() !== '' && !isSending.value && 
 watch(
   pendingContext,
   (shown) => {
-    if (shown) track('invitation-shown', shown)
+    if (!shown) return
+    // An invitation is offered once per course and browser, even if the student ignores it.
+    markAsked(shown, storage)
+    track('invitation-shown', shown)
   },
   { immediate: true },
 )
@@ -119,7 +124,7 @@ function startConversation(next: FeedbackContext) {
   ]
   feedbackSaved.value = false
   isComplete.value = false
-  hasError.value = false
+  chatError.value = undefined
 }
 
 async function send() {
@@ -129,22 +134,27 @@ async function send() {
   conversation.value.push({ role: 'user', content: text })
   draft.value = ''
   isSending.value = true
-  hasError.value = false
+  chatError.value = undefined
   void scrollToLatest()
   try {
     const turn = await requestFeedbackTurn(endpoint, context.value, [...conversation.value])
     conversation.value.push({ role: 'assistant', content: turn.reply })
     if (turn.feedback) feedbackSaved.value = true
     isComplete.value = turn.conversationComplete
-  } catch {
+  } catch (error) {
     // Give the message back to the input: resending it must not duplicate it in the history.
     conversation.value.pop()
     if (draft.value.trim() === '') draft.value = text
-    hasError.value = true
+    chatError.value = errorKind(error)
   } finally {
     isSending.value = false
     void scrollToLatest()
   }
+}
+
+function errorKind(error: unknown): ChatError {
+  if (!(error instanceof FeedbackChatError)) return 'network'
+  return error.status === 429 ? 'busy' : 'server'
 }
 
 function track(type: UsageEventType, target: FeedbackContext | ChatContext) {
@@ -204,7 +214,9 @@ async function scrollToLatest() {
         </li>
         <li v-if="isSending" class="message is-assistant is-typing">{{ copy.typing }}</li>
       </ol>
-      <p v-if="hasError" class="chat-status is-error" role="alert">{{ copy.error }}</p>
+      <p v-if="chatError" class="chat-status is-error" role="alert">
+        <span aria-hidden="true">⚠</span> {{ copy.errors[chatError] }}
+      </p>
       <p v-if="feedbackSaved" class="chat-status is-saved">
         <span aria-hidden="true">✓</span> {{ copy.feedbackSaved }}
       </p>

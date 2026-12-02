@@ -10,7 +10,11 @@ export const copy = {
   inputPlaceholder: 'Escribe tu respuesta…',
   send: 'Enviar',
   typing: 'Sirvi está escribiendo…',
-  error: 'No he podido conectar con Sirvi. Inténtalo de nuevo en un momento.',
+  errors: {
+    network: 'No he podido conectar con Sirvi. Revisa tu conexión e inténtalo de nuevo.',
+    busy: 'Has enviado muchos mensajes seguidos. Espera un minuto y vuelve a intentarlo.',
+    server: 'Sirvi se ha liado al responder. Inténtalo de nuevo en un momento.',
+  },
   feedbackSaved: 'Feedback registrado. ¡Gracias!',
   conversationComplete: 'Conversación terminada. Puedes cerrar el chat.',
   teasers: {

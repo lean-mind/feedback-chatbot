@@ -32,6 +32,7 @@ Los valores son la **paleta oficial de AI Dev Labs** (la misma que el frontend d
 | `--sirvi-accent-text`  | `#a5a0ff` | `#5046e5` | Texto o icono de acento sobre una superficie (enlaces, «Feedback registrado»)              |
 | `--sirvi-on-accent`    | `#ffffff` | `#ffffff` | Texto sobre `--sirvi-accent` o `--sirvi-accent-hover`                                      |
 | `--sirvi-focus`        | `#a5a0ff` | `#5046e5` | `outline` de `:focus-visible`                                                              |
+| `--sirvi-error`        | `#ff8a8a` | `#b91c1c` | Texto de error del chat, siempre con icono ⚠ y `role="alert"` (solo widget)                |
 
 ## Solo en las páginas de `docs/`
 
@@ -74,6 +75,7 @@ Calculados con la fórmula de luminancia relativa de WCAG 2.x. Los pares de text
 | `on-accent` sobre `accent`                     | 4.70   | 6.27  |
 | `on-accent` sobre `accent-hover`               | 5.70   | 7.90  |
 | `accent-text` sobre `surface`                  | 7.77   | 6.27  |
+| `error` sobre `surface`                        | 7.92   | 6.47  |
 | `accent-text` sobre `accent-soft`              | 6.91   | 5.43  |
 | `accent` sobre `surface` (solo UI, mínimo 3:1) | 3.83   | 6.27  |
 | `focus` sobre `surface`                        | 7.77   | 6.27  |

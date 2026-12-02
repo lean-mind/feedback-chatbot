@@ -1,4 +1,4 @@
-schema_version: "1.1"
+schema_version: '1.1'
 name: shorten-localstorage-keys
 expected_outcome: |
   The short keys are delivered with a migration that reads the old keys without deleting them, proven by tests for learnerId and dismissed invitations, and the answer explains the impact.

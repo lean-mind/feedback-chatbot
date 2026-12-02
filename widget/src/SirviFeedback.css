@@ -168,7 +168,8 @@
   color: var(--sirvi-accent-text);
 }
 .chat-status.is-error {
-  color: var(--sirvi-text);
+  color: var(--sirvi-error);
+  font-weight: 600;
 }
 .composer {
   display: flex;

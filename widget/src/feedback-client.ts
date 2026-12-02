@@ -29,6 +29,13 @@ export interface FeedbackTurn {
 
 export const DEFAULT_ENDPOINT = '/api/feedback/chat'
 
+/** The chat endpoint answered with an error status (the request did reach the server). */
+export class FeedbackChatError extends Error {
+  constructor(readonly status: number) {
+    super(`Feedback chat failed with status ${status}`)
+  }
+}
+
 export async function requestFeedbackTurn(
   endpoint: string,
   context: ChatContext,
@@ -40,7 +47,7 @@ export async function requestFeedbackTurn(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ context, messages }),
   })
-  if (!response.ok) throw new Error(`Feedback chat failed with status ${response.status}`)
+  if (!response.ok) throw new FeedbackChatError(response.status)
   return (await response.json()) as FeedbackTurn
 }
 
