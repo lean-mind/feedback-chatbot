@@ -2,6 +2,7 @@ package feedback
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -32,11 +33,12 @@ func (s *Service) Reply(ctx context.Context, conversation Conversation) (Turn, e
 	if err := conversation.Validate(); err != nil {
 		return Turn{}, err
 	}
-	raw, err := s.model.Complete(ctx, SystemPrompt(conversation.Context), conversation.Messages)
-	if err != nil {
-		return Turn{}, fmt.Errorf("%w: %v", ErrModelUnavailable, err)
+	turn, err := s.askModel(ctx, conversation)
+	if errors.Is(err, ErrInvalidModelOutput) {
+		// JSON modes can return blank or broken output now and then (DeepSeek documents it);
+		// one retry is usually enough.
+		turn, err = s.askModel(ctx, conversation)
 	}
-	turn, err := ParseModelTurn(raw, conversation.Context)
 	if err != nil {
 		return Turn{}, err
 	}
@@ -47,6 +49,14 @@ func (s *Service) Reply(ctx context.Context, conversation Conversation) (Turn, e
 		}
 	}
 	return turn, nil
+}
+
+func (s *Service) askModel(ctx context.Context, conversation Conversation) (Turn, error) {
+	raw, err := s.model.Complete(ctx, SystemPrompt(conversation.Context), conversation.Messages)
+	if err != nil {
+		return Turn{}, fmt.Errorf("%w: %v", ErrModelUnavailable, err)
+	}
+	return ParseModelTurn(raw, conversation.Context)
 }
 
 // Reports lists the stored feedback, optionally filtered by course.

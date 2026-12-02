@@ -6,11 +6,15 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/leanmind/sirvi-feedback/internal/llm"
 )
 
 type Config struct {
-	Port               string
-	APIKey             string
+	Port     string
+	Provider llm.Provider
+	APIKey   string
+	// Model is empty when the provider default applies.
 	Model              string
 	AllowedOrigins     []string
 	AdminToken         string
@@ -23,16 +27,25 @@ type Config struct {
 func Load(getenv func(string) string) (Config, error) {
 	cfg := Config{
 		Port:           withDefault(getenv("PORT"), "8080"),
-		APIKey:         strings.TrimSpace(getenv("OPENROUTER_API_KEY")),
-		Model:          withDefault(getenv("OPENROUTER_MODEL"), "deepseek/deepseek-chat"),
+		APIKey:         strings.TrimSpace(getenv("LLM_API_KEY")),
+		Model:          strings.TrimSpace(getenv("LLM_MODEL")),
 		AllowedOrigins: splitList(getenv("ALLOWED_ORIGINS")),
 		AdminToken:     strings.TrimSpace(getenv("ADMIN_TOKEN")),
 		DataDir:        withDefault(getenv("DATA_DIR"), "/data"),
 		WidgetDir:      getenv("WIDGET_DIR"),
 		TrustProxy:     getenv("TRUST_PROXY") == "true",
 	}
+	providerName := withDefault(getenv("LLM_PROVIDER"), llm.DeepSeek.Name)
+	provider, ok := llm.ProviderByName(providerName)
+	if !ok {
+		return Config{}, fmt.Errorf("LLM_PROVIDER %q is not supported (use deepseek or openrouter)", providerName)
+	}
+	if baseURL := strings.TrimSpace(getenv("LLM_BASE_URL")); baseURL != "" {
+		provider.BaseURL = strings.TrimRight(baseURL, "/")
+	}
+	cfg.Provider = provider
 	if cfg.APIKey == "" {
-		return Config{}, errors.New("OPENROUTER_API_KEY is required")
+		return Config{}, errors.New("LLM_API_KEY is required")
 	}
 	if len(cfg.AllowedOrigins) == 0 {
 		return Config{}, errors.New(`ALLOWED_ORIGINS is required (comma-separated origins, or "*")`)

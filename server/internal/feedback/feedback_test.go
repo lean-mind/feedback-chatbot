@@ -156,13 +156,22 @@ func TestSystemPromptDescribesTheCourseAndMoment(t *testing.T) {
 
 type fakeModel struct {
 	reply    string
+	replies  []string
 	err      error
+	calls    int
 	system   string
 	messages []Message
 }
 
+// Complete returns the queued replies in order, then reply.
 func (m *fakeModel) Complete(_ context.Context, system string, messages []Message) (string, error) {
+	m.calls++
 	m.system, m.messages = system, messages
+	if len(m.replies) > 0 {
+		next := m.replies[0]
+		m.replies = m.replies[1:]
+		return next, m.err
+	}
 	return m.reply, m.err
 }
 
@@ -206,6 +215,33 @@ func TestServiceReply(t *testing.T) {
 		}
 		if len(store.saved) != 0 {
 			t.Fatalf("saved = %+v", store.saved)
+		}
+	})
+
+	t.Run("retries once when the model returns blank or invalid JSON", func(t *testing.T) {
+		model := &fakeModel{replies: []string{"   ", `{"reply":"Hola de nuevo"}`}}
+		turn, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+
+		if err != nil || turn.Reply != "Hola de nuevo" || model.calls != 2 {
+			t.Fatalf("turn = %+v err = %v calls = %d", turn, err, model.calls)
+		}
+	})
+
+	t.Run("gives up after the retry", func(t *testing.T) {
+		model := &fakeModel{reply: "nope"}
+		_, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+
+		if !errors.Is(err, ErrInvalidModelOutput) || model.calls != 2 {
+			t.Fatalf("err = %v calls = %d", err, model.calls)
+		}
+	})
+
+	t.Run("does not retry when the provider fails", func(t *testing.T) {
+		model := &fakeModel{err: errors.New("402 insufficient balance")}
+		_, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+
+		if !errors.Is(err, ErrModelUnavailable) || model.calls != 1 {
+			t.Fatalf("err = %v calls = %d", err, model.calls)
 		}
 	})
 

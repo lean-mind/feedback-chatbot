@@ -15,7 +15,7 @@ import (
 	"github.com/leanmind/sirvi-feedback/internal/config"
 	"github.com/leanmind/sirvi-feedback/internal/feedback"
 	"github.com/leanmind/sirvi-feedback/internal/httpapi"
-	"github.com/leanmind/sirvi-feedback/internal/openrouter"
+	"github.com/leanmind/sirvi-feedback/internal/llm"
 	"github.com/leanmind/sirvi-feedback/internal/reports"
 )
 
@@ -56,7 +56,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	service := feedback.NewService(openrouter.New(cfg.APIKey, cfg.Model), store, time.Now)
+	model := llm.New(cfg.Provider, cfg.APIKey, cfg.Model)
+	service := feedback.NewService(model, store, time.Now)
 	server := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: httpapi.NewHandler(service, httpapi.Options{
@@ -75,7 +76,8 @@ func run() error {
 	defer stop()
 	errs := make(chan error, 1)
 	go func() {
-		slog.Info("sirvi feedback listening", "addr", server.Addr, "model", cfg.Model)
+		slog.Info("sirvi feedback listening", "addr", server.Addr,
+			"provider", cfg.Provider.Name, "model", model.Model())
 		errs <- server.ListenAndServe()
 	}()
 
