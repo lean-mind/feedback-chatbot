@@ -42,6 +42,9 @@ func TestConversationValidate(t *testing.T) {
 		{name: "missing conversation id", mutate: func(c *Conversation) { c.Context.ConversationID = "" }, wantErr: true},
 		{name: "missing learner id", mutate: func(c *Conversation) { c.Context.LearnerID = "" }, wantErr: true},
 		{name: "learner id with unsafe characters", mutate: func(c *Conversation) { c.Context.LearnerID = "<script>alert(1)</script>" }, wantErr: true},
+		{name: "learner id that is not a UUID", mutate: func(c *Conversation) { c.Context.LearnerID = "mixp3k2a-4f9qz1x7kb" }, wantErr: true},
+		{name: "conversation id that is not a UUID", mutate: func(c *Conversation) { c.Context.ConversationID = "aaaaaaaa" }, wantErr: true},
+		{name: "upper-case UUID", mutate: func(c *Conversation) { c.Context.LearnerID = "1EA7E700-AAAA-4BBB-8CCC-DDDDDDDDDDDD" }},
 		{name: "no messages", mutate: func(c *Conversation) { c.Messages = nil }, wantErr: true},
 		{name: "client provided system message", mutate: func(c *Conversation) { c.Messages[0].Role = "system" }, wantErr: true},
 		{name: "oversized message", mutate: func(c *Conversation) { c.Messages[1].Content = strings.Repeat("x", 2001) }, wantErr: true},
@@ -103,6 +106,9 @@ func TestParseModelTurn(t *testing.T) {
 				report := turn.Feedback
 				if report == nil {
 					t.Fatal("Feedback = nil")
+				}
+				if report.CourseName != "Desarrollo de agentes en Java" || report.ModuleName != "Modelos" {
+					t.Fatalf("names not taken from the context: %q %q", report.CourseName, report.ModuleName)
 				}
 				if report.Moment != ModuleCompleted || report.CourseID != "agentes-java" || report.ModuleID != "modelos" {
 					t.Fatalf("context not taken from request: %+v", report)

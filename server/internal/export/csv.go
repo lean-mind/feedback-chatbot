@@ -14,6 +14,8 @@ import (
 var reportColumns = []string{
 	"received_at", "conversation_id", "learner_id", "course_id", "moment", "module_id",
 	"experience_level", "sentiment", "satisfaction", "summary", "kind", "topic", "text",
+	// Added later: kept at the end so existing column positions do not move.
+	"course_name", "module_name",
 }
 
 // WriteReportsCSV writes one row per feedback item (long format), so topics can be counted
@@ -34,7 +36,8 @@ func WriteReportsCSV(w io.Writer, reports []feedback.Report) error {
 			items = []kindItem{{}}
 		}
 		for _, item := range items {
-			row := append(append([]string{}, base...), item.kind, string(item.Topic), item.Text)
+			row := append(append([]string{}, base...), item.kind, string(item.Topic), item.Text,
+				report.CourseName, report.ModuleName)
 			if err := out.Write(safeRow(row)); err != nil {
 				return err
 			}

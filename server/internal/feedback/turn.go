@@ -15,8 +15,10 @@ type Report struct {
 	ConversationID  string    `json:"conversationId"`
 	LearnerID       string    `json:"learnerId"`
 	CourseID        string    `json:"courseId"`
+	CourseName      string    `json:"courseName,omitempty"`
 	Moment          Moment    `json:"moment"`
 	ModuleID        string    `json:"moduleId,omitempty"`
+	ModuleName      string    `json:"moduleName,omitempty"`
 	Expectations    []Item    `json:"expectations"`
 	Concerns        []Item    `json:"concerns"`
 	Highlights      []Item    `json:"highlights"`
@@ -68,8 +70,10 @@ func parseReport(fields map[string]any, ctx Context) *Report {
 		ConversationID:  ctx.ConversationID,
 		LearnerID:       ctx.LearnerID,
 		CourseID:        ctx.CourseID,
+		CourseName:      ctx.CourseName,
 		Moment:          ctx.Moment,
 		ModuleID:        ctx.ModuleID,
+		ModuleName:      ctx.ModuleName,
 		Expectations:    itemList(fields["expectations"]),
 		Concerns:        itemList(fields["concerns"]),
 		Highlights:      itemList(fields["highlights"]),

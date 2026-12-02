@@ -32,6 +32,8 @@ func TestClientEventValidate(t *testing.T) {
 		{name: "unknown moment", mutate: func(e *Event) { e.Moment = "later" }, wantErr: true},
 		{name: "missing learner", mutate: func(e *Event) { e.LearnerID = "" }, wantErr: true},
 		{name: "unsafe course id", mutate: func(e *Event) { e.CourseID = "Curso Java" }, wantErr: true},
+		{name: "learner id that is not a UUID", mutate: func(e *Event) { e.LearnerID = "learner-0001" }, wantErr: true},
+		{name: "conversation id that is not a UUID", mutate: func(e *Event) { e.ConversationID = "aaaaaaaa" }, wantErr: true},
 		{name: "unsafe conversation id", mutate: func(e *Event) { e.ConversationID = "<x>" }, wantErr: true},
 	}
 	for _, tt := range tests {

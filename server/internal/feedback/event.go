@@ -52,10 +52,10 @@ func (e Event) ValidateClient() error {
 		return invalidEvent("courseId must match %s", identifierPattern)
 	case e.ModuleID != "" && !identifierPattern.MatchString(e.ModuleID):
 		return invalidEvent("moduleId must match %s", identifierPattern)
-	case !opaqueIDPattern.MatchString(e.LearnerID):
-		return invalidEvent("learnerId must match %s", opaqueIDPattern)
-	case e.ConversationID != "" && !opaqueIDPattern.MatchString(e.ConversationID):
-		return invalidEvent("conversationId must match %s", opaqueIDPattern)
+	case !uuidPattern.MatchString(e.LearnerID):
+		return invalidEvent("learnerId must match %s", uuidPattern)
+	case e.ConversationID != "" && !uuidPattern.MatchString(e.ConversationID):
+		return invalidEvent("conversationId must match %s", uuidPattern)
 	}
 	return nil
 }

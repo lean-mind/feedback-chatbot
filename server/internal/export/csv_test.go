@@ -27,7 +27,9 @@ func TestReportsCSVHasOneRowPerItem(t *testing.T) {
 			ConversationID:  "conv-1",
 			LearnerID:       "learner-1",
 			CourseID:        "agentes-java",
+			CourseName:      "Agentes en Java",
 			Moment:          feedback.ModuleCompleted,
+			ModuleName:      "Modelos",
 			ModuleID:        "modelos",
 			Expectations:    []feedback.Item{{Text: "Aplicarlo en la empresa", Topic: feedback.TopicApplicability}},
 			PainPoints:      []feedback.Item{{Text: "El lab 3, va rápido", Topic: feedback.TopicPacing}},
@@ -45,7 +47,8 @@ func TestReportsCSVHasOneRowPerItem(t *testing.T) {
 	rows := readCSV(t, out.Bytes())
 
 	wantHeader := []string{"received_at", "conversation_id", "learner_id", "course_id", "moment", "module_id",
-		"experience_level", "sentiment", "satisfaction", "summary", "kind", "topic", "text"}
+		"experience_level", "sentiment", "satisfaction", "summary", "kind", "topic", "text",
+		"course_name", "module_name"}
 	if len(rows) != 4 || len(rows[0]) != len(wantHeader) {
 		t.Fatalf("rows = %q", rows)
 	}
@@ -58,6 +61,9 @@ func TestReportsCSVHasOneRowPerItem(t *testing.T) {
 	if expectation[0] != "2026-12-02T10:00:00Z" || expectation[1] != "conv-1" || expectation[8] != "4" ||
 		expectation[10] != "expectation" || expectation[11] != "applicability" || expectation[12] != "Aplicarlo en la empresa" {
 		t.Fatalf("expectation row = %q", expectation)
+	}
+	if expectation[13] != "Agentes en Java" || expectation[14] != "Modelos" {
+		t.Fatalf("names at the end of the row = %q", expectation)
 	}
 	if rows[2][10] != "pain_point" || rows[2][12] != "El lab 3, va rápido" {
 		t.Fatalf("pain point row = %q", rows[2])
