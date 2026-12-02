@@ -1,6 +1,6 @@
 # Tokens del widget de feedback
 
-Fuente de verdad en el código: `widget/src/tokens.css` (widget) y `docs/brand.css` (páginas de `docs/`). Este documento describe los valores actuales. Si difieren, actualiza el que corresponda y deja ambos iguales.
+Fuente de verdad en el código: `widget/src/tokens.css` (widget) y el bloque `:root` de cada página de `docs/`. Este documento describe los valores actuales. Si difieren, actualiza el que corresponda y deja ambos iguales.
 
 Los valores oscuros son los de `:host` (tema por defecto). Los claros van bajo `:host([theme='light'])`.
 
@@ -31,7 +31,7 @@ Los valores oscuros son los de `:host` (tema por defecto). Los claros van bajo `
 | `--sirvi-on-accent`   | `#0e101b` | `#ffffff` | Texto sobre `--sirvi-accent`               |
 | `--sirvi-focus`       | `#e1bdff` | `#5046e5` | `outline` de `:focus-visible`              |
 
-## Solo en `docs/brand.css`
+## Solo en las páginas de `docs/`
 
 Las páginas de documentación añaden estos tokens. El widget no los usa.
 
@@ -75,7 +75,7 @@ Calculados con la fórmula de luminancia relativa de WCAG 2.x. Los pares de text
 | `focus` sobre `surface`             | 10.38  | 6.27  |
 | `mascot-fg` sobre `mascot-bg`       | 17.24  | 17.69 |
 
-Pares añadidos por `docs/brand.css`:
+Pares añadidos por las páginas de `docs/`:
 
 | Par                                | Oscuro | Claro |
 | ---------------------------------- | ------ | ----- |

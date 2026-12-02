@@ -4,8 +4,70 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Conectar el chatbot de feedback</title>
-    <link rel="stylesheet" href="brand.css" />
     <style>
+      /*
+       * Design tokens of the documentation pages. Same names and values as the widget
+       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
+       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Keep the shared values in sync with the widget.
+       * Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every docs/*.html so each page works on its own.
+       */
+      :root {
+        --sirvi-canvas: #0e101b;
+        --sirvi-surface: #191c2d;
+        --sirvi-surface-raised: #202338;
+        --sirvi-border: #2b2f46;
+        --sirvi-text: #f4f3ff;
+        --sirvi-text-muted: #b6b6ca;
+        --sirvi-accent: #c08aff;
+        --sirvi-accent-soft: #2a1e4d;
+        --sirvi-on-accent: #0e101b;
+        --sirvi-focus: #e1bdff;
+        --sirvi-teal: #3ab2c1;
+        --sirvi-teal-soft: #12313a;
+        --sirvi-success: #34d399;
+        --sirvi-highlight: #fbbf24;
+        --sirvi-highlight-soft: #2e2410;
+        --sirvi-code-bg: #0d1117;
+        --sirvi-code-text: #e6edf3;
+      }
+      :root[data-theme='light'] {
+        --sirvi-canvas: #f7f8fc;
+        --sirvi-surface: #ffffff;
+        --sirvi-surface-raised: #eef0f8;
+        --sirvi-border: #d9dceb;
+        --sirvi-text: #14172b;
+        --sirvi-text-muted: #50567a;
+        --sirvi-accent: #5046e5;
+        --sirvi-accent-soft: #eeedff;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #5046e5;
+        --sirvi-teal: #06707e;
+        --sirvi-teal-soft: #dff3f5;
+        --sirvi-success: #047857;
+        --sirvi-highlight: #8a5a00;
+        --sirvi-highlight-soft: #fcf0d2;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme='dark']) {
+          --sirvi-canvas: #f7f8fc;
+          --sirvi-surface: #ffffff;
+          --sirvi-surface-raised: #eef0f8;
+          --sirvi-border: #d9dceb;
+          --sirvi-text: #14172b;
+          --sirvi-text-muted: #50567a;
+          --sirvi-accent: #5046e5;
+          --sirvi-accent-soft: #eeedff;
+          --sirvi-on-accent: #ffffff;
+          --sirvi-focus: #5046e5;
+          --sirvi-teal: #06707e;
+          --sirvi-teal-soft: #dff3f5;
+          --sirvi-success: #047857;
+          --sirvi-highlight: #8a5a00;
+          --sirvi-highlight-soft: #fcf0d2;
+        }
+      }
       * {
         box-sizing: border-box;
       }
