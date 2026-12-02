@@ -1,0 +1,113 @@
+package dashboard
+
+import (
+	"bytes"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/insights"
+)
+
+func avg(v float64) *float64 { return &v }
+
+func sample() insights.Insights {
+	return insights.Insights{
+		GeneratedAt: time.Date(2026, 12, 2, 10, 30, 0, 0, time.UTC),
+		Courses: []insights.Course{
+			{CourseID: "java", CourseName: "Agentes en Java", Reports: 12, Ratings: 9, AverageSatisfaction: avg(4.5),
+				Problems: []insights.TopicCount{{Topic: feedback.TopicPacing, Count: 5}},
+				Modules:  []insights.ModuleStats{{ModuleID: "modelos", ModuleName: "Modelos", Reports: 4, Ratings: 3, AverageSatisfaction: avg(4)}},
+				Funnel:   insights.Funnel{InvitationsShown: 40, ChatsOpened: 15, ConversationsStarted: 13, ConversationsCompleted: 12, Learners: 20},
+				Synthesis: &insights.Synthesis{Headline: "Gusta mucho, pero el lab 3 va rápido",
+					Improve: []insights.Point{{Title: "Bajar el ritmo del lab 3", Detail: "Varios alumnos no llegan.", Topic: feedback.TopicPacing}},
+					Works:   []insights.Point{{Title: "Labs prácticos", Detail: "Van al grano.", Topic: feedback.TopicExercises}}}},
+			{CourseID: "go", CourseName: `Testing <script>alert(1)</script>`, Reports: 2, Ratings: 2, AverageSatisfaction: avg(2), FewRatings: true,
+				SynthesisError: "language model unavailable"},
+			{CourseID: "python", CourseName: "python"},
+		},
+	}
+}
+
+func render(t *testing.T) string {
+	t.Helper()
+	var out bytes.Buffer
+	if err := Render(&out, sample()); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+func TestRenderRanksCoursesAndShowsWhatToImprove(t *testing.T) {
+	page := render(t)
+	java, goCourse := strings.Index(page, "Agentes en Java"), strings.Index(page, "Testing &lt;script&gt;")
+	if java < 0 || goCourse < 0 || java > goCourse {
+		t.Fatal("courses must appear best rated first, with their names escaped")
+	}
+	for _, want := range []string{
+		`<html lang="es">`, "4,5", "Lo más urgente", `tabindex="0"`, "9 valoraciones", "Bajar el ritmo del lab 3", "Labs prácticos",
+		"Ritmo", "Modelos", "Sin valoraciones", "Pocas valoraciones", "No se pudo sintetizar",
+		"2 de diciembre de 2026", `style="width: 90%"`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("dashboard does not show %q", want)
+		}
+	}
+	if strings.Contains(page, "<script>alert") {
+		t.Fatal("course names must be HTML-escaped")
+	}
+}
+
+func TestRenderIsSelfContained(t *testing.T) {
+	page := render(t)
+	if regexp.MustCompile(`(src|href)="(https?:)?//`).MatchString(page) || strings.Contains(page, `rel="stylesheet"`) {
+		t.Fatal("the dashboard must open offline: no external scripts, styles or fonts")
+	}
+}
+
+// The token block is shared, byte for byte, with the docs pages (brand-ui-system).
+func TestRenderUsesTheSharedBrandTokens(t *testing.T) {
+	docs, err := os.ReadFile("../../../docs/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := func(page string) string {
+		// html/template drops CSS comments, so compare from the first rule.
+		start, end := strings.Index(page, "      :root {"), strings.Index(page, "      * {")
+		if start < 0 || end < start {
+			t.Fatal("token block not found")
+		}
+		return page[start:end]
+	}
+	if block(render(t)) != block(string(docs)) {
+		t.Fatal("dashboard token block differs from docs/index.html")
+	}
+}
+
+func TestWriteFilesSavesTheJSONAndThePagePrivately(t *testing.T) {
+	dir := t.TempDir() + "/exports"
+	paths, err := WriteFiles(dir, sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{paths.JSON, paths.HTML} {
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if info.Mode().Perm() != 0o640 {
+			t.Fatalf("%s mode = %v, want 0640 (student feedback)", path, info.Mode().Perm())
+		}
+	}
+	data, _ := os.ReadFile(paths.JSON)
+	if !strings.Contains(string(data), `"courseName": "Agentes en Java"`) || !strings.Contains(string(data), `"averageSatisfaction": 4.5`) {
+		t.Fatalf("insights.json = %s", data)
+	}
+	page, _ := os.ReadFile(paths.HTML)
+	if !strings.Contains(string(page), "Bajar el ritmo del lab 3") {
+		t.Fatal("dashboard.html does not hold the synthesis")
+	}
+}

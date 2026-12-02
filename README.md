@@ -164,6 +164,23 @@ los datos del informe; `course_name` y `module_name` van al final), listo para u
 por evento. Las celdas que empiezan por `=`, `+`, `-` o `@` llevan un `'` delante para que una
 hoja de cálculo no las ejecute como fórmulas.
 
+**Dashboard con síntesis (MVP).** Un comando lee los informes, calcula las cifras de cada curso
+y pide al modelo un resumen de qué mejorar y qué funciona. Escribe `insights.json` y un
+`dashboard.html` autocontenido (se abre con doble clic, sin servidor) en `.data/exports/`:
+
+```bash
+cd server
+LLM_API_KEY=sk-... go run ./cmd/synthesize          # .data/exports/insights.json y dashboard.html
+LLM_API_KEY=sk-... go run ./cmd/synthesize -data /ruta/a/data -out /ruta/salida
+```
+
+- Los números (valoración media, temas, embudo) los calcula el código; el modelo solo redacta.
+  Al modelo no le llega ningún `learnerId`.
+- El ranking pone primero las medias fiables (al menos 3 valoraciones); las demás se marcan
+  con «Pocas valoraciones» y van detrás.
+- Usa las mismas variables `LLM_*` que el servidor. Cada ejecución sustituye los ficheros
+  anteriores (permisos `0640`).
+
 **Siguientes fases.** `reports.jsonl` y `events.jsonl` sirven para las primeras pruebas, con una
 sola instancia. Después:
 
@@ -275,6 +292,9 @@ internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lec
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
 internal/storage/     adaptadores ReportStore y EventStore (ficheros JSON Lines)
 internal/export/      exportación CSV de informes y eventos
+internal/insights/    cifras por curso y síntesis con el modelo (dominio del dashboard)
+internal/dashboard/   página HTML autocontenida del dashboard
+cmd/synthesize/       genera insights.json y dashboard.html (go run ./cmd/synthesize)
 internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth de administración, ficheros del widget
 internal/config/      variables de entorno
 ```

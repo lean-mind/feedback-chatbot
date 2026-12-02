@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Feedback de los cursos</title>
+    <style>
+      /*
+       * Design tokens of the documentation pages. Same names and values as the widget
+       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
+       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Keep the shared values in sync with the widget.
+       * Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every docs/*.html and widget/index.html so each page works on its own.
+       */
+      :root {
+        --sirvi-canvas: #0b0d17;
+        --sirvi-surface: #131624;
+        --sirvi-surface-raised: #1a1e31;
+        --sirvi-border: #23273d;
+        --sirvi-text: #f1f2fa;
+        --sirvi-text-muted: #a3a8c3;
+        --sirvi-accent: #635bff;
+        --sirvi-accent-hover: #7c3aed;
+        --sirvi-accent-soft: #1e1b4b;
+        --sirvi-accent-text: #a5a0ff;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #a5a0ff;
+        --sirvi-teal: #3ab2c1;
+        --sirvi-teal-soft: #12313a;
+        --sirvi-success: #34d399;
+        --sirvi-highlight: #fbbf24;
+        --sirvi-highlight-soft: #2e2410;
+        --sirvi-code-bg: #0d1117;
+        --sirvi-code-text: #e6edf3;
+      }
+      :root[data-theme='light'] {
+        --sirvi-canvas: #f7f8fc;
+        --sirvi-surface: #ffffff;
+        --sirvi-surface-raised: #eef0f8;
+        --sirvi-border: #d9dceb;
+        --sirvi-text: #14172b;
+        --sirvi-text-muted: #50567a;
+        --sirvi-accent: #5046e5;
+        --sirvi-accent-hover: #4338ca;
+        --sirvi-accent-soft: #eeedff;
+        --sirvi-accent-text: #5046e5;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #5046e5;
+        --sirvi-teal: #06707e;
+        --sirvi-teal-soft: #dff3f5;
+        --sirvi-success: #047857;
+        --sirvi-highlight: #8a5a00;
+        --sirvi-highlight-soft: #fcf0d2;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme='dark']) {
+          --sirvi-canvas: #f7f8fc;
+          --sirvi-surface: #ffffff;
+          --sirvi-surface-raised: #eef0f8;
+          --sirvi-border: #d9dceb;
+          --sirvi-text: #14172b;
+          --sirvi-text-muted: #50567a;
+          --sirvi-accent: #5046e5;
+          --sirvi-accent-hover: #4338ca;
+          --sirvi-accent-soft: #eeedff;
+          --sirvi-accent-text: #5046e5;
+          --sirvi-on-accent: #ffffff;
+          --sirvi-focus: #5046e5;
+          --sirvi-teal: #06707e;
+          --sirvi-teal-soft: #dff3f5;
+          --sirvi-success: #047857;
+          --sirvi-highlight: #8a5a00;
+          --sirvi-highlight-soft: #fcf0d2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--sirvi-text);
+        background: var(--sirvi-canvas);
+        font:
+          16px/1.6 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+      }
+      .skip:focus {
+        left: 1rem;
+        top: 1rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 0.5rem;
+        color: var(--sirvi-on-accent);
+        background: var(--sirvi-accent);
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 2.5rem 1rem 4rem;
+      }
+      a {
+        color: var(--sirvi-accent-text);
+        font-weight: 600;
+      }
+      a:hover {
+        color: var(--sirvi-text);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.8rem, 5vw, 2.6rem);
+        line-height: 1.15;
+      }
+      h2 {
+        margin: 0 0 0.4rem;
+        font-size: 1.4rem;
+      }
+      h3 {
+        margin: 1.4rem 0 0.5rem;
+        font-size: 1rem;
+        color: var(--sirvi-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      p {
+        margin: 0 0 0.8rem;
+      }
+      .muted {
+        color: var(--sirvi-text-muted);
+      }
+      header {
+        margin-bottom: 2rem;
+      }
+      .totals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin: 1.2rem 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .totals li {
+        padding: 0.6rem 1rem;
+        border: 1px solid var(--sirvi-border);
+        border-radius: 0.8rem;
+        background: var(--sirvi-surface);
+      }
+      .totals strong {
+        display: block;
+        font-size: 1.4rem;
+      }
+      section,
+      article {
+        margin: 0 0 1.5rem;
+        padding: 1.4rem;
+        border: 1px solid var(--sirvi-border);
+        border-radius: 1rem;
+        background: var(--sirvi-surface);
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      .table-wrap:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      @media (max-width: 640px) {
+        .bar,
+        .wide-only {
+          display: none;
+        }
+        section,
+        article {
+          padding: 1rem;
+        }
+        /* On phones each ranking row becomes a small stacked card. */
+        .ranking thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        .ranking tr {
+          display: grid;
+          grid-template-columns: 2rem 1fr;
+          gap: 0.2rem 0.5rem;
+          padding: 0.8rem 0;
+          border-bottom: 1px solid var(--sirvi-border);
+        }
+        .ranking td {
+          padding: 0;
+          border: 0;
+          text-align: left;
+        }
+        .ranking td[data-label] {
+          grid-column: 2;
+        }
+        .ranking td[data-label]::before {
+          content: attr(data-label);
+          display: block;
+          color: var(--sirvi-text-muted);
+          font-size: 0.8rem;
+        }
+        .score {
+          flex-wrap: wrap;
+        }
+        th,
+        td {
+          padding: 0.5rem 0.4rem;
+        }
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+      }
+      caption {
+        margin-bottom: 0.6rem;
+        color: var(--sirvi-text-muted);
+        text-align: left;
+      }
+      th,
+      td {
+        padding: 0.6rem;
+        border-bottom: 1px solid var(--sirvi-border);
+        text-align: left;
+        vertical-align: middle;
+      }
+      th {
+        color: var(--sirvi-text-muted);
+        font-weight: 600;
+      }
+      td.number,
+      th.number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .score {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+      .score strong {
+        min-width: 2.6rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar {
+        flex: 1;
+        min-width: 4rem;
+        height: 0.5rem;
+        border-radius: 999px;
+        background: var(--sirvi-surface-raised);
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--sirvi-accent);
+      }
+      .tag {
+        display: inline-block;
+        padding: 0.05rem 0.55rem;
+        border-radius: 999px;
+        color: var(--sirvi-text);
+        background: var(--sirvi-surface-raised);
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tag.warn {
+        color: var(--sirvi-highlight);
+        background: var(--sirvi-highlight-soft);
+      }
+      .course-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+      }
+      .headline {
+        margin: 0.6rem 0 0;
+        font-size: 1.1rem;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+        gap: 0 1.5rem;
+      }
+      .points {
+        margin: 0;
+        padding-left: 1.3rem;
+      }
+      .points li {
+        margin-bottom: 0.8rem;
+      }
+      .points strong {
+        display: block;
+      }
+      .improve li::marker {
+        color: var(--sirvi-highlight);
+        font-weight: 700;
+      }
+      .works li::marker {
+        color: var(--sirvi-success);
+      }
+      .topics {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .funnel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+        gap: 0.6rem;
+        margin: 0;
+      }
+      .funnel div {
+        padding: 0.6rem 0.8rem;
+        border-radius: 0.6rem;
+        background: var(--sirvi-surface-raised);
+      }
+      .funnel dt {
+        color: var(--sirvi-text-muted);
+        font-size: 0.85rem;
+      }
+      .funnel dd {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+      .notice {
+        padding: 0.7rem 0.9rem;
+        border-left: 4px solid var(--sirvi-highlight);
+        border-radius: 0.4rem;
+        background: var(--sirvi-highlight-soft);
+      }
+      footer {
+        color: var(--sirvi-text-muted);
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#ranking">Saltar al ranking</a>
+    <main>
+      <header>
+        <h1>Feedback de los cursos</h1>
+        <p class="muted">Generado el {{date .GeneratedAt}} a partir de las conversaciones con Sirvi.</p>
+        <ul class="totals">
+          <li><strong>{{len .Courses}}</strong> cursos</li>
+          <li><strong>{{totalReports .Courses}}</strong> conversaciones con feedback</li>
+          <li><strong>{{totalRatings .Courses}}</strong> valoraciones</li>
+        </ul>
+      </header>
+
+      <section id="ranking" aria-labelledby="ranking-title">
+        <h2 id="ranking-title">Ranking por valoración</h2>
+        <p class="muted" id="ranking-note">
+          Valoración media de 1 a 5. Con menos de {{minRatings}} valoraciones la media aún no es fiable
+          y el curso se ordena detrás de los que sí la tienen.
+        </p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla del ranking (desplazable)">
+          <table class="ranking" aria-describedby="ranking-note">
+            <thead>
+              <tr>
+                <th scope="col" class="number">#</th>
+                <th scope="col">Curso</th>
+                <th scope="col">Valoración media</th>
+                <th scope="col">Lo más urgente</th>
+                <th scope="col" class="number wide-only">Valoraciones</th>
+                <th scope="col" class="number wide-only">Conversaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range $i, $c := .Courses}}
+              <tr>
+                <td class="number position">{{inc $i}}</td>
+                <td class="course"><a href="#{{$c.CourseID}}">{{$c.CourseName}}</a></td>
+                <td data-label="Valoración media">
+                  {{if $c.AverageSatisfaction}}
+                  <div class="score">
+                    <strong>{{score $c.AverageSatisfaction}}</strong>
+                    <span class="bar" aria-hidden="true"><span style="width: {{percent $c.AverageSatisfaction}}%"></span></span>
+                    {{if $c.FewRatings}}<span class="tag warn">Pocas valoraciones</span>{{end}}
+                  </div>
+                  {{else}}<span class="muted">Sin valoraciones</span>{{end}}
+                </td>
+                <td data-label="Lo más urgente">{{with $c.Synthesis}}{{with index .Improve 0}}{{.Title}}{{end}}{{else}}<span class="muted">—</span>{{end}}</td>
+                <td class="number wide-only">{{$c.Ratings}}</td>
+                <td class="number wide-only">{{$c.Reports}}</td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {{range .Courses}}
+      <article id="{{.CourseID}}" aria-labelledby="{{.CourseID}}-title">
+        <div class="course-head">
+          <h2 id="{{.CourseID}}-title">{{.CourseName}}</h2>
+          <p class="muted">
+            {{if .AverageSatisfaction}}<strong>{{score .AverageSatisfaction}} / 5</strong> · {{.Ratings}} valoraciones · {{else}}Sin valoraciones · {{end}}{{.Reports}} conversaciones
+          </p>
+        </div>
+        {{with .Synthesis}}
+        <p class="headline">{{.Headline}}</p>
+        <div class="columns">
+          <div>
+            <h3>Qué mejorar</h3>
+            <ol class="points improve">
+              {{range .Improve}}
+              <li><strong>{{.Title}}</strong> <span class="muted">{{.Detail}}</span> <span class="tag">{{topic .Topic}}</span></li>
+              {{end}}
+            </ol>
+          </div>
+          <div>
+            <h3>Qué funciona</h3>
+            {{if .Works}}
+            <ul class="points works">
+              {{range .Works}}
+              <li><strong>{{.Title}}</strong> <span class="muted">{{.Detail}}</span> <span class="tag">{{topic .Topic}}</span></li>
+              {{end}}
+            </ul>
+            {{else}}<p class="muted">Aún no hay comentarios positivos.</p>{{end}}
+          </div>
+        </div>
+        {{else}}
+        {{if .SynthesisError}}<p class="notice">No se pudo sintetizar este curso: {{.SynthesisError}}. Vuelve a generar el dashboard.</p>
+        {{else}}<p class="muted">Todavía no hay comentarios que resumir.</p>{{end}}
+        {{end}}
+
+        {{if .Problems}}
+        <h3>Temas de los problemas y sugerencias</h3>
+        <ul class="topics">
+          {{range .Problems}}<li class="tag">{{topic .Topic}}: {{.Count}}</li>{{end}}
+        </ul>
+        {{end}}
+
+        {{if .Modules}}
+        <h3>Por módulo</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Módulos de {{.CourseName}} (desplazable)">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Módulo</th>
+                <th scope="col" class="number">Valoración media</th>
+                <th scope="col" class="number">Valoraciones</th>
+                <th scope="col" class="number">Conversaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {{range .Modules}}
+              <tr>
+                <td>{{.ModuleName}}</td>
+                <td class="number">{{if .AverageSatisfaction}}{{score .AverageSatisfaction}}{{else}}—{{end}}</td>
+                <td class="number">{{.Ratings}}</td>
+                <td class="number">{{.Reports}}</td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+        </div>
+        {{end}}
+
+        <h3>Uso de Sirvi</h3>
+        <dl class="funnel">
+          <div><dt>Invitaciones vistas</dt><dd>{{.Funnel.InvitationsShown}}</dd></div>
+          <div><dt>Chats abiertos</dt><dd>{{.Funnel.ChatsOpened}}</dd></div>
+          <div><dt>Conversaciones empezadas</dt><dd>{{.Funnel.ConversationsStarted}}</dd></div>
+          <div><dt>Conversaciones terminadas</dt><dd>{{.Funnel.ConversationsCompleted}}</dd></div>
+          <div><dt>Alumnos distintos</dt><dd>{{.Funnel.Learners}}</dd></div>
+        </dl>
+      </article>
+      {{end}}
+
+      <footer>
+        Los textos de «Qué mejorar» y «Qué funciona» los redacta un modelo de lenguaje a partir de los
+        comentarios; los números se calculan directamente de los datos.
+      </footer>
+    </main>
+  </body>
+</html>

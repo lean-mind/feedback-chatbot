@@ -72,3 +72,17 @@ func TestLoadRejectsInvalidConfiguration(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadModelOnlyNeedsTheModelSettings(t *testing.T) {
+	env := map[string]string{"LLM_API_KEY": "key", "LLM_MODEL": "deepseek-pro", "LLM_BASE_URL": "http://127.0.0.1:9/"}
+	model, err := LoadModel(func(name string) string { return env[name] })
+	if err != nil {
+		t.Fatalf("LoadModel must not require server settings such as ALLOWED_ORIGINS: %v", err)
+	}
+	if model.APIKey != "key" || model.Name != "deepseek-pro" || model.Provider.BaseURL != "http://127.0.0.1:9" {
+		t.Fatalf("model = %+v", model)
+	}
+	if _, err := LoadModel(func(string) string { return "" }); err == nil {
+		t.Fatal("want an error without LLM_API_KEY")
+	}
+}

@@ -10,6 +10,9 @@ import (
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
+// MinRatings is the number of ratings an average needs before it is ranked as reliable.
+const MinRatings = 3
+
 // TopicCount says how many feedback items of a course fall under one topic.
 type TopicCount struct {
 	Topic feedback.Topic `json:"topic"`
@@ -36,12 +39,14 @@ type ModuleStats struct {
 
 // Course gathers everything the dashboard shows for one course.
 type Course struct {
-	CourseID            string         `json:"courseId"`
-	CourseName          string         `json:"courseName"`
-	Reports             int            `json:"reports"`
-	Ratings             int            `json:"ratings"`
-	AverageSatisfaction *float64       `json:"averageSatisfaction"`
-	Sentiment           map[string]int `json:"sentiment"`
+	CourseID            string   `json:"courseId"`
+	CourseName          string   `json:"courseName"`
+	Reports             int      `json:"reports"`
+	Ratings             int      `json:"ratings"`
+	AverageSatisfaction *float64 `json:"averageSatisfaction"`
+	// FewRatings marks an average from fewer than MinRatings ratings: shown, but ranked lower.
+	FewRatings bool           `json:"fewRatings"`
+	Sentiment  map[string]int `json:"sentiment"`
 	// Problems counts pain points, concerns and suggestions; Strengths counts highlights.
 	Problems       []TopicCount  `json:"problems"`
 	Strengths      []TopicCount  `json:"strengths"`
@@ -51,8 +56,8 @@ type Course struct {
 	SynthesisError string        `json:"synthesisError,omitempty"`
 }
 
-// Compute builds the numbers of every course seen in reports or events, best rated first and
-// courses without ratings last. Reports must already be one per conversation.
+// Compute builds the numbers of every course seen in reports or events: reliable averages first
+// (best rated on top), then averages from few ratings, then courses without ratings. Reports must already be one per conversation.
 func Compute(reports []feedback.Report, events []feedback.Event) []Course {
 	byCourse := map[string][]feedback.Report{}
 	for _, report := range reports {
@@ -75,6 +80,12 @@ func Compute(reports []feedback.Report, events []feedback.Event) []Course {
 		courses = append(courses, course(id, byCourse[id], eventsByCourse[id]))
 	}
 	slices.SortFunc(courses, func(a, b Course) int {
+		if a.FewRatings != b.FewRatings && a.AverageSatisfaction != nil && b.AverageSatisfaction != nil {
+			if a.FewRatings {
+				return 1
+			}
+			return -1
+		}
 		if c := compareAverage(a.AverageSatisfaction, b.AverageSatisfaction); c != 0 {
 			return c
 		}
@@ -116,6 +127,7 @@ func course(id string, reports []feedback.Report, events []feedback.Event) Cours
 		}
 	}
 	result.Ratings, result.AverageSatisfaction = len(ratings), average(ratings)
+	result.FewRatings = result.Ratings > 0 && result.Ratings < MinRatings
 	result.Problems, result.Strengths = ranked(problems), ranked(strengths)
 	for _, moduleID := range moduleOrder {
 		result.Modules = append(result.Modules, moduleStats(moduleID, modules[moduleID]))

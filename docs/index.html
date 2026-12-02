@@ -581,8 +581,10 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
   "https://feedback.example.com/api/feedback/events.csv?courseId=agentes-java"</code></pre>
         <p>
           <code>informes.csv</code> tiene una fila por idea (con su tema) para hacer tablas
-          dinámicas; <code>eventos.csv</code>, una fila por evento. El siguiente paso es Postgres y
-          un dashboard en Metabase con estas mismas métricas.
+          dinámicas; <code>eventos.csv</code>, una fila por evento. Además,
+          <code>go run ./cmd/synthesize</code> genera un <code>dashboard.html</code> autocontenido
+          con el ranking de cursos y, para cada uno, qué mejorar y qué funciona, resumido por el
+          modelo.
         </p>
       </section>
 

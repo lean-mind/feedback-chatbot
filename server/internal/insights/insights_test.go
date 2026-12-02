@@ -3,6 +3,7 @@ package insights
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -88,6 +89,23 @@ func TestComputeGivesNumbersPerCourseRankedBySatisfaction(t *testing.T) {
 	}
 	if goCourse := courses[1]; len(goCourse.Problems) != 2 {
 		t.Fatalf("go problems = %+v, want tooling and media (suggestions point at problems too)", goCourse.Problems)
+	}
+}
+
+func TestComputeRanksReliableAveragesBeforeOnesWithFewRatings(t *testing.T) {
+	report := func(course string, score int) feedback.Report {
+		return feedback.Report{ConversationID: course + fmt.Sprint(score), CourseID: course, Satisfaction: rating(score)}
+	}
+	reports := []feedback.Report{report("few", 5), report("few", 5)}
+	for i := range MinRatings {
+		reports = append(reports, report("many", 3+i%2))
+	}
+	courses := Compute(reports, nil)
+	if courses[0].CourseID != "many" || courses[1].CourseID != "few" {
+		t.Fatalf("order = %s, %s; a 5 from 2 ratings must not beat a reliable average", courses[0].CourseID, courses[1].CourseID)
+	}
+	if courses[0].FewRatings || !courses[1].FewRatings {
+		t.Fatalf("FewRatings = %v / %v", courses[0].FewRatings, courses[1].FewRatings)
 	}
 }
 
