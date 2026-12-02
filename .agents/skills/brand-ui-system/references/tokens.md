@@ -2,34 +2,36 @@
 
 Fuente de verdad en el código: `widget/src/tokens.css` (widget) y el bloque `:root` de cada página de `docs/`. Este documento describe los valores actuales. Si difieren, actualiza el que corresponda y deja ambos iguales.
 
-Los valores oscuros son los de `:host` (tema por defecto). Los claros van bajo `:host([theme='light'])`.
+Los valores son la **paleta oficial de AI Dev Labs** (la misma que el frontend del curso), con prefijo `--sirvi-`. Los oscuros son los de `:host` (tema por defecto); los claros van bajo `:host([theme='light'])`.
 
 ## Superficies y bordes
 
 | Token                    | Oscuro    | Claro     | Uso                                         |
 | ------------------------ | --------- | --------- | ------------------------------------------- |
-| `--sirvi-canvas`         | `#0e101b` | `#f7f8fc` | Fondo base; también el borde de la insignia |
-| `--sirvi-header`         | `#111321` | `#eef0f8` | Cabecera del panel                          |
-| `--sirvi-surface`        | `#191c2d` | `#ffffff` | Panel y tarjetas                            |
-| `--sirvi-surface-raised` | `#202338` | `#eef0f8` | Burbujas, invitación, fondo de `disabled`   |
-| `--sirvi-border`         | `#2b2f46` | `#d9dceb` | Separadores y bordes (decorativo, no AA)    |
+| `--sirvi-canvas`         | `#0b0d17` | `#f7f8fc` | Fondo base; también el borde de la insignia |
+| `--sirvi-header`         | `#131624` | `#eef0f8` | Cabecera del panel                          |
+| `--sirvi-surface`        | `#131624` | `#ffffff` | Panel y tarjetas                            |
+| `--sirvi-surface-raised` | `#1a1e31` | `#eef0f8` | Burbujas, invitación, fondo de `disabled`   |
+| `--sirvi-border`         | `#23273d` | `#d9dceb` | Separadores y bordes (decorativo, no AA)    |
 
 ## Texto
 
 | Token                   | Oscuro    | Claro     | Uso                                      |
 | ----------------------- | --------- | --------- | ---------------------------------------- |
-| `--sirvi-text`          | `#f4f3ff` | `#14172b` | Texto principal                          |
-| `--sirvi-text-muted`    | `#b6b6ca` | `#50567a` | Texto secundario                         |
-| `--sirvi-text-disabled` | `#76798e` | `#8c91ad` | Solo elementos `disabled` (exento de AA) |
+| `--sirvi-text`          | `#f1f2fa` | `#14172b` | Texto principal                          |
+| `--sirvi-text-muted`    | `#a3a8c3` | `#50567a` | Texto secundario                         |
+| `--sirvi-text-disabled` | `#6b7090` | `#8c91ad` | Solo elementos `disabled` (exento de AA) |
 
 ## Acento (marca y acción)
 
-| Token                 | Oscuro    | Claro     | Uso                                        |
-| --------------------- | --------- | --------- | ------------------------------------------ |
-| `--sirvi-accent`      | `#c08aff` | `#5046e5` | Botón de enviar, hover de bordes, insignia |
-| `--sirvi-accent-soft` | `#2a1e4d` | `#eeedff` | Fondo de elemento seleccionado o chip      |
-| `--sirvi-on-accent`   | `#0e101b` | `#ffffff` | Texto sobre `--sirvi-accent`               |
-| `--sirvi-focus`       | `#e1bdff` | `#5046e5` | `outline` de `:focus-visible`              |
+| Token                  | Oscuro    | Claro     | Uso                                                                                        |
+| ---------------------- | --------- | --------- | ------------------------------------------------------------------------------------------ |
+| `--sirvi-accent`       | `#635bff` | `#5046e5` | Fondo del botón de enviar, insignia, bordes y líneas. **No como texto** en oscuro (3.83:1) |
+| `--sirvi-accent-hover` | `#7c3aed` | `#4338ca` | `hover` de elementos con fondo de acento                                                   |
+| `--sirvi-accent-soft`  | `#1e1b4b` | `#eeedff` | Fondo de elemento seleccionado o chip                                                      |
+| `--sirvi-accent-text`  | `#a5a0ff` | `#5046e5` | Texto o icono de acento sobre una superficie (enlaces, «Feedback registrado»)              |
+| `--sirvi-on-accent`    | `#ffffff` | `#ffffff` | Texto sobre `--sirvi-accent` o `--sirvi-accent-hover`                                      |
+| `--sirvi-focus`        | `#a5a0ff` | `#5046e5` | `outline` de `:focus-visible`                                                              |
 
 ## Solo en las páginas de `docs/`
 
@@ -49,8 +51,8 @@ Las páginas de documentación añaden estos tokens. El widget no los usa.
 
 | Token               | Oscuro    | Claro     | Uso                 |
 | ------------------- | --------- | --------- | ------------------- |
-| `--sirvi-mascot-bg` | `#f4f3ff` | `#14172b` | Fondo del lanzador  |
-| `--sirvi-mascot-fg` | `#0e101b` | `#ffffff` | Trazo de la mascota |
+| `--sirvi-mascot-bg` | `#f1f2fa` | `#14172b` | Fondo del lanzador  |
+| `--sirvi-mascot-fg` | `#0b0d17` | `#ffffff` | Trazo de la mascota |
 
 ## Tipografía y capas
 
@@ -63,31 +65,33 @@ Las páginas de documentación añaden estos tokens. El widget no los usa.
 
 Calculados con la fórmula de luminancia relativa de WCAG 2.x. Los pares de texto normal superan 4.5:1.
 
-| Par                                 | Oscuro | Claro |
-| ----------------------------------- | ------ | ----- |
-| `text` sobre `surface`              | 15.35  | 17.69 |
-| `text` sobre `canvas`               | 17.24  | 16.67 |
-| `text-muted` sobre `surface`        | 8.46   | 7.11  |
-| `text-muted` sobre `surface-raised` | 7.75   | 6.25  |
-| `on-accent` sobre `accent`          | 7.51   | 6.27  |
-| `accent` sobre `surface`            | 6.68   | 6.27  |
-| `accent` sobre `accent-soft`        | 5.98   | 5.43  |
-| `focus` sobre `surface`             | 10.38  | 6.27  |
-| `mascot-fg` sobre `mascot-bg`       | 17.24  | 17.69 |
+| Par                                            | Oscuro | Claro |
+| ---------------------------------------------- | ------ | ----- |
+| `text` sobre `surface`                         | 16.12  | 17.69 |
+| `text` sobre `canvas`                          | 17.36  | 16.67 |
+| `text-muted` sobre `surface`                   | 7.66   | 7.11  |
+| `text-muted` sobre `surface-raised`            | 7.02   | 6.25  |
+| `on-accent` sobre `accent`                     | 4.70   | 6.27  |
+| `on-accent` sobre `accent-hover`               | 5.70   | 7.90  |
+| `accent-text` sobre `surface`                  | 7.77   | 6.27  |
+| `accent-text` sobre `accent-soft`              | 6.91   | 5.43  |
+| `accent` sobre `surface` (solo UI, mínimo 3:1) | 3.83   | 6.27  |
+| `focus` sobre `surface`                        | 7.77   | 6.27  |
+| `mascot-fg` sobre `mascot-bg`                  | 17.36  | 17.69 |
 
 Pares añadidos por las páginas de `docs/`:
 
-| Par                                | Oscuro | Claro |
-| ---------------------------------- | ------ | ----- |
-| `accent` sobre `canvas` (enlaces)  | 7.51   | 5.91  |
-| `success` sobre `surface`          | 8.77   | 5.48  |
-| `success` sobre `surface-raised`   | 8.04   | 4.82  |
-| `highlight` sobre `highlight-soft` | 9.14   | 5.23  |
-| `teal` sobre `teal-soft`           | 5.45   | 5.04  |
-| `text` sobre `teal-soft`           | 12.52  | 15.39 |
-| `code-text` sobre `code-bg`        | 16.02  | 16.02 |
+| Par                                    | Oscuro | Claro |
+| -------------------------------------- | ------ | ----- |
+| `accent-text` sobre `canvas` (enlaces) | 8.37   | 5.91  |
+| `success` sobre `surface`              | 9.35   | 5.48  |
+| `success` sobre `surface-raised`       | 8.57   | 4.82  |
+| `highlight` sobre `highlight-soft`     | 9.14   | 5.23  |
+| `teal` sobre `teal-soft`               | 5.45   | 5.04  |
+| `text` sobre `teal-soft`               | 12.33  | 15.39 |
+| `code-text` sobre `code-bg`            | 16.02  | 16.02 |
 
-**Hueco conocido:** `--sirvi-border` sobre `surface` da 1.28 (oscuro) y 1.36 (claro). Sirve de separador, no de borde de control (mínimo 3:1).
+**Hueco conocido:** `--sirvi-border` sobre `surface` da 1.22 (oscuro) y 1.36 (claro). Sirve de separador, no de borde de control (mínimo 3:1).
 
 ## Añadir un token
 

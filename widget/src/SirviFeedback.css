@@ -165,7 +165,7 @@
   font-size: 0.8rem;
 }
 .chat-status.is-saved {
-  color: var(--sirvi-accent);
+  color: var(--sirvi-accent-text);
 }
 .chat-status.is-error {
   color: var(--sirvi-text);
@@ -213,7 +213,7 @@
   cursor: pointer;
 }
 .send-button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--sirvi-accent) 85%, var(--sirvi-text));
+  background: var(--sirvi-accent-hover);
 }
 .send-button:disabled {
   color: var(--sirvi-text-disabled);

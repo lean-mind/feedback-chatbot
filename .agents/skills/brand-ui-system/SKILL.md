@@ -23,7 +23,8 @@ No es para el frontend del curso.
 ## Identidad en una vista
 
 - **Tema oscuro por defecto.** El claro se activa con el atributo `theme="light"` en `<sirvi-feedback>` (`:host([theme='light'])`).
-- **Violeta** (`--sirvi-accent`) = marca y acción: lanzador, botón de enviar, indicador de novedad.
+- **Paleta oficial de AI Dev Labs**, la misma que el frontend del curso, con prefijo `--sirvi-`.
+- **Violeta/índigo** (`--sirvi-accent`) = marca y acción: botón de enviar, indicador de novedad, bordes al pasar el ratón.
 - **Sans-serif** vía `--sirvi-font` (Inter con fallbacks del sistema). No hay tipografía monoespaciada.
 - La mascota usa su propio par de tokens (`--sirvi-mascot-bg`, `--sirvi-mascot-fg`) y se pinta con `currentColor` y `--mascot-detail`.
 - Las páginas anfitrionas pueden sobrescribir cualquier token en el elemento: `sirvi-feedback { --sirvi-accent: #5046e5; }`. Por eso los componentes **nunca** asumen un valor concreto.
@@ -77,7 +78,7 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 - Los componentes **solo leen** tokens. Nunca declaran valores por tema.
 - Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`. En las páginas de `docs/`, el claro va en `:root[data-theme='light']` y se repite bajo `@media (prefers-color-scheme: light)` para quien no fije tema.
 - Los valores compartidos (`canvas`, `surface`, `accent`…) son los mismos en `tokens.css` y en el bloque de cada página: si cambias uno, cambia todos.
-- Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; no uses `--sirvi-accent` como color de texto sobre `--sirvi-accent-soft` sin comprobar el par (ver `references/tokens.md`).
+- Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; texto o icono de acento sobre una superficie → `--sirvi-accent-text`; `hover` de un fondo de acento → `--sirvi-accent-hover`. **No uses `--sirvi-accent` como color de texto**: en oscuro solo da 3.83:1.
 - Si un componente solo se ve bien en un tema, falta un token o está mal elegido.
 
 ### 5. Contraste WCAG AA

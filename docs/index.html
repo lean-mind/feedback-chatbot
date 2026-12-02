@@ -18,16 +18,17 @@
        * This block is inlined, identical, in every docs/*.html so each page works on its own.
        */
       :root {
-        --sirvi-canvas: #0e101b;
-        --sirvi-surface: #191c2d;
-        --sirvi-surface-raised: #202338;
-        --sirvi-border: #2b2f46;
-        --sirvi-text: #f4f3ff;
-        --sirvi-text-muted: #b6b6ca;
-        --sirvi-accent: #c08aff;
-        --sirvi-accent-soft: #2a1e4d;
-        --sirvi-on-accent: #0e101b;
-        --sirvi-focus: #e1bdff;
+        --sirvi-canvas: #0b0d17;
+        --sirvi-surface: #131624;
+        --sirvi-surface-raised: #1a1e31;
+        --sirvi-border: #23273d;
+        --sirvi-text: #f1f2fa;
+        --sirvi-text-muted: #a3a8c3;
+        --sirvi-accent: #635bff;
+        --sirvi-accent-soft: #1e1b4b;
+        --sirvi-accent-text: #a5a0ff;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #a5a0ff;
         --sirvi-teal: #3ab2c1;
         --sirvi-teal-soft: #12313a;
         --sirvi-success: #34d399;
@@ -45,6 +46,7 @@
         --sirvi-text-muted: #50567a;
         --sirvi-accent: #5046e5;
         --sirvi-accent-soft: #eeedff;
+        --sirvi-accent-text: #5046e5;
         --sirvi-on-accent: #ffffff;
         --sirvi-focus: #5046e5;
         --sirvi-teal: #06707e;
@@ -63,6 +65,7 @@
           --sirvi-text-muted: #50567a;
           --sirvi-accent: #5046e5;
           --sirvi-accent-soft: #eeedff;
+          --sirvi-accent-text: #5046e5;
           --sirvi-on-accent: #ffffff;
           --sirvi-focus: #5046e5;
           --sirvi-teal: #06707e;
@@ -93,7 +96,7 @@
         padding: 3rem 1rem 4rem;
       }
       a {
-        color: var(--sirvi-accent);
+        color: var(--sirvi-accent-text);
         font-weight: 600;
       }
       a:hover {
@@ -244,7 +247,7 @@
         background: var(--sirvi-accent-soft);
       }
       .callout.tip strong {
-        color: var(--sirvi-accent);
+        color: var(--sirvi-accent-text);
       }
       .steps {
         counter-reset: step;
