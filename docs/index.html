@@ -8,48 +8,15 @@
       name="description"
       content="Chatbot incrustable que recoge el feedback de los alumnos mientras hacen el curso y lo convierte en JSON estructurado."
     />
+    <link rel="stylesheet" href="brand.css" />
     <style>
-      :root {
-        --bg: #0e101b;
-        --surface: #191c2d;
-        --surface-raised: #202338;
-        --border: #2b2f46;
-        --text: #f4f3ff;
-        --text-muted: #b6b6ca;
-        --accent: #c08aff;
-        --accent-soft: #2a1e4d;
-        --teal: #3ab2c1;
-        --teal-soft: #12313a;
-        --ok: #34d399;
-        --warn: #fbbf24;
-        --warn-soft: #2e2410;
-        --code-bg: #0d1117;
-        --code-text: #e6edf3;
-      }
-      @media (prefers-color-scheme: light) {
-        :root:not([data-theme='dark']) {
-          --bg: #f7f8fc;
-          --surface: #ffffff;
-          --surface-raised: #eef0f8;
-          --border: #d9dceb;
-          --text: #14172b;
-          --text-muted: #50567a;
-          --accent: #5046e5;
-          --accent-soft: #eeedff;
-          --teal: #06707e;
-          --teal-soft: #dff3f5;
-          --ok: #047857;
-          --warn: #8a5a00;
-          --warn-soft: #fcf0d2;
-        }
-      }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        color: var(--text);
-        background: var(--bg);
+        color: var(--sirvi-text);
+        background: var(--sirvi-canvas);
         font:
           16px/1.6 Inter,
           ui-sans-serif,
@@ -64,11 +31,14 @@
         padding: 3rem 1rem 4rem;
       }
       a {
-        color: var(--accent);
+        color: var(--sirvi-accent);
         font-weight: 600;
       }
+      a:hover {
+        color: var(--sirvi-text);
+      }
       a:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--sirvi-focus);
         outline-offset: 2px;
       }
       h1 {
@@ -95,7 +65,7 @@
       code {
         padding: 0.1rem 0.35rem;
         border-radius: 0.3rem;
-        background: var(--surface-raised);
+        background: var(--sirvi-surface-raised);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 0.88em;
       }
@@ -104,8 +74,8 @@
         padding: 0.9rem 1rem;
         overflow-x: auto;
         border-radius: 0.6rem;
-        color: var(--code-text);
-        background: var(--code-bg);
+        color: var(--sirvi-code-text);
+        background: var(--sirvi-code-bg);
         font-size: 0.85rem;
         line-height: 1.5;
       }
@@ -126,12 +96,12 @@
         height: 120px;
         padding: 8px;
         border-radius: 50%;
-        color: var(--bg);
-        background: var(--text);
+        color: var(--sirvi-canvas);
+        background: var(--sirvi-text);
       }
       .tagline {
         margin: 0.6rem 0 1rem;
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
         font-size: 1.15rem;
       }
       .pills {
@@ -145,18 +115,18 @@
       .pills li {
         margin: 0;
         padding: 0.2rem 0.7rem;
-        border: 1px solid var(--border);
+        border: 1px solid var(--sirvi-border);
         border-radius: 999px;
-        color: var(--text-muted);
-        background: var(--surface);
+        color: var(--sirvi-text-muted);
+        background: var(--sirvi-surface);
         font-size: 0.85rem;
       }
       nav.toc {
         margin-bottom: 2rem;
         padding: 0.9rem 1.1rem;
-        border: 1px solid var(--border);
+        border: 1px solid var(--sirvi-border);
         border-radius: 0.8rem;
-        background: var(--surface);
+        background: var(--sirvi-surface);
         font-size: 0.92rem;
       }
       nav.toc ol {
@@ -169,12 +139,12 @@
       section {
         margin: 0 0 1.5rem;
         padding: 1.5rem 1.4rem 1.1rem;
-        border: 1px solid var(--border);
+        border: 1px solid var(--sirvi-border);
         border-radius: 1rem;
-        background: var(--surface);
+        background: var(--sirvi-surface);
       }
       .lead {
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
       }
       .cards {
         display: grid;
@@ -184,35 +154,35 @@
       }
       .card {
         padding: 1rem 1.1rem;
-        border: 1px solid var(--border);
+        border: 1px solid var(--sirvi-border);
         border-radius: 0.8rem;
-        background: var(--surface-raised);
+        background: var(--sirvi-surface-raised);
       }
       .card h3 {
         margin-top: 0;
       }
       .card.before {
-        border-left: 4px solid var(--warn);
+        border-left: 4px solid var(--sirvi-highlight);
       }
       .card.after {
-        border-left: 4px solid var(--ok);
+        border-left: 4px solid var(--sirvi-success);
       }
       .callout {
         margin: 0 0 0.85rem;
         padding: 0.7rem 0.9rem;
-        border-left: 4px solid var(--warn);
+        border-left: 4px solid var(--sirvi-highlight);
         border-radius: 0.4rem;
-        background: var(--warn-soft);
+        background: var(--sirvi-highlight-soft);
       }
       .callout strong {
-        color: var(--warn);
+        color: var(--sirvi-highlight);
       }
       .callout.tip {
-        border-left-color: var(--accent);
-        background: var(--accent-soft);
+        border-left-color: var(--sirvi-accent);
+        background: var(--sirvi-accent-soft);
       }
       .callout.tip strong {
-        color: var(--accent);
+        color: var(--sirvi-accent);
       }
       .steps {
         counter-reset: step;
@@ -234,8 +204,8 @@
         height: 2rem;
         place-items: center;
         border-radius: 50%;
-        color: var(--bg);
-        background: var(--accent);
+        color: var(--sirvi-on-accent);
+        background: var(--sirvi-accent);
         content: counter(step);
         counter-increment: step;
         font-weight: 700;
@@ -252,12 +222,12 @@
       th,
       td {
         padding: 0.5rem 0.6rem;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--sirvi-border);
         text-align: left;
         vertical-align: top;
       }
       th {
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
         font-weight: 600;
       }
       figure {
@@ -265,7 +235,7 @@
       }
       figcaption {
         margin-top: 0.4rem;
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
         font-size: 0.85rem;
       }
       .diagram {
@@ -274,63 +244,63 @@
         height: auto;
       }
       .diagram text {
-        fill: var(--text);
+        fill: var(--sirvi-text);
         font:
           600 13px Inter,
           system-ui,
           sans-serif;
       }
       .diagram .small {
-        fill: var(--text-muted);
+        fill: var(--sirvi-text-muted);
         font-size: 11.5px;
         font-weight: 400;
       }
       .diagram .label {
-        fill: var(--text-muted);
+        fill: var(--sirvi-text-muted);
         font-size: 11.5px;
         font-weight: 600;
       }
       .diagram .box {
-        fill: var(--surface-raised);
-        stroke: var(--border);
+        fill: var(--sirvi-surface-raised);
+        stroke: var(--sirvi-border);
         stroke-width: 1.5;
       }
       .diagram .box.accent {
-        fill: var(--accent-soft);
-        stroke: var(--accent);
+        fill: var(--sirvi-accent-soft);
+        stroke: var(--sirvi-accent);
       }
       .diagram .box.teal {
-        fill: var(--teal-soft);
-        stroke: var(--teal);
+        fill: var(--sirvi-teal-soft);
+        stroke: var(--sirvi-teal);
       }
       .diagram .zone {
         fill: none;
-        stroke: var(--border);
+        stroke: var(--sirvi-border);
         stroke-width: 1.5;
         stroke-dasharray: 6 5;
       }
       .diagram .line {
         fill: none;
-        stroke: var(--accent);
+        stroke: var(--sirvi-accent);
         stroke-width: 2;
       }
       .diagram .line.muted {
-        stroke: var(--text-muted);
+        stroke: var(--sirvi-text-muted);
         stroke-dasharray: 5 4;
       }
       .diagram .life {
-        stroke: var(--border);
+        stroke: var(--sirvi-border);
         stroke-width: 1.5;
         stroke-dasharray: 4 4;
       }
       .diagram .head {
-        fill: var(--accent);
+        fill: var(--sirvi-accent);
       }
       .diagram .head.muted {
-        fill: var(--text-muted);
+        fill: var(--sirvi-text-muted);
       }
       footer {
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
         font-size: 0.85rem;
       }
       @media (max-width: 600px) {
@@ -379,7 +349,7 @@
             <path d="M0 -10 V-16" stroke-width="2.6" />
             <circle cx="0" cy="-18.5" r="2.6" fill="currentColor" stroke="none" />
             <circle cx="-20.5" cy="5" r="3" fill="currentColor" stroke="none" />
-            <g fill="var(--text)" stroke="none">
+            <g fill="var(--sirvi-text)" stroke="none">
               <circle cx="-6.5" cy="2" r="3.4" />
               <circle cx="6.5" cy="2" r="3.4" />
             </g>
@@ -390,7 +360,7 @@
             <path d="M-17 5.5 H17" stroke-width="3" />
             <path
               d="M-4.5 -5 l-3.2 2.6 l3.2 2.6 M4.5 -5 l3.2 2.6 l-3.2 2.6 M1.6 -6.4 l-3.2 7.6"
-              stroke="var(--text)"
+              stroke="var(--sirvi-text)"
               stroke-width="1.6"
             />
           </g>

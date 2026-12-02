@@ -1,6 +1,6 @@
 # Tokens del widget de feedback
 
-Fuente de verdad en el código: `widget/src/tokens.css`. Este documento describe los valores actuales. Si difieren, actualiza el que corresponda y deja ambos iguales.
+Fuente de verdad en el código: `widget/src/tokens.css` (widget) y `docs/brand.css` (páginas de `docs/`). Este documento describe los valores actuales. Si difieren, actualiza el que corresponda y deja ambos iguales.
 
 Los valores oscuros son los de `:host` (tema por defecto). Los claros van bajo `:host([theme='light'])`.
 
@@ -31,6 +31,20 @@ Los valores oscuros son los de `:host` (tema por defecto). Los claros van bajo `
 | `--sirvi-on-accent`   | `#0e101b` | `#ffffff` | Texto sobre `--sirvi-accent`               |
 | `--sirvi-focus`       | `#e1bdff` | `#5046e5` | `outline` de `:focus-visible`              |
 
+## Solo en `docs/brand.css`
+
+Las páginas de documentación añaden estos tokens. El widget no los usa.
+
+| Token                    | Oscuro    | Claro     | Uso                                        |
+| ------------------------ | --------- | --------- | ------------------------------------------ |
+| `--sirvi-teal`           | `#3ab2c1` | `#06707e` | Cajas del servidor en los diagramas        |
+| `--sirvi-teal-soft`      | `#12313a` | `#dff3f5` | Fondo de esas cajas                        |
+| `--sirvi-success`        | `#34d399` | `#047857` | Tarjeta «con Sirvi», resultados correctos  |
+| `--sirvi-highlight`      | `#fbbf24` | `#8a5a00` | Avisos (`.callout`), tarjeta «hoy»         |
+| `--sirvi-highlight-soft` | `#2e2410` | `#fcf0d2` | Fondo de avisos                            |
+| `--sirvi-code-bg`        | `#0d1117` | `#0d1117` | Bloques de código (oscuros en ambos temas) |
+| `--sirvi-code-text`      | `#e6edf3` | `#e6edf3` | Texto de código                            |
+
 ## Mascota
 
 | Token               | Oscuro    | Claro     | Uso                 |
@@ -60,6 +74,18 @@ Calculados con la fórmula de luminancia relativa de WCAG 2.x. Los pares de text
 | `accent` sobre `accent-soft`        | 5.98   | 5.43  |
 | `focus` sobre `surface`             | 10.38  | 6.27  |
 | `mascot-fg` sobre `mascot-bg`       | 17.24  | 17.69 |
+
+Pares añadidos por `docs/brand.css`:
+
+| Par                                | Oscuro | Claro |
+| ---------------------------------- | ------ | ----- |
+| `accent` sobre `canvas` (enlaces)  | 7.51   | 5.91  |
+| `success` sobre `surface`          | 8.77   | 5.48  |
+| `success` sobre `surface-raised`   | 8.04   | 4.82  |
+| `highlight` sobre `highlight-soft` | 9.14   | 5.23  |
+| `teal` sobre `teal-soft`           | 5.45   | 5.04  |
+| `text` sobre `teal-soft`           | 12.52  | 15.39 |
+| `code-text` sobre `code-bg`        | 16.02  | 16.02 |
 
 **Hueco conocido:** `--sirvi-border` sobre `surface` da 1.28 (oscuro) y 1.36 (claro). Sirve de separador, no de borde de control (mínimo 3:1).
 

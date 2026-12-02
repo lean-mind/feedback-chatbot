@@ -1,11 +1,13 @@
 ---
 name: brand-ui-system
-description: Aplica el sistema de diseño del widget de feedback (AI Dev Labs) a su interfaz. Se activa al crear o modificar componentes Vue (.vue) del widget, SirviFeedback.css, tokens.css, temas claro/oscuro o variables --sirvi-*. Garantiza tokens semánticos, estados interactivos completos y contraste WCAG AA dentro del Shadow DOM.
+description: Aplica el sistema de diseño de Feedback Chatbot (AI Dev Labs) al widget y a las páginas HTML de docs/. Se activa al crear o modificar componentes Vue (.vue) del widget, SirviFeedback.css, tokens.css, docs/*.html, docs/brand.css, temas claro/oscuro o variables --sirvi-*. Garantiza tokens semánticos, estados interactivos completos y contraste WCAG AA dentro del Shadow DOM.
 ---
 
-# Brand UI System — Widget de feedback
+# Brand UI System — Feedback Chatbot
 
-Sistema de diseño del widget (`widget/`, Vue 3 + `<script setup lang="ts">`, compilado como Custom Element con Shadow DOM). Los estilos son **CSS nativo con variables**. No se usa Tailwind.
+Sistema de diseño del widget y de las páginas de `docs/`. El widget (`widget/`, Vue 3 + `<script setup lang="ts">`, compilado como Custom Element con Shadow DOM). Los estilos son **CSS nativo con variables**. No se usa Tailwind.
+
+Las páginas HTML de `docs/` (`index.html`, `guia-conectar-modelo.html`) usan **los mismos tokens `--sirvi-*`**, definidos una sola vez en `docs/brand.css` y enlazados con `<link rel="stylesheet" href="brand.css" />`. Las páginas no declaran colores propios.
 
 El widget se incrusta en páginas ajenas, así que **todo vive dentro del shadow root**: los tokens se declaran en `widget/src/tokens.css` bajo `:host`, no en la página anfitriona.
 
@@ -13,9 +15,10 @@ El widget se incrusta en páginas ajenas, así que **todo vive dentro del shadow
 
 - Al crear o editar un `.vue` del widget o `widget/src/SirviFeedback.css`.
 - Al tocar `widget/src/tokens.css`, el tema claro/oscuro o cualquier variable `--sirvi-*`.
+- Al crear o editar una página de `docs/` o `docs/brand.css`.
 - Al revisar un componente en busca de colores hardcodeados o estados que faltan.
 
-No es para la landing de `docs/` ni para el frontend del curso.
+No es para el frontend del curso.
 
 ## Identidad en una vista
 
@@ -46,12 +49,12 @@ En `.vue` y en `SirviFeedback.css` **no escribas** `#hex`, `rgb()`, `rgba()`, `h
 
 - Para transparencias usa `color-mix(in srgb, var(--sirvi-accent) 20%, transparent)`.
 - Los iconos SVG usan `currentColor` o `var(--sirvi-...)`.
-- Única excepción: las definiciones de los tokens en `widget/src/tokens.css`.
+- Única excepción: las definiciones de los tokens en `widget/src/tokens.css` y `docs/brand.css`, y los ejemplos de código que enseñan cómo sobrescribir una variable.
 
 ### 2. Token que falta: se propone, no se hardcodea
 
 1. Busca primero en `references/tokens.md` un token existente que sirva.
-2. Si no hay ninguno, añádelo en `widget/src/tokens.css` con valor en `:host` **y** en `:host([theme='light'])`, y comprueba el contraste.
+2. Si no hay ninguno, añádelo con valor oscuro y claro y comprueba el contraste: en `widget/src/tokens.css` (`:host` y `:host([theme='light'])`) si lo usa el widget, o en `docs/brand.css` (`:root`, `:root[data-theme='light']` y el bloque `prefers-color-scheme`) si solo lo usan las páginas.
 3. Añádelo a `references/tokens.md` y menciónalo en tu resumen.
 4. Si el token forma parte de lo que las webs anfitrionas pueden sobrescribir, es contrato público: documéntalo en el README.
 
@@ -72,7 +75,8 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 ### 4. Preparado para cambiar de tema
 
 - Los componentes **solo leen** tokens. Nunca declaran valores por tema.
-- Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`.
+- Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`. En `docs/brand.css`, el claro va en `:root[data-theme='light']` y se repite bajo `@media (prefers-color-scheme: light)` para quien no fije tema.
+- Los valores compartidos (`canvas`, `surface`, `accent`…) son los mismos en `tokens.css` y en `brand.css`: si cambias uno, cambia el otro.
 - Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; no uses `--sirvi-accent` como color de texto sobre `--sirvi-accent-soft` sin comprobar el par (ver `references/tokens.md`).
 - Si un componente solo se ve bien en un tema, falta un token o está mal elegido.
 
@@ -83,7 +87,14 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 - `--sirvi-border` es solo decorativo (ratio ≈1.3:1): **no** lo uses como único indicador del borde de un control. Si un input o botón necesita borde visible, falta un token de borde fuerte (≥3:1); créalo según la regla 2.
 - No comuniques estado solo con color: añade icono, texto o `aria-*`.
 
-### 6. Shadow DOM
+### 6. Páginas de `docs/`
+
+- Enlaza `brand.css` antes de cualquier `<style>` y usa solo `var(--sirvi-...)`. Sin `:root` propio dentro de la página.
+- Los enlaces definen `hover` (`--sirvi-text`) y `focus-visible` (`--sirvi-focus`).
+- Los diagramas SVG pintan con tokens (`fill: var(--sirvi-surface-raised)`), nunca con colores literales.
+- Texto sobre acento: `--sirvi-on-accent`.
+
+### 7. Shadow DOM
 
 - No dependas de estilos de la página anfitriona: `:host` empieza con `all: initial`. Todo lo que necesites (fuente, tamaño, interlineado) se declara dentro.
 - No uses selectores globales (`body`, `html`, `:root`): dentro del shadow root no apuntan a nada útil.
@@ -91,9 +102,9 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 
 ## Antes de terminar
 
-1. `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" widget/src/*.vue widget/src/SirviFeedback.css` no devuelve nada.
+1. `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" widget/src/*.vue widget/src/SirviFeedback.css docs/*.html` no devuelve nada, salvo ejemplos de código que muestran cómo sobrescribir una variable.
 2. Cada selector interactivo tiene `hover`, `focus-visible` y `disabled`.
-3. Revisaste el widget con `theme="light"` y sin él.
+3. Revisaste el widget con `theme="light"` y las páginas con `data-theme="light"` y sin él.
 4. Desde `widget/`: `npm run format:check`, `npm run typecheck` y `npm test`.
 
 ## Referencias

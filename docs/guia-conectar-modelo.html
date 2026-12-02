@@ -4,57 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Conectar el chatbot de feedback</title>
+    <link rel="stylesheet" href="brand.css" />
     <style>
-      :root {
-        --bg: #0e101b;
-        --surface: #191c2d;
-        --surface-raised: #202338;
-        --border: #2b2f46;
-        --text: #f4f3ff;
-        --text-muted: #b6b6ca;
-        --accent: #c08aff;
-        --accent-soft: #2a1e4d;
-        --ok: #34d399;
-        --warn: #fbbf24;
-        --warn-soft: #2e2410;
-        --code-bg: #0d1117;
-        --code-text: #e6edf3;
-      }
-      :root[data-theme='light'] {
-        --bg: #f7f8fc;
-        --surface: #ffffff;
-        --surface-raised: #eef0f8;
-        --border: #d9dceb;
-        --text: #14172b;
-        --text-muted: #50567a;
-        --accent: #5046e5;
-        --accent-soft: #eeedff;
-        --ok: #047857;
-        --warn: #8a5a00;
-        --warn-soft: #fcf0d2;
-      }
-      @media (prefers-color-scheme: light) {
-        :root:not([data-theme='dark']) {
-          --bg: #f7f8fc;
-          --surface: #ffffff;
-          --surface-raised: #eef0f8;
-          --border: #d9dceb;
-          --text: #14172b;
-          --text-muted: #50567a;
-          --accent: #5046e5;
-          --accent-soft: #eeedff;
-          --ok: #047857;
-          --warn: #8a5a00;
-          --warn-soft: #fcf0d2;
-        }
-      }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
-        color: var(--text);
-        background: var(--bg);
+        color: var(--sirvi-text);
+        background: var(--sirvi-canvas);
         font:
           16px/1.6 Inter,
           ui-sans-serif,
@@ -80,8 +38,8 @@
         height: 84px;
         padding: 6px;
         border-radius: 50%;
-        color: var(--bg);
-        background: var(--text);
+        color: var(--sirvi-canvas);
+        background: var(--sirvi-text);
       }
       h1 {
         margin: 0 0 0.25rem;
@@ -90,7 +48,7 @@
       }
       .lead {
         margin: 0;
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
       }
       h2 {
         display: flex;
@@ -106,17 +64,17 @@
         flex: 0 0 auto;
         place-items: center;
         border-radius: 50%;
-        color: var(--bg);
-        background: var(--accent);
+        color: var(--sirvi-on-accent);
+        background: var(--sirvi-accent);
         font-size: 0.95rem;
         font-weight: 700;
       }
       section {
         margin: 0 0 1.25rem;
         padding: 1.25rem 1.25rem 1rem;
-        border: 1px solid var(--border);
+        border: 1px solid var(--sirvi-border);
         border-radius: 1rem;
-        background: var(--surface);
+        background: var(--sirvi-surface);
       }
       section p,
       section ol,
@@ -127,17 +85,20 @@
         margin-bottom: 0.3rem;
       }
       a {
-        color: var(--accent);
+        color: var(--sirvi-accent);
         font-weight: 600;
       }
+      a:hover {
+        color: var(--sirvi-text);
+      }
       a:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--sirvi-focus);
         outline-offset: 2px;
       }
       code {
         padding: 0.1rem 0.35rem;
         border-radius: 0.3rem;
-        background: var(--surface-raised);
+        background: var(--sirvi-surface-raised);
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: 0.88em;
       }
@@ -146,8 +107,8 @@
         padding: 0.9rem 1rem;
         overflow-x: auto;
         border-radius: 0.6rem;
-        color: var(--code-text);
-        background: var(--code-bg);
+        color: var(--sirvi-code-text);
+        background: var(--sirvi-code-bg);
         font-size: 0.85rem;
         line-height: 1.5;
       }
@@ -159,19 +120,19 @@
       .callout {
         margin: 0 0 0.75rem;
         padding: 0.7rem 0.9rem;
-        border-left: 4px solid var(--warn);
+        border-left: 4px solid var(--sirvi-highlight);
         border-radius: 0.4rem;
-        background: var(--warn-soft);
+        background: var(--sirvi-highlight-soft);
       }
       .callout strong {
-        color: var(--warn);
+        color: var(--sirvi-highlight);
       }
       .tip {
-        border-left-color: var(--accent);
-        background: var(--accent-soft);
+        border-left-color: var(--sirvi-accent);
+        background: var(--sirvi-accent-soft);
       }
       .tip strong {
-        color: var(--accent);
+        color: var(--sirvi-accent);
       }
       .flow {
         width: 100%;
@@ -179,33 +140,33 @@
         margin: 0.25rem 0 0.5rem;
       }
       .flow text {
-        fill: var(--text);
+        fill: var(--sirvi-text);
         font:
           600 13px Inter,
           system-ui,
           sans-serif;
       }
       .flow .muted {
-        fill: var(--text-muted);
+        fill: var(--sirvi-text-muted);
         font-weight: 400;
         font-size: 11.5px;
       }
       .flow .box {
-        fill: var(--surface-raised);
-        stroke: var(--border);
+        fill: var(--sirvi-surface-raised);
+        stroke: var(--sirvi-border);
         stroke-width: 1.5;
       }
       .flow .box.key {
-        stroke: var(--accent);
+        stroke: var(--sirvi-accent);
         stroke-width: 2;
       }
       .flow .arrow {
-        stroke: var(--accent);
+        stroke: var(--sirvi-accent);
         stroke-width: 2;
         fill: none;
       }
       .flow .arrow-head {
-        fill: var(--accent);
+        fill: var(--sirvi-accent);
       }
       table {
         width: 100%;
@@ -215,12 +176,12 @@
       th,
       td {
         padding: 0.5rem 0.6rem;
-        border-bottom: 1px solid var(--border);
+        border-bottom: 1px solid var(--sirvi-border);
         text-align: left;
         vertical-align: top;
       }
       th {
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
         font-weight: 600;
       }
       .table-wrap {
@@ -232,11 +193,11 @@
       }
       .checklist li::before {
         content: '✓ ';
-        color: var(--ok);
+        color: var(--sirvi-success);
         font-weight: 700;
       }
       footer {
-        color: var(--text-muted);
+        color: var(--sirvi-text-muted);
         font-size: 0.85rem;
       }
     </style>
@@ -276,7 +237,7 @@
             <path d="M0 -10 V-16" stroke-width="2.6" />
             <circle cx="0" cy="-18.5" r="2.6" fill="currentColor" stroke="none" />
             <circle cx="-20.5" cy="5" r="3" fill="currentColor" stroke="none" />
-            <g fill="var(--text)" stroke="none">
+            <g fill="var(--sirvi-text)" stroke="none">
               <circle cx="-6.5" cy="2" r="3.4" />
               <circle cx="6.5" cy="2" r="3.4" />
             </g>
@@ -287,7 +248,7 @@
             <path d="M-17 5.5 H17" stroke-width="3" />
             <path
               d="M-4.5 -5 l-3.2 2.6 l3.2 2.6 M4.5 -5 l3.2 2.6 l-3.2 2.6 M1.6 -6.4 l-3.2 7.6"
-              stroke="var(--text)"
+              stroke="var(--sirvi-text)"
               stroke-width="1.6"
             />
           </g>
