@@ -3,7 +3,7 @@ package storage
 import (
 	"context"
 
-	"github.com/lean-mind/chatbot-feedback/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 // JSONLEventLog keeps every usage event, in the order they happened.

@@ -9,7 +9,7 @@ documento explica cómo separarlo sin perder historial, datos ni servicio.
 | Paso                          | Dónde          | Resultado                                             |
 | ----------------------------- | -------------- | ----------------------------------------------------- |
 | 1. Decidir el historial       | —              | `subtree split` (recomendado) o `filter-repo`         |
-| 2. Crear el repositorio nuevo | GitHub         | `lean-mind/chatbot-feedback` con el historial         |
+| 2. Crear el repositorio nuevo | GitHub         | `lean-mind/feedback-chatbot` con el historial         |
 | 3. Ajustar el repo nuevo      | repo nuevo     | raíz limpia, CI, licencia, versión `v0.1.0`           |
 | 4. Mover el despliegue        | Coolify        | misma app, nueva fuente, **sin perder `/data`**       |
 | 5. Limpiar el repo del curso  | repo del curso | se borra `sirvi-feedback/`; el curso solo lo incrusta |
@@ -68,8 +68,8 @@ cd curso-desarrollo-de-agentes-practico
 git switch labs && git pull
 git subtree split --prefix=sirvi-feedback -b sirvi-feedback-split
 
-# Crea lean-mind/chatbot-feedback vacío en GitHub (sin README ni licencia) y después:
-git push git@github.com:lean-mind/chatbot-feedback.git sirvi-feedback-split:main
+# Crea lean-mind/feedback-chatbot vacío en GitHub (sin README ni licencia) y después:
+git push git@github.com:lean-mind/feedback-chatbot.git sirvi-feedback-split:main
 git branch -D sirvi-feedback-split
 ```
 
@@ -89,7 +89,7 @@ git filter-repo \
   --path-rename feedback-server/:server/ \
   --path-rename frontend/src/sirvi-feedback/:widget/src/ \
   --path-rename frontend/vite.widget.config.ts:widget/vite.config.ts
-git remote add origin git@github.com:lean-mind/chatbot-feedback.git
+git remote add origin git@github.com:lean-mind/feedback-chatbot.git
 git push -u origin main
 ```
 
@@ -116,7 +116,7 @@ En el repo nuevo, `sirvi-feedback/` pasa a ser la raíz. Pendientes:
 - [ ] **Licencia y propietarios:** `LICENSE` (o privado) y `CODEOWNERS`.
 - [ ] **Dependabot o Renovate** para Go, npm y las imágenes base del Dockerfile
       (`node:24-alpine`, `golang:1.27-alpine`, `distroless/static-debian12`).
-- [x] **Módulo Go:** ya se llama `github.com/lean-mind/chatbot-feedback/server`, para que
+- [x] **Módulo Go:** ya se llama `github.com/lean-mind/feedback-chatbot/server`, para que
       `go install` funcione desde el repositorio nuevo.
 - [x] **Documentos de seguimiento (`odd/`)**: ya viajan dentro del módulo (`odd/tasks/`). Las
       rutas con prefijo `sirvi-feedback/` son la raíz del repo nuevo y los hashes de commit
@@ -131,7 +131,7 @@ Lo más seguro es **reutilizar la misma aplicación** de Coolify, cambiando solo
    curl -H "Authorization: Bearer $ADMIN_TOKEN" \
      https://feedback.example.com/api/feedback/reports > reports-backup.json
    ```
-2. En la aplicación: cambia el repositorio a `lean-mind/chatbot-feedback`, la rama a `main` y
+2. En la aplicación: cambia el repositorio a `lean-mind/feedback-chatbot`, la rama a `main` y
    **Base Directory** de `/sirvi-feedback` a `/`. **Dockerfile Location** sigue siendo
    `/Dockerfile`.
 3. No toques **Persistent Storage**: el volumen de `/data` es el mismo y los informes siguen ahí.

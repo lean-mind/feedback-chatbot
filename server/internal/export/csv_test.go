@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lean-mind/chatbot-feedback/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 func readCSV(t *testing.T, data []byte) [][]string {

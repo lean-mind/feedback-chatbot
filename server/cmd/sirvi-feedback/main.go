@@ -12,11 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/lean-mind/chatbot-feedback/server/internal/config"
-	"github.com/lean-mind/chatbot-feedback/server/internal/feedback"
-	"github.com/lean-mind/chatbot-feedback/server/internal/httpapi"
-	"github.com/lean-mind/chatbot-feedback/server/internal/llm"
-	"github.com/lean-mind/chatbot-feedback/server/internal/storage"
+	"github.com/lean-mind/feedback-chatbot/server/internal/config"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/httpapi"
+	"github.com/lean-mind/feedback-chatbot/server/internal/llm"
+	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
 )
 
 func main() {

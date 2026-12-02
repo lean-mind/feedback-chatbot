@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lean-mind/chatbot-feedback/server/internal/llm"
+	"github.com/lean-mind/feedback-chatbot/server/internal/llm"
 )
 
 type Config struct {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lean-mind/chatbot-feedback/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 var reportColumns = []string{
