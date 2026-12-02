@@ -6,3 +6,6 @@
 
 # JetBrains IDE settings.
 .idea/
+
+# Skill eval results (generated, large).
+.agents/skills/*-workspace/
