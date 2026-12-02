@@ -85,6 +85,9 @@ Errores del chat: `400 invalid-request`, `403 origin-not-allowed`, `413 request-
 `429 rate-limited`, `502 upstream` (key no válida, sin saldo o ID de modelo incorrecto) y
 `502 invalid-model-output` (el modelo no respondió con el JSON esperado ni tras un reintento).
 
+Descargar los CSV de un servidor en marcha (necesita que arrancara con `ADMIN_TOKEN`; sin él,
+estas rutas responden `404`):
+
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" -o informes.csv \
   "https://feedback.example.com/api/feedback/reports.csv?courseId=agentes-java"
@@ -135,7 +138,21 @@ módulo, `experienceLevel`, `sentiment`, `satisfaction` (1–5), `summary` y cin
 Los eventos del widget no bloquean nada: si fallan (sin red, bloqueador de anuncios), el chat
 sigue funcionando. `conversation-started` solo se registra cuando el modelo responde.
 
-**CSV.** `reports.csv` tiene una fila por elemento (formato largo: `kind`, `topic`, `text` más
+**CSV sin servidor (pruebas).** Lee los `.jsonl` y escribe los CSV en `.data/exports/`, una
+carpeta que git ignora. No necesita el servidor en marcha ni `ADMIN_TOKEN`:
+
+```bash
+cd server
+go run ./cmd/export                         # .data/exports/reports.csv y events.csv
+go run ./cmd/export -course agentes-java    # reports-agentes-java.csv y events-agentes-java.csv
+go run ./cmd/export -data /ruta/a/data -out /ruta/salida
+```
+
+Cada ejecución sustituye los CSV anteriores. En el servidor desplegado, lo mismo se hace con los
+endpoints `.csv` y el token (ver API). Los ficheros se crean con permisos `0640` y el módulo
+ignora cualquier `*.csv`, para que unas opiniones de alumnos no acaben en un commit.
+
+**Formato del CSV.** `reports.csv` tiene una fila por elemento (formato largo: `kind`, `topic`, `text` más
 los datos del informe), listo para una tabla dinámica por tema. `events.csv` tiene una fila
 por evento. Las celdas que empiezan por `=`, `+`, `-` o `@` llevan un `'` delante para que una
 hoja de cálculo no las ejecute como fórmulas.
@@ -248,6 +265,7 @@ cd widget && npm run typecheck && npm run format:check && npm test
 
 ```
 cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
+cmd/export/           vuelca los .jsonl a CSV sin servidor (go run ./cmd/export)
 internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lectura de la respuesta del modelo, servicio y puertos
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
 internal/storage/     adaptadores ReportStore y EventStore (ficheros JSON Lines)

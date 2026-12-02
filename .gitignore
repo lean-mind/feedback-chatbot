@@ -1,0 +1,2 @@
+# CSV exports hold students' opinions: never commit them.
+*.csv
