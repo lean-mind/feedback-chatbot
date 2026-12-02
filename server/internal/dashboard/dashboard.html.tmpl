@@ -369,6 +369,13 @@
         </ul>
       </header>
 
+      {{with failedCourses .Courses}}
+      <p class="notice" role="status">
+        {{.}} {{plural . "curso queda" "cursos quedan"}} sin resumen del modelo: los números son correctos,
+        pero falta el texto de «Qué mejorar». Vuelve a generar el dashboard cuando el modelo responda.
+      </p>
+      {{end}}
+
       <section id="ranking" aria-labelledby="ranking-title">
         <h2 id="ranking-title">Ranking por valoración</h2>
         <p class="muted" id="ranking-note">

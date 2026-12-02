@@ -61,6 +61,29 @@ func TestRenderRanksCoursesAndShowsWhatToImprove(t *testing.T) {
 	}
 }
 
+func TestRenderWarnsAtTheTopWhenSomeCoursesHaveNoSynthesis(t *testing.T) {
+	page := render(t) // the sample has one course whose synthesis failed
+	banner := strings.Index(page, "sin resumen")
+	ranking := strings.Index(page, `id="ranking-title"`)
+	if banner < 0 || banner > ranking {
+		t.Fatal("a banner before the ranking must say that a course has no synthesis")
+	}
+	if strings.Contains(page, "request_id") {
+		t.Fatal("provider details must not appear in the page")
+	}
+
+	data := sample()
+	data.Courses[1].SynthesisError = ""
+	data.Courses[1].Reports = 0
+	var out bytes.Buffer
+	if err := Render(&out, data); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "sin resumen") {
+		t.Fatal("no banner when every synthesis worked")
+	}
+}
+
 func TestRenderIsSelfContained(t *testing.T) {
 	page := render(t)
 	if regexp.MustCompile(`(src|href)="(https?:)?//`).MatchString(page) || strings.Contains(page, `rel="stylesheet"`) {

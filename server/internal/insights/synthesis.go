@@ -33,6 +33,27 @@ type Insights struct {
 
 var errInvalidSynthesis = errors.New("invalid synthesis output")
 
+// describe turns a synthesis error into a short cause that is safe to show and to store.
+func describe(err error) string {
+	if errors.Is(err, errInvalidSynthesis) {
+		return "El modelo devolvió una respuesta que no se pudo leer."
+	}
+	return "El modelo no respondió. Revisa la clave y el saldo."
+}
+
+// Outcome says how many courses needed a synthesis (they have comments) and how many failed.
+func (i Insights) Outcome() (attempted, failed int) {
+	for _, course := range i.Courses {
+		if course.Synthesis != nil || course.SynthesisError != "" {
+			attempted++
+		}
+		if course.SynthesisError != "" {
+			failed++
+		}
+	}
+	return attempted, failed
+}
+
 // Synthesizer asks the language model to summarise the comments of one course.
 type Synthesizer struct{ model feedback.LanguageModel }
 
@@ -53,7 +74,7 @@ func Build(ctx context.Context, reports []feedback.Report, events []feedback.Eve
 		}
 		synthesis, err := synth.Synthesize(ctx, courses[i], courseReports)
 		if err != nil {
-			courses[i].SynthesisError = err.Error()
+			courses[i].SynthesisError, courses[i].SynthesisCause = describe(err), err
 			continue
 		}
 		courses[i].Synthesis = synthesis

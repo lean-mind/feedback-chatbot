@@ -48,12 +48,15 @@ type Course struct {
 	FewRatings bool           `json:"fewRatings"`
 	Sentiment  map[string]int `json:"sentiment"`
 	// Problems counts pain points, concerns and suggestions; Strengths counts highlights.
-	Problems       []TopicCount  `json:"problems"`
-	Strengths      []TopicCount  `json:"strengths"`
-	Modules        []ModuleStats `json:"modules"`
-	Funnel         Funnel        `json:"funnel"`
-	Synthesis      *Synthesis    `json:"synthesis"`
-	SynthesisError string        `json:"synthesisError,omitempty"`
+	Problems  []TopicCount  `json:"problems"`
+	Strengths []TopicCount  `json:"strengths"`
+	Modules   []ModuleStats `json:"modules"`
+	Funnel    Funnel        `json:"funnel"`
+	Synthesis *Synthesis    `json:"synthesis"`
+	// SynthesisError is a short Spanish cause for the page and insights.json; the raw provider
+	// error (which can carry request ids) stays in SynthesisCause for the command to log.
+	SynthesisError string `json:"synthesisError,omitempty"`
+	SynthesisCause error  `json:"-"`
 }
 
 // Compute builds the numbers of every course seen in reports or events: reliable averages first

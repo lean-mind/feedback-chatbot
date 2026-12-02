@@ -179,6 +179,39 @@ func TestSynthesizeRetriesOnceOnInvalidOutput(t *testing.T) {
 	}
 }
 
+func TestBuildNeverExposesTheProviderError(t *testing.T) {
+	model := &fakeModel{err: errors.New("401 Unauthorized request_id=abc123 Authentication Fails")}
+	result := Build(context.Background(), sampleReports(), nil, NewSynthesizer(model), time.Now())
+
+	for _, c := range result.Courses {
+		if strings.Contains(c.SynthesisError, "request_id") || strings.Contains(c.SynthesisError, "401") {
+			t.Fatalf("%s: raw provider error leaked into the data: %q", c.CourseID, c.SynthesisError)
+		}
+	}
+	if result.Courses[0].SynthesisError != "El modelo no respondió. Revisa la clave y el saldo." {
+		t.Fatalf("cause = %q", result.Courses[0].SynthesisError)
+	}
+	if result.Courses[0].SynthesisCause == nil || !strings.Contains(result.Courses[0].SynthesisCause.Error(), "request_id") {
+		t.Fatal("the detail must stay available for the command to print on stderr")
+	}
+
+	invalid := Build(context.Background(), sampleReports()[:1], nil, NewSynthesizer(&fakeModel{replies: []string{"no es json"}}), time.Now())
+	if got := invalid.Courses[0].SynthesisError; got != "El modelo devolvió una respuesta que no se pudo leer." {
+		t.Fatalf("invalid output cause = %q", got)
+	}
+}
+
+func TestOutcomeCountsCoursesThatNeededASynthesis(t *testing.T) {
+	failing := Build(context.Background(), sampleReports(), sampleEvents(), NewSynthesizer(&fakeModel{err: errors.New("down")}), time.Now())
+	if attempted, failed := failing.Outcome(); attempted != 2 || failed != 2 {
+		t.Fatalf("outcome = %d attempted, %d failed; want 2 and 2 (python has no comments)", attempted, failed)
+	}
+	working := Build(context.Background(), sampleReports(), sampleEvents(), NewSynthesizer(&fakeModel{replies: []string{goodSynthesis}}), time.Now())
+	if attempted, failed := working.Outcome(); attempted != 2 || failed != 0 {
+		t.Fatalf("outcome = %d attempted, %d failed; want 2 and 0", attempted, failed)
+	}
+}
+
 func TestBuildSkipsCoursesWithoutCommentsAndKeepsGoingOnErrors(t *testing.T) {
 	model := &fakeModel{err: errors.New("upstream down")}
 	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)

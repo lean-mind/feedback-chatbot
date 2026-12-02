@@ -60,6 +60,14 @@ var page = template.Must(template.New("dashboard").Funcs(template.FuncMap{
 	"date": func(t time.Time) string {
 		return fmt.Sprintf("%d de %s de %d a las %02d:%02d UTC", t.Day(), months[t.Month()-1], t.Year(), t.Hour(), t.Minute())
 	},
+	"failedCourses": func(courses []insights.Course) int {
+		return sum(courses, func(c insights.Course) int {
+			if c.SynthesisError != "" {
+				return 1
+			}
+			return 0
+		})
+	},
 	"totalReports": func(courses []insights.Course) int {
 		return sum(courses, func(c insights.Course) int { return c.Reports })
 	},
