@@ -43,3 +43,40 @@ export async function requestFeedbackTurn(
   if (!response.ok) throw new Error(`Feedback chat failed with status ${response.status}`)
   return (await response.json()) as FeedbackTurn
 }
+
+export type UsageEventType = 'invitation-shown' | 'invitation-dismissed' | 'chat-opened'
+
+export interface UsageEvent {
+  type: UsageEventType
+  courseId: string
+  learnerId: string
+  moment: FeedbackMoment
+  moduleId?: string
+  conversationId?: string
+}
+
+/** Events live next to the chat endpoint: …/api/feedback/chat → …/api/feedback/events. */
+export function eventsEndpoint(chatEndpoint: string): string {
+  return chatEndpoint.replace(/\/chat\/?$/, '/events')
+}
+
+/**
+ * Fire-and-forget: usage analytics must never get in the student's way, so failures (offline,
+ * ad blockers, server errors) are ignored.
+ */
+export function sendUsageEvent(
+  chatEndpoint: string,
+  event: UsageEvent,
+  fetchImpl: typeof fetch = fetch,
+): void {
+  try {
+    fetchImpl(eventsEndpoint(chatEndpoint), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+      keepalive: true,
+    }).catch(() => {})
+  } catch {
+    // fetch itself can throw synchronously in very old or locked-down browsers.
+  }
+}

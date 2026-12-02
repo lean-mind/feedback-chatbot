@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import ServingCodeMascot from './ServingCodeMascot.vue'
 import { copy } from './copy'
 import {
   DEFAULT_ENDPOINT,
   requestFeedbackTurn,
+  sendUsageEvent,
   type ChatContext,
   type FeedbackChatMessage,
   type FeedbackContext,
+  type UsageEventType,
 } from './feedback-client'
 import {
   browserStorage,
@@ -56,6 +58,15 @@ const teaserText = computed(() =>
 )
 const canSend = computed(() => draft.value.trim() !== '' && !isSending.value && !isComplete.value)
 
+// Every time an invitation appears, the funnel counts one impression.
+watch(
+  pendingContext,
+  (shown) => {
+    if (shown) track('invitation-shown', shown)
+  },
+  { immediate: true },
+)
+
 onMounted(() => {
   window.addEventListener(MODULE_COMPLETED_EVENT, onModuleCompleted)
   window.addEventListener(OPEN_EVENT, openChat)
@@ -83,6 +94,7 @@ function openChat() {
     startConversation(openConversationContext(course.value))
   pendingContext.value = undefined
   isOpen.value = true
+  if (context.value) track('chat-opened', context.value)
   void scrollToLatest()
 }
 
@@ -92,7 +104,10 @@ function toggleChat() {
 }
 
 function dismissTeaser() {
-  if (pendingContext.value) markAsked(pendingContext.value, storage)
+  if (pendingContext.value) {
+    markAsked(pendingContext.value, storage)
+    track('invitation-dismissed', pendingContext.value)
+  }
   pendingContext.value = undefined
 }
 
@@ -130,6 +145,17 @@ async function send() {
     isSending.value = false
     void scrollToLatest()
   }
+}
+
+function track(type: UsageEventType, target: FeedbackContext | ChatContext) {
+  sendUsageEvent(endpoint, {
+    type,
+    courseId: target.courseId,
+    learnerId: learnerId(storage),
+    moment: target.moment,
+    moduleId: target.moduleId,
+    conversationId: 'conversationId' in target ? target.conversationId : undefined,
+  })
 }
 
 function withModule(template: string, target: FeedbackContext): string {

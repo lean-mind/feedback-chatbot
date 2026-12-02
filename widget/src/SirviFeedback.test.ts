@@ -8,10 +8,29 @@ import { moduleCompleted, openFeedback } from './public-api'
 const course = { courseId: 'agentes-java', courseName: 'Agentes en Java' }
 const openLabel = 'Abrir el chat de feedback con Sirvi'
 
+type FetchCall = [string, RequestInit]
+
+const isEventCall = (url: string) => url.endsWith('/events')
+
+/** Chat calls answer with the given turn; usage events answer 204. */
 function replyWith(turn: object) {
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify(turn), { status: 200 }))
+  const fetchMock = vi.fn(async (url: string) =>
+    isEventCall(url)
+      ? new Response(null, { status: 204 })
+      : new Response(JSON.stringify(turn), { status: 200 }),
+  )
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
+}
+
+function chatCalls(fetchMock: { mock: { calls: unknown[][] } }): FetchCall[] {
+  return (fetchMock.mock.calls as FetchCall[]).filter(([url]) => !isEventCall(url))
+}
+
+function sentEvents(fetchMock: { mock: { calls: unknown[][] } }) {
+  return (fetchMock.mock.calls as FetchCall[])
+    .filter(([url]) => isEventCall(url))
+    .map(([url, init]) => ({ url, ...JSON.parse(init.body as string) }))
 }
 
 async function openAndSend(text: string) {
@@ -20,7 +39,13 @@ async function openAndSend(text: string) {
   await fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
 }
 
-beforeEach(() => window.localStorage.clear())
+beforeEach(() => {
+  window.localStorage.clear()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(null, { status: 204 })),
+  )
+})
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -56,7 +81,7 @@ describe('SirviFeedback', () => {
 
     expect(await screen.findByText('¿Y qué te preocupa?')).toBeTruthy()
     expect(screen.getByText(/Feedback registrado/)).toBeTruthy()
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    const [url, init] = chatCalls(fetchMock)[0]
     expect(url).toBe('https://feedback.example.com/api/feedback/chat')
     const body = JSON.parse(init.body as string)
     expect(body.context).toEqual({
@@ -80,9 +105,7 @@ describe('SirviFeedback', () => {
     await openAndSend('Segunda')
     await screen.findByText('Vale')
 
-    const contexts = fetchMock.mock.calls.map(
-      (call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string).context,
-    )
+    const contexts = chatCalls(fetchMock).map(([, init]) => JSON.parse(init.body as string).context)
     expect(contexts).toHaveLength(2)
     expect(contexts[0].learnerId).toBe(contexts[1].learnerId)
     expect(contexts[0].learnerId).toBe(window.localStorage.getItem('sirvi-feedback:learner-id'))
@@ -95,7 +118,7 @@ describe('SirviFeedback', () => {
     await openAndSend('Hola')
 
     await screen.findByText('Hola', { selector: '.is-assistant' })
-    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe('/api/feedback/chat')
+    expect(chatCalls(fetchMock)[0][0]).toBe('/api/feedback/chat')
   })
 
   it('disables the input when the bot closes the conversation', async () => {
@@ -121,15 +144,17 @@ describe('SirviFeedback', () => {
   })
 
   it('gives a failed message back to the input so resending does not duplicate it', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response('{}', { status: 502 }))
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({ reply: '¿Algo más?', feedback: null, conversationComplete: false }),
-          { status: 200 },
-        ),
-      )
+    let chatAttempts = 0
+    const fetchMock = vi.fn(async (url: string) => {
+      if (isEventCall(url)) return new Response(null, { status: 204 })
+      chatAttempts++
+      return chatAttempts === 1
+        ? new Response('{}', { status: 502 })
+        : new Response(
+            JSON.stringify({ reply: '¿Algo más?', feedback: null, conversationComplete: false }),
+            { status: 200 },
+          )
+    })
     vi.stubGlobal('fetch', fetchMock)
     render(SirviFeedback, { props: course })
     await openAndSend('Quiero hacer agentes')
@@ -143,7 +168,7 @@ describe('SirviFeedback', () => {
     await screen.findByText('¿Algo más?')
     expect(screen.getAllByText('Quiero hacer agentes', { selector: '.is-user' })).toHaveLength(1)
     expect(screen.queryByRole('alert')).toBeNull()
-    const retried = JSON.parse((fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string)
+    const retried = JSON.parse(chatCalls(fetchMock)[1][1].body as string)
     expect(retried.messages.filter((m: { role: string }) => m.role === 'user')).toHaveLength(1)
   })
 
@@ -176,14 +201,66 @@ describe('SirviFeedback', () => {
 
     await openAndSend('Muy bien')
     await screen.findByText('Cuéntame más')
-    const body = JSON.parse(
-      (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string,
-    )
+    const body = JSON.parse(chatCalls(fetchMock)[0][1].body as string)
     expect(body.context).toMatchObject({
       moment: 'module-completed',
       moduleId: 'modelos',
       moduleName: 'Modelos',
     })
+  })
+
+  it('reports the usage funnel: invitation shown, dismissed and chat opened', async () => {
+    const fetchMock = replyWith({ reply: 'Hola', feedback: null, conversationComplete: false })
+    window.localStorage.setItem('sirvi-feedback:learner-id', 'learner-0001')
+    render(SirviFeedback, {
+      props: { ...course, endpoint: 'https://feedback.example.com/api/feedback/chat' },
+    })
+    await nextTick()
+    moduleCompleted({ id: 'modelos', name: 'Modelos' })
+    await nextTick()
+    await fireEvent.click(screen.getByRole('button', { name: 'Descartar la invitación' }))
+    await openAndSend('Hola')
+    await screen.findByText('Hola', { selector: '.is-assistant' })
+
+    const events = sentEvents(fetchMock)
+    expect(events.map((event) => event.type)).toEqual([
+      'invitation-shown',
+      'invitation-shown',
+      'invitation-dismissed',
+      'chat-opened',
+    ])
+    expect(events[0]).toEqual({
+      url: 'https://feedback.example.com/api/feedback/events',
+      type: 'invitation-shown',
+      courseId: 'agentes-java',
+      learnerId: 'learner-0001',
+      moment: 'course-start',
+    })
+    expect(events[2]).toMatchObject({ moment: 'module-completed', moduleId: 'modelos' })
+    const chatContext = JSON.parse(chatCalls(fetchMock)[0][1].body as string).context
+    expect(events[3]).toMatchObject({
+      moment: 'open-conversation',
+      conversationId: chatContext.conversationId,
+      learnerId: 'learner-0001',
+    })
+  })
+
+  it('keeps chatting when usage events cannot be sent', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (isEventCall(url)) throw new TypeError('blocked by an ad blocker')
+        return new Response(
+          JSON.stringify({ reply: 'Sigo aquí', feedback: null, conversationComplete: false }),
+          { status: 200 },
+        )
+      }),
+    )
+    render(SirviFeedback, { props: course })
+    await openAndSend('Hola')
+
+    expect(await screen.findByText('Sigo aquí')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('opens on demand through the public API', async () => {
