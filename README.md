@@ -1,4 +1,4 @@
-# Sirvi feedback
+# Feedback Chatbot
 
 Chatbot de feedback para cursos online, con la mascota de Sirviendo Código. Cualquier web de un
 curso incrusta el Web Component `<sirvi-feedback>`; un pequeño servidor en Go guarda la API key
@@ -7,17 +7,20 @@ widget.
 
 Visión general, diagramas y guía de integración: [`docs/index.html`](docs/index.html).
 
-> Este directorio es autocontenido para poder llevarlo tal cual a su propio repositorio
-> (`git subtree split --prefix=sirvi-feedback`; ver [`docs/MIGRACION.md`](docs/MIGRACION.md)).
-> Nada de lo que contiene depende de la app del curso, y la app del curso (`../frontend`) solo lo
-> carga con una etiqueta `<script>`, como cualquier otra web.
+> Repositorio: [`lean-mind/feedback-chatbot`](https://github.com/lean-mind/feedback-chatbot).
+> No depende de ninguna web de curso: cada curso lo carga con una etiqueta `<script>`, como
+> cualquier otra web. El nombre «Sirvi» (la mascota) sigue en la etiqueta `<sirvi-feedback>`, en
+> `window.SirviFeedback` y en las variables `--sirvi-*`, que son contrato público.
 
-| Directorio   | Contenido                                                                                                                     |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador del LLM y almacén de informes.                                     |
-| `widget/`    | Custom element de Vue compilado en un único `sirvi-feedback.js`, más una página de demo.                                      |
-| `docs/`      | Landing con diagramas (`index.html`), guía para conectar el modelo y plan de migración a repositorio propio (`MIGRACION.md`). |
-| `Dockerfile` | Una sola imagen con el servidor y el widget, lista para Coolify.                                                              |
+| Directorio   | Contenido                                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador del LLM y almacén de informes.                                 |
+| `widget/`    | Custom element de Vue compilado en un único `sirvi-feedback.js`, más una página de demo.                                  |
+| `docs/`      | Landing con diagramas (`index.html`), guía para conectar el modelo y registro histórico de la migración (`MIGRACION.md`). |
+| `odd/`       | Especificaciones y registro de decisiones de cada funcionalidad (`odd/tasks/*.md`).                                       |
+| `.agents/`   | Skills para agentes de IA. `.claude/`, `.codex/` y `.github/skills/` son symlinks a `.agents/skills/`.                    |
+| `.github/`   | CI (`workflows/ci.yml`): tests del servidor, comprobaciones del widget y build de la imagen.                              |
+| `Dockerfile` | Una sola imagen con el servidor y el widget, lista para Coolify.                                                          |
 
 ```
 página del curso ──<script>──▶ /widget/sirvi-feedback.js
@@ -199,11 +202,10 @@ otro proveedor compatible con OpenAI es añadir un preset en `server/internal/ll
 
 ## Desplegar en Coolify (DigitalOcean)
 
-1. **New resource › Application** desde este repositorio. Si es privado, usa una deploy key o la
-   GitHub App de Coolify.
+1. **New resource › Application** desde `lean-mind/feedback-chatbot`. Si es privado, usa una deploy
+   key o la GitHub App de Coolify.
 2. **Build pack / Build strategy:** `Dockerfile`.
-   - **Base Directory:** `/sirvi-feedback` mientras viva en el repositorio del curso; `/` cuando
-     tenga repositorio propio.
+   - **Base Directory:** `/`.
    - **Dockerfile Location:** `/Dockerfile`.
    - **Ports Exposes:** `8080`.
 3. **Domains:** p. ej. `https://feedback.example.com`. Apunta su registro DNS `A` al droplet.
@@ -243,15 +245,14 @@ go run ./cmd/sirvi-feedback
 cd widget && npm run dev    # http://127.0.0.1:5180
 ```
 
-La app del curso en `../frontend` carga `/widget/sirvi-feedback.js` y llama a
-`/api/feedback/chat` a través de su proxy de Vite, así que con el servidor arrancado también
-muestra a Sirvi al hacer `npm run dev` allí.
+Una web que cargue `/widget/sirvi-feedback.js` y llame a `/api/feedback/chat` (por ejemplo, a
+través de un proxy de Vite) muestra a Sirvi con el servidor arrancado.
 
 Construir la imagen como lo hace Coolify:
 
 ```bash
-docker build -t sirvi-feedback .
-docker run --rm -p 8080:8080 -e LLM_API_KEY=... -e ALLOWED_ORIGINS='*' sirvi-feedback
+docker build -t feedback-chatbot .
+docker run --rm -p 8080:8080 -e LLM_API_KEY=... -e ALLOWED_ORIGINS='*' feedback-chatbot
 ```
 
 Comprobaciones:

@@ -1,5 +1,8 @@
 # Migración de `sirvi-feedback` a su propio repositorio
 
+> **Registro histórico.** La migración ya se hizo: el módulo vive en `lean-mind/feedback-chatbot`.
+> Las rutas `sirvi-feedback/…` de este documento corresponden al repositorio del curso de entonces.
+
 Hoy `sirvi-feedback/` vive dentro de `lean-mind/curso-desarrollo-de-agentes-practico`, pero ya
 está preparado para salir: no importa nada del curso y el curso no importa nada suyo. Este
 documento explica cómo separarlo sin perder historial, datos ni servicio.
