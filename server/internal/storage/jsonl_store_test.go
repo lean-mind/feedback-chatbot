@@ -1,4 +1,4 @@
-package reports
+package storage
 
 import (
 	"context"

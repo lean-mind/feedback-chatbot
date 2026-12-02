@@ -16,7 +16,7 @@ import (
 	"github.com/leanmind/sirvi-feedback/internal/feedback"
 	"github.com/leanmind/sirvi-feedback/internal/httpapi"
 	"github.com/leanmind/sirvi-feedback/internal/llm"
-	"github.com/leanmind/sirvi-feedback/internal/reports"
+	"github.com/leanmind/sirvi-feedback/internal/storage"
 )
 
 func main() {
@@ -52,20 +52,25 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	store, err := reports.NewJSONLStore(filepath.Join(cfg.DataDir, "reports.jsonl"))
+	store, err := storage.NewJSONLStore(filepath.Join(cfg.DataDir, "reports.jsonl"))
+	if err != nil {
+		return err
+	}
+	events, err := storage.NewJSONLEventLog(filepath.Join(cfg.DataDir, "events.jsonl"))
 	if err != nil {
 		return err
 	}
 	model := llm.New(cfg.Provider, cfg.APIKey, cfg.Model)
-	service := feedback.NewService(model, store, time.Now)
+	service := feedback.NewService(model, store, events, time.Now)
 	server := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: httpapi.NewHandler(service, httpapi.Options{
-			AllowedOrigins:     cfg.AllowedOrigins,
-			AdminToken:         cfg.AdminToken,
-			RateLimitPerMinute: cfg.RateLimitPerMinute,
-			TrustProxy:         cfg.TrustProxy,
-			WidgetDir:          cfg.WidgetDir,
+			AllowedOrigins:          cfg.AllowedOrigins,
+			AdminToken:              cfg.AdminToken,
+			RateLimitPerMinute:      cfg.RateLimitPerMinute,
+			EventRateLimitPerMinute: cfg.EventRateLimitPerMinute,
+			TrustProxy:              cfg.TrustProxy,
+			WidgetDir:               cfg.WidgetDir,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

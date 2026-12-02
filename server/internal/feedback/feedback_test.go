@@ -247,7 +247,7 @@ func TestServiceReply(t *testing.T) {
 	t.Run("stores the feedback with a timestamp", func(t *testing.T) {
 		model := &fakeModel{reply: `{"reply":"Gracias","feedback":{"summary":"Bien"}}`}
 		store := &fakeStore{}
-		service := NewService(model, store, func() time.Time { return now })
+		service := NewService(model, store, &fakeEvents{}, func() time.Time { return now })
 
 		turn, err := service.Reply(context.Background(), validConversation())
 		if err != nil {
@@ -266,7 +266,7 @@ func TestServiceReply(t *testing.T) {
 
 	t.Run("does not store anything without feedback", func(t *testing.T) {
 		store := &fakeStore{}
-		service := NewService(&fakeModel{reply: `{"reply":"Hola"}`}, store, time.Now)
+		service := NewService(&fakeModel{reply: `{"reply":"Hola"}`}, store, &fakeEvents{}, time.Now)
 		if _, err := service.Reply(context.Background(), validConversation()); err != nil {
 			t.Fatal(err)
 		}
@@ -277,7 +277,7 @@ func TestServiceReply(t *testing.T) {
 
 	t.Run("retries once when the model returns blank or invalid JSON", func(t *testing.T) {
 		model := &fakeModel{replies: []string{"   ", `{"reply":"Hola de nuevo"}`}}
-		turn, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+		turn, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), validConversation())
 
 		if err != nil || turn.Reply != "Hola de nuevo" || model.calls != 2 {
 			t.Fatalf("turn = %+v err = %v calls = %d", turn, err, model.calls)
@@ -286,7 +286,7 @@ func TestServiceReply(t *testing.T) {
 
 	t.Run("gives up after the retry", func(t *testing.T) {
 		model := &fakeModel{reply: "nope"}
-		_, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+		_, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), validConversation())
 
 		if !errors.Is(err, ErrInvalidModelOutput) || model.calls != 2 {
 			t.Fatalf("err = %v calls = %d", err, model.calls)
@@ -296,7 +296,7 @@ func TestServiceReply(t *testing.T) {
 	t.Run("retries when the model adapter reports invalid output", func(t *testing.T) {
 		model := &fakeModel{replies: []string{"", `{"reply":"Hola"}`}}
 		model.errs = []error{fmt.Errorf("%w: blank content", ErrInvalidModelOutput), nil}
-		turn, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+		turn, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), validConversation())
 
 		if err != nil || turn.Reply != "Hola" || model.calls != 2 {
 			t.Fatalf("turn = %+v err = %v calls = %d", turn, err, model.calls)
@@ -305,7 +305,7 @@ func TestServiceReply(t *testing.T) {
 
 	t.Run("does not retry when the provider fails", func(t *testing.T) {
 		model := &fakeModel{err: errors.New("402 insufficient balance")}
-		_, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+		_, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), validConversation())
 
 		if !errors.Is(err, ErrModelUnavailable) || model.calls != 1 {
 			t.Fatalf("err = %v calls = %d", err, model.calls)
@@ -329,7 +329,7 @@ func TestServiceReply(t *testing.T) {
 				if tt.mutate != nil {
 					tt.mutate(&conversation)
 				}
-				_, err := NewService(tt.model, &fakeStore{}, time.Now).Reply(context.Background(), conversation)
+				_, err := NewService(tt.model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), conversation)
 				if !errors.Is(err, tt.wantErr) {
 					t.Fatalf("err = %v, want %v", err, tt.wantErr)
 				}

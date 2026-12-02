@@ -24,6 +24,21 @@ type fakeService struct {
 	got        feedback.Conversation
 	reports    []feedback.Report
 	listCourse string
+	events     []feedback.Event
+	eventErr   error
+}
+
+func (s *fakeService) RecordEvent(_ context.Context, event feedback.Event) error {
+	if s.eventErr != nil {
+		return s.eventErr
+	}
+	s.events = append(s.events, event)
+	return nil
+}
+
+func (s *fakeService) Events(_ context.Context, courseID string) ([]feedback.Event, error) {
+	s.listCourse = courseID
+	return s.events, nil
 }
 
 func (s *fakeService) Reply(_ context.Context, conversation feedback.Conversation) (feedback.Turn, error) {
@@ -260,6 +275,86 @@ func TestReportsCSV(t *testing.T) {
 		request := httptest.NewRequest(http.MethodGet, "/api/feedback/reports.csv", nil)
 		if code := serve(newTestHandler(&fakeService{}, nil), request).Code; code != http.StatusUnauthorized {
 			t.Fatalf("status = %d", code)
+		}
+	})
+}
+
+const validEvent = `{"type":"invitation-shown","courseId":"agentes-java","learnerId":"1ea7e700-aaaa-4bbb",
+	"moment":"course-start"}`
+
+func eventRequest(body, origin string) *http.Request {
+	request := httptest.NewRequest(http.MethodPost, "/api/feedback/events", strings.NewReader(body))
+	if origin != "" {
+		request.Header.Set("Origin", origin)
+	}
+	return request
+}
+
+func TestEvents(t *testing.T) {
+	t.Run("records an event from an allowed course site", func(t *testing.T) {
+		service := &fakeService{}
+		response := serve(newTestHandler(service, nil), eventRequest(validEvent, "https://curso.leanmind.es"))
+
+		if response.Code != http.StatusNoContent || len(service.events) != 1 {
+			t.Fatalf("status = %d events = %+v", response.Code, service.events)
+		}
+		if service.events[0].Type != feedback.EventInvitationShown || service.events[0].CourseID != "agentes-java" {
+			t.Fatalf("event = %+v", service.events[0])
+		}
+		if response.Header().Get("Access-Control-Allow-Origin") != "https://curso.leanmind.es" {
+			t.Fatal("missing CORS header")
+		}
+	})
+
+	t.Run("rejects other origins, invalid events and malformed bodies", func(t *testing.T) {
+		tests := []struct {
+			name    string
+			request *http.Request
+			service *fakeService
+			want    int
+		}{
+			{name: "foreign origin", request: eventRequest(validEvent, "https://evil.example"), service: &fakeService{}, want: http.StatusForbidden},
+			{name: "invalid event", request: eventRequest(validEvent, ""), service: &fakeService{eventErr: feedback.ErrInvalidEvent}, want: http.StatusBadRequest},
+			{name: "malformed body", request: eventRequest("{", ""), service: &fakeService{}, want: http.StatusBadRequest},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				if code := serve(newTestHandler(tt.service, nil), tt.request).Code; code != tt.want {
+					t.Fatalf("status = %d, want %d", code, tt.want)
+				}
+			})
+		}
+	})
+
+	t.Run("has its own rate limit so page views do not block the chat", func(t *testing.T) {
+		handler := newTestHandler(&fakeService{}, func(o *Options) {
+			o.RateLimitPerMinute = 1
+			o.EventRateLimitPerMinute = 2
+		})
+		for i, want := range []int{http.StatusNoContent, http.StatusNoContent, http.StatusTooManyRequests} {
+			if code := serve(handler, eventRequest(validEvent, "")).Code; code != want {
+				t.Fatalf("event %d status = %d, want %d", i+1, code, want)
+			}
+		}
+		if code := serve(handler, chatRequest(validBody, "")).Code; code != http.StatusOK {
+			t.Fatalf("chat status = %d after events, want 200", code)
+		}
+	})
+
+	t.Run("exports events as JSON and CSV for the admin", func(t *testing.T) {
+		service := &fakeService{events: []feedback.Event{{Type: feedback.EventChatOpened, CourseID: "agentes-java"}}}
+		handler := newTestHandler(service, nil)
+		for _, path := range []string{"/api/feedback/events?courseId=agentes-java", "/api/feedback/events.csv?courseId=agentes-java"} {
+			request := httptest.NewRequest(http.MethodGet, path, nil)
+			request.Header.Set("Authorization", "Bearer admin-secret")
+			response := serve(handler, request)
+			if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "chat-opened") {
+				t.Fatalf("%s = %d %s", path, response.Code, response.Body)
+			}
+			unauthorized := serve(handler, httptest.NewRequest(http.MethodGet, path, nil))
+			if unauthorized.Code != http.StatusUnauthorized {
+				t.Fatalf("%s without token = %d", path, unauthorized.Code)
+			}
 		}
 	})
 }

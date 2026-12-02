@@ -93,3 +93,26 @@ func optionalInt(value *int) string {
 	}
 	return strconv.Itoa(*value)
 }
+
+var eventColumns = []string{
+	"occurred_at", "type", "course_id", "learner_id", "moment", "module_id", "conversation_id",
+}
+
+// WriteEventsCSV writes one row per usage event, ready for a funnel by course and module.
+func WriteEventsCSV(w io.Writer, events []feedback.Event) error {
+	out := csv.NewWriter(w)
+	if err := out.Write(eventColumns); err != nil {
+		return err
+	}
+	for _, event := range events {
+		row := []string{
+			timestamp(event.OccurredAt), string(event.Type), event.CourseID, event.LearnerID,
+			string(event.Moment), event.ModuleID, event.ConversationID,
+		}
+		if err := out.Write(safeRow(row)); err != nil {
+			return err
+		}
+	}
+	out.Flush()
+	return out.Error()
+}

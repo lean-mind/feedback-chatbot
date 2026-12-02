@@ -19,13 +19,18 @@ import (
 )
 
 // Large enough for the biggest valid conversation: 30 messages of 2000 multi-byte runes.
-const maxBodyBytes = 256 * 1024
+const (
+	maxBodyBytes  = 256 * 1024
+	maxEventBytes = 4 * 1024
+)
 
 var downloadNamePattern = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
 
 type Service interface {
 	Reply(ctx context.Context, conversation feedback.Conversation) (feedback.Turn, error)
 	Reports(ctx context.Context, courseID string) ([]feedback.Report, error)
+	RecordEvent(ctx context.Context, event feedback.Event) error
+	Events(ctx context.Context, courseID string) ([]feedback.Event, error)
 }
 
 type Options struct {
@@ -35,6 +40,8 @@ type Options struct {
 	AdminToken string
 	// RateLimitPerMinute caps chat requests per client IP.
 	RateLimitPerMinute int
+	// EventRateLimitPerMinute caps usage events per client IP, apart from the chat limit.
+	EventRateLimitPerMinute int
 	// TrustProxy reads the client IP from X-Forwarded-For (Coolify runs behind Traefik).
 	TrustProxy bool
 	// WidgetDir serves the built widget under /widget/. Empty disables it.
@@ -42,22 +49,30 @@ type Options struct {
 }
 
 type handler struct {
-	service Service
-	options Options
-	limiter *rateLimiter
+	service      Service
+	options      Options
+	limiter      *rateLimiter
+	eventLimiter *rateLimiter
 }
 
 func NewHandler(service Service, options Options) http.Handler {
 	h := &handler{
-		service: service,
-		options: options,
-		limiter: newRateLimiter(options.RateLimitPerMinute, time.Now),
+		service:      service,
+		options:      options,
+		limiter:      newRateLimiter(options.RateLimitPerMinute, time.Now),
+		eventLimiter: newRateLimiter(options.EventRateLimitPerMinute, time.Now),
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/feedback/chat", h.withCORS(h.chat))
 	mux.HandleFunc("OPTIONS /api/feedback/chat", h.withCORS(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
+	mux.HandleFunc("POST /api/feedback/events", h.withCORS(h.recordEvent))
+	mux.HandleFunc("OPTIONS /api/feedback/events", h.withCORS(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	mux.HandleFunc("GET /api/feedback/events", h.withAdmin(h.events))
+	mux.HandleFunc("GET /api/feedback/events.csv", h.withAdmin(h.eventsCSV))
 	mux.HandleFunc("GET /api/feedback/reports", h.withAdmin(h.reports))
 	mux.HandleFunc("GET /api/feedback/reports.csv", h.withAdmin(h.reportsCSV))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -102,6 +117,55 @@ func (h *handler) chat(w http.ResponseWriter, r *http.Request) {
 		slog.Error("chat failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
 	}
+}
+
+func (h *handler) recordEvent(w http.ResponseWriter, r *http.Request) {
+	if !h.eventLimiter.allow(h.clientIP(r)) {
+		writeError(w, http.StatusTooManyRequests, "rate-limited")
+		return
+	}
+	var event feedback.Event
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxEventBytes)).Decode(&event); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid-request")
+		return
+	}
+	switch err := h.service.RecordEvent(r.Context(), event); {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, feedback.ErrInvalidEvent):
+		writeError(w, http.StatusBadRequest, "invalid-request")
+	default:
+		slog.Error("record event failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+	}
+}
+
+func (h *handler) events(w http.ResponseWriter, r *http.Request) {
+	events, ok := h.listEvents(w, r)
+	if ok {
+		writeJSON(w, http.StatusOK, events)
+	}
+}
+
+func (h *handler) eventsCSV(w http.ResponseWriter, r *http.Request) {
+	events, ok := h.listEvents(w, r)
+	if !ok {
+		return
+	}
+	writeCSVHeaders(w, "sirvi-events", r.URL.Query().Get("courseId"))
+	if err := export.WriteEventsCSV(w, events); err != nil {
+		slog.Error("write events csv failed", "error", err)
+	}
+}
+
+func (h *handler) listEvents(w http.ResponseWriter, r *http.Request) ([]feedback.Event, bool) {
+	events, err := h.service.Events(r.Context(), r.URL.Query().Get("courseId"))
+	if err != nil {
+		slog.Error("list events failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal")
+		return nil, false
+	}
+	return events, true
 }
 
 func (h *handler) reports(w http.ResponseWriter, r *http.Request) {

@@ -3,6 +3,7 @@ package export
 import (
 	"bytes"
 	"encoding/csv"
+	"strings"
 	"testing"
 	"time"
 
@@ -86,5 +87,29 @@ func TestCSVNeutralisesSpreadsheetFormulas(t *testing.T) {
 	}
 	if rows[1][12] != "'+SUM(A1:A9)" {
 		t.Fatalf("text = %q, want it prefixed with a quote", rows[1][12])
+	}
+}
+
+func TestEventsCSV(t *testing.T) {
+	events := []feedback.Event{{
+		OccurredAt:     time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC),
+		Type:           feedback.EventChatOpened,
+		CourseID:       "agentes-java",
+		LearnerID:      "learner-1",
+		Moment:         feedback.ModuleCompleted,
+		ModuleID:       "modelos",
+		ConversationID: "conv-1",
+	}}
+	var out bytes.Buffer
+	if err := WriteEventsCSV(&out, events); err != nil {
+		t.Fatal(err)
+	}
+	rows := readCSV(t, out.Bytes())
+	want := [][]string{
+		{"occurred_at", "type", "course_id", "learner_id", "moment", "module_id", "conversation_id"},
+		{"2026-12-02T12:00:00Z", "chat-opened", "agentes-java", "learner-1", "module-completed", "modelos", "conv-1"},
+	}
+	if len(rows) != 2 || strings.Join(rows[0], ",") != strings.Join(want[0], ",") || strings.Join(rows[1], ",") != strings.Join(want[1], ",") {
+		t.Fatalf("rows = %q, want %q", rows, want)
 	}
 }

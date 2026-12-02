@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 )
 
@@ -19,13 +20,14 @@ type ReportStore interface {
 }
 
 type Service struct {
-	model LanguageModel
-	store ReportStore
-	now   func() time.Time
+	model  LanguageModel
+	store  ReportStore
+	events EventStore
+	now    func() time.Time
 }
 
-func NewService(model LanguageModel, store ReportStore, now func() time.Time) *Service {
-	return &Service{model: model, store: store, now: now}
+func NewService(model LanguageModel, store ReportStore, events EventStore, now func() time.Time) *Service {
+	return &Service{model: model, store: store, events: events, now: now}
 }
 
 // Reply asks the model for Sirvi's next turn and stores the feedback when it carries some.
@@ -48,7 +50,50 @@ func (s *Service) Reply(ctx context.Context, conversation Conversation) (Turn, e
 			return Turn{}, fmt.Errorf("save feedback report: %w", err)
 		}
 	}
+	s.recordConversationEvents(ctx, conversation, turn)
 	return turn, nil
+}
+
+// recordConversationEvents keeps the funnel without trusting the browser. A failure here never
+// fails the student's turn: it is only logged.
+func (s *Service) recordConversationEvents(ctx context.Context, conversation Conversation, turn Turn) {
+	var types []EventType
+	if studentMessages(conversation.Messages) == 1 {
+		types = append(types, EventConversationStarted)
+	}
+	if turn.ConversationComplete {
+		types = append(types, EventConversationCompleted)
+	}
+	for _, eventType := range types {
+		event := conversationEvent(eventType, conversation.Context, s.now().UTC())
+		if err := s.events.SaveEvent(ctx, event); err != nil {
+			slog.Warn("save usage event failed", "type", eventType, "error", err)
+		}
+	}
+}
+
+// RecordEvent stores a usage event reported by the widget.
+func (s *Service) RecordEvent(ctx context.Context, event Event) error {
+	if err := event.ValidateClient(); err != nil {
+		return err
+	}
+	event.OccurredAt = s.now().UTC()
+	return s.events.SaveEvent(ctx, event)
+}
+
+// Events lists the usage events, optionally filtered by course.
+func (s *Service) Events(ctx context.Context, courseID string) ([]Event, error) {
+	return s.events.ListEvents(ctx, courseID)
+}
+
+func studentMessages(messages []Message) int {
+	count := 0
+	for _, message := range messages {
+		if message.Role == "user" {
+			count++
+		}
+	}
+	return count
 }
 
 func (s *Service) askModel(ctx context.Context, conversation Conversation) (Turn, error) {

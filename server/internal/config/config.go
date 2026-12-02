@@ -21,7 +21,9 @@ type Config struct {
 	DataDir            string
 	WidgetDir          string
 	RateLimitPerMinute int
-	TrustProxy         bool
+	// EventRateLimitPerMinute caps usage events per IP, apart from the chat limit.
+	EventRateLimitPerMinute int
+	TrustProxy              bool
 }
 
 func Load(getenv func(string) string) (Config, error) {
@@ -50,12 +52,22 @@ func Load(getenv func(string) string) (Config, error) {
 	if len(cfg.AllowedOrigins) == 0 {
 		return Config{}, errors.New(`ALLOWED_ORIGINS is required (comma-separated origins, or "*")`)
 	}
-	limit, err := strconv.Atoi(withDefault(getenv("RATE_LIMIT_PER_MINUTE"), "20"))
-	if err != nil || limit < 0 {
-		return Config{}, fmt.Errorf("RATE_LIMIT_PER_MINUTE must be a non-negative integer")
+	var err error
+	if cfg.RateLimitPerMinute, err = rateLimit(getenv, "RATE_LIMIT_PER_MINUTE", "20"); err != nil {
+		return Config{}, err
 	}
-	cfg.RateLimitPerMinute = limit
+	if cfg.EventRateLimitPerMinute, err = rateLimit(getenv, "EVENT_RATE_LIMIT_PER_MINUTE", "60"); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
+}
+
+func rateLimit(getenv func(string) string, name, fallback string) (int, error) {
+	limit, err := strconv.Atoi(withDefault(getenv(name), fallback))
+	if err != nil || limit < 0 {
+		return 0, fmt.Errorf("%s must be a non-negative integer", name)
+	}
+	return limit, nil
 }
 
 func withDefault(value, fallback string) string {

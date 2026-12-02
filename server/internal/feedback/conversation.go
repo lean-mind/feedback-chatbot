@@ -60,9 +60,7 @@ type Conversation struct {
 }
 
 func (c Conversation) Validate() error {
-	switch c.Context.Moment {
-	case CourseStart, ModuleCompleted, OpenConversation:
-	default:
+	if !validMoment(c.Context.Moment) {
 		return invalid("unknown moment %q", c.Context.Moment)
 	}
 	if !identifierPattern.MatchString(c.Context.CourseID) {
@@ -91,6 +89,10 @@ func (c Conversation) Validate() error {
 		}
 	}
 	return nil
+}
+
+func validMoment(moment Moment) bool {
+	return moment == CourseStart || moment == ModuleCompleted || moment == OpenConversation
 }
 
 func invalid(format string, args ...any) error {

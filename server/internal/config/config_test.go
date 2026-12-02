@@ -28,7 +28,7 @@ func TestLoadDefaultsToDeepSeek(t *testing.T) {
 	if !reflect.DeepEqual(cfg.AllowedOrigins, []string{"https://a.example", "https://b.example"}) {
 		t.Fatalf("AllowedOrigins = %#v", cfg.AllowedOrigins)
 	}
-	if cfg.RateLimitPerMinute != 5 || !cfg.TrustProxy {
+	if cfg.RateLimitPerMinute != 5 || cfg.EventRateLimitPerMinute != 60 || !cfg.TrustProxy {
 		t.Fatalf("cfg = %+v", cfg)
 	}
 }
@@ -62,6 +62,7 @@ func TestLoadRejectsInvalidConfiguration(t *testing.T) {
 		{name: "missing allowed origins", env: map[string]string{"LLM_API_KEY": "k"}},
 		{name: "unknown provider", env: map[string]string{"LLM_API_KEY": "k", "ALLOWED_ORIGINS": "*", "LLM_PROVIDER": "acme"}},
 		{name: "invalid rate limit", env: map[string]string{"LLM_API_KEY": "k", "ALLOWED_ORIGINS": "*", "RATE_LIMIT_PER_MINUTE": "many"}},
+		{name: "invalid event rate limit", env: map[string]string{"LLM_API_KEY": "k", "ALLOWED_ORIGINS": "*", "EVENT_RATE_LIMIT_PER_MINUTE": "-1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
