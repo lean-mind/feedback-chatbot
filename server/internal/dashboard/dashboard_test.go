@@ -84,6 +84,55 @@ func TestRenderWarnsAtTheTopWhenSomeCoursesHaveNoSynthesis(t *testing.T) {
 	}
 }
 
+func TestRenderTellsApartWhyThereIsNothingUrgent(t *testing.T) {
+	data := insights.Insights{
+		GeneratedAt: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC),
+		Courses: []insights.Course{
+			{CourseID: "ok", CourseName: "Con mejoras", Reports: 3, Ratings: 3, AverageSatisfaction: avg(4),
+				Synthesis: &insights.Synthesis{Headline: "Va bien", Improve: []insights.Point{{Title: "Bajar el ritmo", Topic: feedback.TopicPacing}}}},
+			{CourseID: "happy", CourseName: "Todo bien", Reports: 3, Ratings: 3, AverageSatisfaction: avg(5),
+				Synthesis: &insights.Synthesis{Headline: "Encantados", Works: []insights.Point{{Title: "Todo", Topic: feedback.TopicContent}}}},
+			{CourseID: "broken", CourseName: "Sin modelo", Reports: 3, Ratings: 3, AverageSatisfaction: avg(3),
+				SynthesisError: "El modelo no respondió. Revisa la clave y el saldo."},
+			{CourseID: "silent", CourseName: "Sin comentarios", Reports: 1},
+		},
+	}
+	var out bytes.Buffer
+	if err := Render(&out, data); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+	for _, want := range []string{"Bajar el ritmo", "Nada urgente", "No disponible", "Sin comentarios aún",
+		"nada que mejorar", "El modelo no respondió. Revisa la clave y el saldo."} {
+		if !strings.Contains(page, want) {
+			t.Errorf("dashboard does not show %q", want)
+		}
+	}
+	if strings.Count(page, "Nada urgente") != 1 {
+		t.Error(`"Nada urgente" must only appear for the course that has a synthesis with no improvements`)
+	}
+}
+
+func TestRenderExplainsAnEmptyDashboard(t *testing.T) {
+	var out bytes.Buffer
+	if err := Render(&out, insights.Insights{GeneratedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+	if !strings.Contains(page, "Aún no hay feedback") || strings.Contains(page, "<table") {
+		t.Fatal("with no courses the page must explain it instead of showing an empty table")
+	}
+}
+
+func TestRenderSurvivesHugeUnbrokenNamesAndPrints(t *testing.T) {
+	page := render(t)
+	for _, want := range []string{"overflow-wrap: anywhere", "@media print"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("stylesheet lacks %q", want)
+		}
+	}
+}
+
 func TestRenderIsSelfContained(t *testing.T) {
 	page := render(t)
 	if regexp.MustCompile(`(src|href)="(https?:)?//`).MatchString(page) || strings.Contains(page, `rel="stylesheet"`) {

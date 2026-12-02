@@ -53,7 +53,7 @@
         --sirvi-highlight: #8a5a00;
         --sirvi-highlight-soft: #fcf0d2;
       }
-      @media (prefers-color-scheme: light) {
+      @media (prefers-color-scheme: light), print {
         :root:not([data-theme='dark']) {
           --sirvi-canvas: #f7f8fc;
           --sirvi-surface: #ffffff;
@@ -88,6 +88,17 @@
           -apple-system,
           'Segoe UI',
           sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      li,
+      td,
+      th,
+      a,
+      .tag {
+        overflow-wrap: anywhere;
       }
       .skip {
         position: absolute;
@@ -354,6 +365,27 @@
         color: var(--sirvi-text-muted);
         font-size: 0.85rem;
       }
+      @media print {
+        /* Colours come from the light palette (see the token block); here only the layout. */
+        .skip {
+          display: none;
+        }
+        main {
+          max-width: none;
+          padding: 0;
+        }
+        section,
+        article {
+          border-radius: 0;
+          break-inside: avoid;
+        }
+        .table-wrap {
+          overflow: visible;
+        }
+        a {
+          color: inherit;
+        }
+      }
     </style>
   </head>
   <body>
@@ -376,6 +408,15 @@
       </p>
       {{end}}
 
+      {{if not .Courses}}
+      <section aria-labelledby="empty-title">
+        <h2 id="empty-title">Aún no hay feedback</h2>
+        <p>
+          Cuando los alumnos conversen con Sirvi, aquí aparecerán el ranking de cursos y qué mejorar en cada uno.
+          Comprueba que el servidor guarda datos en la carpeta que has indicado con <code>-data</code>.
+        </p>
+      </section>
+      {{else}}
       <section id="ranking" aria-labelledby="ranking-title">
         <h2 id="ranking-title">Ranking por valoración</h2>
         <p class="muted" id="ranking-note">
@@ -408,7 +449,11 @@
                   </div>
                   {{else}}<span class="muted">Sin valoraciones</span>{{end}}
                 </td>
-                <td data-label="Lo más urgente">{{with $c.Synthesis}}{{with index .Improve 0}}{{.Title}}{{end}}{{else}}<span class="muted">—</span>{{end}}</td>
+                <td data-label="Lo más urgente">
+                  {{if $c.Synthesis}}{{if $c.Synthesis.Improve}}{{(index $c.Synthesis.Improve 0).Title}}{{else}}<span class="muted">Nada urgente</span>{{end}}
+                  {{else if $c.SynthesisError}}<span class="muted">No disponible</span>
+                  {{else}}<span class="muted">Sin comentarios aún</span>{{end}}
+                </td>
                 <td class="number wide-only">{{$c.Ratings}}</td>
                 <td class="number wide-only">{{$c.Reports}}</td>
               </tr>
@@ -431,11 +476,13 @@
         <div class="columns">
           <div>
             <h3>Qué mejorar</h3>
+            {{if .Improve}}
             <ol class="points improve">
               {{range .Improve}}
               <li><strong>{{.Title}}</strong> <span class="muted">{{.Detail}}</span> <span class="tag">{{topic .Topic}}</span></li>
               {{end}}
             </ol>
+            {{else}}<p class="muted">Los alumnos no han señalado nada que mejorar por ahora.</p>{{end}}
           </div>
           <div>
             <h3>Qué funciona</h3>
@@ -495,6 +542,7 @@
           <div><dt>Alumnos distintos</dt><dd>{{.Funnel.Learners}}</dd></div>
         </dl>
       </article>
+      {{end}}
       {{end}}
 
       <footer>

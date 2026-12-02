@@ -163,6 +163,26 @@ func TestSynthesizeAsksTheModelPerCourseWithoutLearnerIDs(t *testing.T) {
 	}
 }
 
+func TestSynthesizeAcceptsACourseWithNothingToImprove(t *testing.T) {
+	positive := `{"headline":"Los alumnos están encantados","improve":[],"works":[{"title":"Ejemplos claros","detail":"Se valoran.","topic":"explanations"}]}`
+	model := &fakeModel{replies: []string{positive}}
+	reports := []feedback.Report{{ConversationID: "c1", CourseID: "java", Highlights: []feedback.Item{{Text: "Ejemplos claros", Topic: feedback.TopicExplanations}}}}
+
+	synthesis, err := NewSynthesizer(model).Synthesize(context.Background(), Compute(reports, nil)[0], reports)
+	if err != nil {
+		t.Fatalf("a course with only positive comments is valid: %v", err)
+	}
+	if len(synthesis.Improve) != 0 || len(synthesis.Works) != 1 {
+		t.Fatalf("synthesis = %+v", synthesis)
+	}
+	if model.calls != 1 {
+		t.Fatalf("calls = %d, an empty improve list is not a reason to retry", model.calls)
+	}
+	if !strings.Contains(model.system, `"improve": 0 to 5`) {
+		t.Fatal("the prompt must allow an empty improve list when nothing needs improving")
+	}
+}
+
 func TestSynthesizeRetriesOnceOnInvalidOutput(t *testing.T) {
 	model := &fakeModel{replies: []string{"no es json", goodSynthesis}}
 	reports := sampleReports()[:1]

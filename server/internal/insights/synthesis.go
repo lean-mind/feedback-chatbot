@@ -107,7 +107,7 @@ Answer ONLY with one valid json object, no markdown. Example:
 {"headline": "Gusta el enfoque práctico, pero el entorno de Windows bloquea a varios alumnos", "improve": [{"title": "Arreglar la instalación en Windows", "detail": "Varios alumnos no consiguen arrancar el entorno y el foro no responde.", "topic": "tooling"}], "works": [{"title": "Labs muy prácticos", "detail": "Los ejercicios se valoran por ir al grano.", "topic": "exercises"}]}
 Rules:
 - "headline": one sentence with the main takeaway for the team.
-- "improve": 1 to 5 actions, most impactful first (mentioned by more students or blocking them). Title of at most 8 words, starting with a verb.
+- "improve": 0 to 5 actions, most impactful first (mentioned by more students or blocking them). Title of at most 8 words, starting with a verb. If the comments contain nothing to improve, return [].
 - "works": 0 to 3 things to keep.
 - Merge comments that say the same thing into one point.
 - "topic": the closest of %s.`
@@ -151,8 +151,8 @@ func parseSynthesis(raw string) (*Synthesis, error) {
 		return nil, fmt.Errorf("%w: %v", errInvalidSynthesis, err)
 	}
 	synthesis.Headline = strings.TrimSpace(synthesis.Headline)
-	if synthesis.Headline == "" || len(synthesis.Improve) == 0 {
-		return nil, fmt.Errorf("%w: missing headline or improvements", errInvalidSynthesis)
+	if synthesis.Headline == "" {
+		return nil, fmt.Errorf("%w: missing headline", errInvalidSynthesis)
 	}
 	for _, points := range []*[]Point{&synthesis.Improve, &synthesis.Works} {
 		for i := range *points {
