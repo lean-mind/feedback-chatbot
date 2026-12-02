@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/leanmind/sirvi-feedback/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 func TestJSONLEventLogKeepsEveryEventInOrder(t *testing.T) {

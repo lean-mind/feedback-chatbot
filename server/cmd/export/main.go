@@ -12,8 +12,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/leanmind/sirvi-feedback/internal/export"
-	"github.com/leanmind/sirvi-feedback/internal/storage"
+	"github.com/lean-mind/feedback-chatbot/server/internal/export"
+	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
 )
 
 func main() {

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/leanmind/sirvi-feedback/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 // ReportLister and EventLister are the read sides of the stores: the export does not care

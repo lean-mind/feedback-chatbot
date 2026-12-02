@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/leanmind/sirvi-feedback/internal/export"
-	"github.com/leanmind/sirvi-feedback/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/export"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 // Large enough for the biggest valid conversation: 30 messages of 2000 multi-byte runes.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/leanmind/sirvi-feedback/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 type fakeReports struct {

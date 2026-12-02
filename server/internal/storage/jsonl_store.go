@@ -3,7 +3,7 @@ package storage
 import (
 	"context"
 
-	"github.com/leanmind/sirvi-feedback/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 )
 
 // JSONLStore keeps feedback reports. Each turn of a conversation may append a newer, cumulative
