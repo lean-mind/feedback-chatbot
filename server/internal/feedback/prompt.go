@@ -49,6 +49,9 @@ func SystemPrompt(ctx Context) string {
 		`- "feedback": null until you have learned something actionable. Then an object with ` +
 			"everything learned so far in the whole conversation (values in Spanish, paraphrased, no " +
 			"invented facts). Use [] for lists with nothing to say.",
+		`- "expectations", "concerns", "highlights", "painPoints", "suggestions": lists of ` +
+			`{"text": string, "topic": string}. One idea per item.`,
+		`- "topic": the closest of ` + topicList() + `.`,
 		`- "experienceLevel": one of "beginner", "intermediate", "advanced", "unknown".`,
 		`- "sentiment": one of "positive", "neutral", "negative", "mixed".`,
 		`- "satisfaction": an integer from 1 to 5, or null if the student did not say.`,
@@ -56,7 +59,16 @@ func SystemPrompt(ctx Context) string {
 }
 
 const jsonExample = `{"reply": "¡Qué buen objetivo! ¿Has trabajado antes con algo parecido?", ` +
-	`"conversationComplete": false, "feedback": {"expectations": ["Implantar un flujo de trabajo ` +
-	`con agentes en su empresa"], "concerns": [], "highlights": [], "painPoints": [], ` +
+	`"conversationComplete": false, "feedback": {"expectations": [{"text": "Implantar un flujo de ` +
+	`trabajo con agentes en su empresa", "topic": "applicability"}], "concerns": [{"text": "No sabe ` +
+	`si tendrá tiempo para seguir el curso", "topic": "pacing"}], "highlights": [], "painPoints": [], ` +
 	`"suggestions": [], "experienceLevel": "unknown", "sentiment": "positive", ` +
 	`"satisfaction": null, "summary": "Quiere aplicar lo aprendido en su empresa."}}`
+
+func topicList() string {
+	quoted := make([]string, len(Topics))
+	for i, topic := range Topics {
+		quoted[i] = fmt.Sprintf("%q", topic)
+	}
+	return strings.Join(quoted, ", ")
+}

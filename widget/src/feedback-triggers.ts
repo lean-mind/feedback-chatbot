@@ -58,3 +58,25 @@ export function browserStorage(): Storage | undefined {
     return undefined
   }
 }
+
+const LEARNER_ID_KEY = 'sirvi-feedback:learner-id'
+
+/** Random id with no personal data, created once per browser. */
+export function learnerId(storage: Storage | undefined): string {
+  try {
+    const stored = storage?.getItem(LEARNER_ID_KEY)
+    if (stored) return stored
+    const created = newId()
+    storage?.setItem(LEARNER_ID_KEY, created)
+    return created
+  } catch {
+    return newId()
+  }
+}
+
+export function newId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}

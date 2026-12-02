@@ -3,6 +3,7 @@ package reports
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +18,7 @@ func TestJSONLStoreSavesAndListsByCourse(t *testing.T) {
 	ctx := context.Background()
 	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
 	for _, course := range []string{"agentes-java", "otro-curso", "agentes-java"} {
-		report := feedback.Report{ReceivedAt: at, CourseID: course, Summary: "ok", PainPoints: []string{}}
+		report := feedback.Report{ReceivedAt: at, CourseID: course, Summary: "ok", PainPoints: []feedback.Item{}}
 		if err := store.Save(ctx, report); err != nil {
 			t.Fatal(err)
 		}
@@ -41,5 +42,38 @@ func TestJSONLStoreListsNothingBeforeTheFirstReport(t *testing.T) {
 	reports, err := store.List(context.Background(), "")
 	if err != nil || len(reports) != 0 {
 		t.Fatalf("List = %v, err %v", reports, err)
+	}
+}
+
+func TestJSONLStoreKeepsTheLatestReportOfEachConversation(t *testing.T) {
+	store, err := NewJSONLStore(filepath.Join(t.TempDir(), "reports.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
+	saves := []feedback.Report{
+		{ConversationID: "conv-aaaa", CourseID: "agentes-java", Summary: "primera versión", ReceivedAt: at},
+		{ConversationID: "conv-bbbb", CourseID: "agentes-java", Summary: "otra conversación", ReceivedAt: at},
+		{ConversationID: "conv-aaaa", CourseID: "agentes-java", Summary: "versión final", ReceivedAt: at.Add(time.Minute)},
+		{CourseID: "agentes-java", Summary: "sin conversación (formato antiguo)", ReceivedAt: at},
+	}
+	for _, report := range saves {
+		if err := store.Save(ctx, report); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	reports, err := store.List(ctx, "agentes-java")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var summaries []string
+	for _, report := range reports {
+		summaries = append(summaries, report.Summary)
+	}
+	want := []string{"versión final", "otra conversación", "sin conversación (formato antiguo)"}
+	if strings.Join(summaries, "|") != strings.Join(want, "|") {
+		t.Fatalf("summaries = %q, want %q", summaries, want)
 	}
 }

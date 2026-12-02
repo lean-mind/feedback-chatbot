@@ -5,14 +5,17 @@ import { copy } from './copy'
 import {
   DEFAULT_ENDPOINT,
   requestFeedbackTurn,
+  type ChatContext,
   type FeedbackChatMessage,
   type FeedbackContext,
 } from './feedback-client'
 import {
   browserStorage,
   courseStartContext,
+  learnerId,
   markAsked,
   moduleCompletedContext,
+  newId,
   openConversationContext,
   wasAsked,
   type CourseModule,
@@ -38,7 +41,7 @@ const course = computed(() => ({ id: courseId, name: courseName }))
 
 const isOpen = ref(false)
 const pendingContext = ref<FeedbackContext | undefined>(initialInvitation())
-const context = ref<FeedbackContext>()
+const context = ref<ChatContext>()
 const conversation = ref<FeedbackChatMessage[]>([])
 const draft = ref('')
 const isSending = ref(false)
@@ -95,7 +98,7 @@ function dismissTeaser() {
 
 function startConversation(next: FeedbackContext) {
   markAsked(next, storage)
-  context.value = next
+  context.value = { ...next, conversationId: newId(), learnerId: learnerId(storage) }
   conversation.value = [
     { role: 'assistant', content: withModule(copy.greetings[next.moment], next) },
   ]

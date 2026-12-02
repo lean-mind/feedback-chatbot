@@ -8,6 +8,14 @@ export interface FeedbackContext {
   moduleName?: string
 }
 
+/** What the server receives: the moment plus the ids that make reports analysable. */
+export interface ChatContext extends FeedbackContext {
+  /** New for every conversation: the server keeps the latest report of each one. */
+  conversationId: string
+  /** Anonymous and kept in this browser: links one learner's conversations. */
+  learnerId: string
+}
+
 export interface FeedbackChatMessage {
   role: 'user' | 'assistant'
   content: string
@@ -23,7 +31,7 @@ export const DEFAULT_ENDPOINT = '/api/feedback/chat'
 
 export async function requestFeedbackTurn(
   endpoint: string,
-  context: FeedbackContext,
+  context: ChatContext,
   messages: FeedbackChatMessage[],
   fetchImpl: typeof fetch = fetch,
 ): Promise<FeedbackTurn> {

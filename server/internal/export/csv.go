@@ -1,0 +1,95 @@
+// Package export writes stored feedback in formats for spreadsheets and BI tools.
+package export
+
+import (
+	"encoding/csv"
+	"io"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/leanmind/sirvi-feedback/internal/feedback"
+)
+
+var reportColumns = []string{
+	"received_at", "conversation_id", "learner_id", "course_id", "moment", "module_id",
+	"experience_level", "sentiment", "satisfaction", "summary", "kind", "topic", "text",
+}
+
+// WriteReportsCSV writes one row per feedback item (long format), so topics can be counted
+// with a pivot table. A report without items still gets one row with empty item columns.
+func WriteReportsCSV(w io.Writer, reports []feedback.Report) error {
+	out := csv.NewWriter(w)
+	if err := out.Write(reportColumns); err != nil {
+		return err
+	}
+	for _, report := range reports {
+		base := []string{
+			timestamp(report.ReceivedAt), report.ConversationID, report.LearnerID, report.CourseID,
+			string(report.Moment), report.ModuleID, report.ExperienceLevel, report.Sentiment,
+			optionalInt(report.Satisfaction), report.Summary,
+		}
+		items := reportItems(report)
+		if len(items) == 0 {
+			items = []kindItem{{}}
+		}
+		for _, item := range items {
+			row := append(append([]string{}, base...), item.kind, string(item.Topic), item.Text)
+			if err := out.Write(safeRow(row)); err != nil {
+				return err
+			}
+		}
+	}
+	out.Flush()
+	return out.Error()
+}
+
+type kindItem struct {
+	kind string
+	feedback.Item
+}
+
+func reportItems(report feedback.Report) []kindItem {
+	groups := []struct {
+		kind  string
+		items []feedback.Item
+	}{
+		{"expectation", report.Expectations},
+		{"concern", report.Concerns},
+		{"highlight", report.Highlights},
+		{"pain_point", report.PainPoints},
+		{"suggestion", report.Suggestions},
+	}
+	var items []kindItem
+	for _, group := range groups {
+		for _, item := range group.items {
+			items = append(items, kindItem{kind: group.kind, Item: item})
+		}
+	}
+	return items
+}
+
+// safeRow stops spreadsheets from running cells as formulas: report text comes from students
+// and from the model, so it is untrusted (CSV injection).
+func safeRow(row []string) []string {
+	for i, cell := range row {
+		if cell != "" && strings.IndexByte("=+-@\t\r", cell[0]) >= 0 {
+			row[i] = "'" + cell
+		}
+	}
+	return row
+}
+
+func timestamp(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return at.UTC().Format(time.RFC3339)
+}
+
+func optionalInt(value *int) string {
+	if value == nil {
+		return ""
+	}
+	return strconv.Itoa(*value)
+}

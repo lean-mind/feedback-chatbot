@@ -13,11 +13,13 @@ import (
 func validConversation() Conversation {
 	return Conversation{
 		Context: Context{
-			Moment:     ModuleCompleted,
-			CourseID:   "agentes-java",
-			CourseName: "Desarrollo de agentes en Java",
-			ModuleID:   "modelos",
-			ModuleName: "Modelos",
+			Moment:         ModuleCompleted,
+			CourseID:       "agentes-java",
+			CourseName:     "Desarrollo de agentes en Java",
+			ModuleID:       "modelos",
+			ModuleName:     "Modelos",
+			ConversationID: "c0ffee00-1111-4222-8333-444455556666",
+			LearnerID:      "1ea7e700-aaaa-4bbb-8ccc-dddddddddddd",
 		},
 		Messages: []Message{
 			{Role: "assistant", Content: "¿Qué tal el módulo?"},
@@ -37,6 +39,9 @@ func TestConversationValidate(t *testing.T) {
 		{name: "missing course id", mutate: func(c *Conversation) { c.Context.CourseID = "" }, wantErr: true},
 		{name: "course id with unsafe characters", mutate: func(c *Conversation) { c.Context.CourseID = "../etc" }, wantErr: true},
 		{name: "course name too long", mutate: func(c *Conversation) { c.Context.CourseName = strings.Repeat("x", 121) }, wantErr: true},
+		{name: "missing conversation id", mutate: func(c *Conversation) { c.Context.ConversationID = "" }, wantErr: true},
+		{name: "missing learner id", mutate: func(c *Conversation) { c.Context.LearnerID = "" }, wantErr: true},
+		{name: "learner id with unsafe characters", mutate: func(c *Conversation) { c.Context.LearnerID = "<script>alert(1)</script>" }, wantErr: true},
 		{name: "no messages", mutate: func(c *Conversation) { c.Messages = nil }, wantErr: true},
 		{name: "client provided system message", mutate: func(c *Conversation) { c.Messages[0].Role = "system" }, wantErr: true},
 		{name: "oversized message", mutate: func(c *Conversation) { c.Messages[1].Content = strings.Repeat("x", 2001) }, wantErr: true},
@@ -91,7 +96,8 @@ func TestParseModelTurn(t *testing.T) {
 		{
 			name: "feedback is normalized and bound to the request context",
 			raw: `{"reply":"¡Gracias!","conversationComplete":true,"feedback":{
-				"moment":"course-start","courseId":"other","painPoints":["Lab 3 rápido", 7, ""],
+				"moment":"course-start","courseId":"other","conversationId":"forged",
+				"painPoints":[{"text":" Lab 3 rápido ","topic":"pacing"},"Faltan ejemplos",{"text":"Raro","topic":"weird"},7,"",{"topic":"pacing"}],
 				"experienceLevel":"expert","sentiment":"mixed","satisfaction":4,"summary":" Pide más pausa "}}`,
 			check: func(t *testing.T, turn Turn) {
 				report := turn.Feedback
@@ -101,8 +107,16 @@ func TestParseModelTurn(t *testing.T) {
 				if report.Moment != ModuleCompleted || report.CourseID != "agentes-java" || report.ModuleID != "modelos" {
 					t.Fatalf("context not taken from request: %+v", report)
 				}
-				if len(report.PainPoints) != 1 || report.PainPoints[0] != "Lab 3 rápido" {
-					t.Fatalf("PainPoints = %v", report.PainPoints)
+				if report.ConversationID != ctx.ConversationID || report.LearnerID != ctx.LearnerID {
+					t.Fatalf("ids not taken from request: %q %q", report.ConversationID, report.LearnerID)
+				}
+				wantPainPoints := []Item{
+					{Text: "Lab 3 rápido", Topic: TopicPacing},
+					{Text: "Faltan ejemplos", Topic: TopicOther},
+					{Text: "Raro", Topic: TopicOther},
+				}
+				if fmt.Sprint(report.PainPoints) != fmt.Sprint(wantPainPoints) {
+					t.Fatalf("PainPoints = %v, want %v", report.PainPoints, wantPainPoints)
 				}
 				if report.Expectations == nil || len(report.Expectations) != 0 {
 					t.Fatalf("Expectations = %#v, want empty non-nil list", report.Expectations)
@@ -174,8 +188,21 @@ func TestSystemPromptGivesAValidJSONExample(t *testing.T) {
 	if parsed.Reply == "" || parsed.ConversationComplete == nil || parsed.Feedback == nil {
 		t.Fatalf("example misses fields: %+v", parsed)
 	}
-	if _, err := ParseModelTurn(example, validConversation().Context); err != nil {
+	turn, err := ParseModelTurn(example, validConversation().Context)
+	if err != nil {
 		t.Fatalf("example is rejected by the parser: %v", err)
+	}
+	if len(turn.Feedback.Expectations) == 0 || turn.Feedback.Expectations[0].Topic == TopicOther {
+		t.Fatalf("example should show an item with a real topic: %+v", turn.Feedback.Expectations)
+	}
+}
+
+func TestSystemPromptListsEveryTopic(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	for _, topic := range Topics {
+		if !strings.Contains(prompt, `"`+string(topic)+`"`) {
+			t.Errorf("prompt does not offer topic %q", topic)
+		}
 	}
 }
 
@@ -202,7 +229,7 @@ func (m *fakeModel) Complete(_ context.Context, system string, messages []Messag
 		m.replies = m.replies[1:]
 		return next, err
 	}
-	return m.reply, m.err
+	return m.reply, err
 }
 
 type fakeStore struct{ saved []Report }

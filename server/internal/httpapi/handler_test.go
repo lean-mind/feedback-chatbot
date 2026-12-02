@@ -231,3 +231,35 @@ func TestHealthAndWidgetAssets(t *testing.T) {
 		t.Fatal("widget script must be loadable from any course page")
 	}
 }
+
+func TestReportsCSV(t *testing.T) {
+	reports := []feedback.Report{{ConversationID: "conv-1", CourseID: "agentes-java", Summary: "Bien",
+		Concerns: []feedback.Item{{Text: "Ritmo", Topic: feedback.TopicPacing}}}}
+
+	t.Run("exports one row per item for the admin", func(t *testing.T) {
+		service := &fakeService{reports: reports}
+		request := httptest.NewRequest(http.MethodGet, "/api/feedback/reports.csv?courseId=agentes-java", nil)
+		request.Header.Set("Authorization", "Bearer admin-secret")
+		response := serve(newTestHandler(service, nil), request)
+
+		if response.Code != http.StatusOK || service.listCourse != "agentes-java" {
+			t.Fatalf("status = %d course = %q", response.Code, service.listCourse)
+		}
+		if got := response.Header().Get("Content-Type"); got != "text/csv; charset=utf-8" {
+			t.Fatalf("Content-Type = %q", got)
+		}
+		if !strings.Contains(response.Header().Get("Content-Disposition"), "sirvi-reports-agentes-java.csv") {
+			t.Fatalf("Content-Disposition = %q", response.Header().Get("Content-Disposition"))
+		}
+		if !strings.Contains(response.Body.String(), "conv-1") || !strings.Contains(response.Body.String(), "pacing") {
+			t.Fatalf("body = %s", response.Body)
+		}
+	})
+
+	t.Run("requires the admin token", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "/api/feedback/reports.csv", nil)
+		if code := serve(newTestHandler(&fakeService{}, nil), request).Code; code != http.StatusUnauthorized {
+			t.Fatalf("status = %d", code)
+		}
+	})
+}

@@ -14,8 +14,10 @@ import (
 	"github.com/leanmind/sirvi-feedback/internal/feedback"
 )
 
-// JSONLStore appends one report per line. It suits a single server instance; move to a
-// database before running several replicas.
+// JSONLStore appends one report per line. Each turn of a conversation may append a newer,
+// cumulative report; List keeps only the latest per conversation (an append-only upsert, like a
+// Postgres ON CONFLICT on conversation_id). It suits a single server instance; move to a database
+// before running several replicas.
 type JSONLStore struct {
 	path string
 	mu   sync.Mutex
@@ -59,6 +61,7 @@ func (s *JSONLStore) List(_ context.Context, courseID string) ([]feedback.Report
 	defer file.Close()
 
 	reports := []feedback.Report{}
+	position := map[string]int{}
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 	for scanner.Scan() {
@@ -66,9 +69,15 @@ func (s *JSONLStore) List(_ context.Context, courseID string) ([]feedback.Report
 		if err := json.Unmarshal(scanner.Bytes(), &report); err != nil {
 			return nil, fmt.Errorf("read reports: %w", err)
 		}
-		if courseID == "" || report.CourseID == courseID {
-			reports = append(reports, report)
+		if courseID != "" && report.CourseID != courseID {
+			continue
 		}
+		if index, seen := position[report.ConversationID]; seen && report.ConversationID != "" {
+			reports[index] = report
+			continue
+		}
+		position[report.ConversationID] = len(reports)
+		reports = append(reports, report)
 	}
 	return reports, scanner.Err()
 }

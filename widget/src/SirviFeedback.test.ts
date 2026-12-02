@@ -63,8 +63,30 @@ describe('SirviFeedback', () => {
       moment: 'course-start',
       courseId: 'agentes-java',
       courseName: 'Agentes en Java',
+      conversationId: expect.stringMatching(/^[A-Za-z0-9-]{8,64}$/),
+      learnerId: expect.stringMatching(/^[A-Za-z0-9-]{8,64}$/),
     })
     expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'Quiero hacer agentes' })
+  })
+
+  it('keeps one anonymous learner id and starts a new conversation id each time', async () => {
+    const fetchMock = replyWith({ reply: 'Vale', feedback: null, conversationComplete: true })
+    const first = render(SirviFeedback, { props: course })
+    await openAndSend('Primera')
+    await screen.findByText('Vale')
+    first.unmount()
+
+    render(SirviFeedback, { props: course })
+    await openAndSend('Segunda')
+    await screen.findByText('Vale')
+
+    const contexts = fetchMock.mock.calls.map(
+      (call) => JSON.parse((call as unknown as [string, RequestInit])[1].body as string).context,
+    )
+    expect(contexts).toHaveLength(2)
+    expect(contexts[0].learnerId).toBe(contexts[1].learnerId)
+    expect(contexts[0].learnerId).toBe(window.localStorage.getItem('sirvi-feedback:learner-id'))
+    expect(contexts[0].conversationId).not.toBe(contexts[1].conversationId)
   })
 
   it('uses the same-origin endpoint by default', async () => {

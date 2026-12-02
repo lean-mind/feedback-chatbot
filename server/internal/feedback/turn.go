@@ -12,14 +12,16 @@ import (
 // Report is the structured feedback Sirvi extracts once it has learned something actionable.
 type Report struct {
 	ReceivedAt      time.Time `json:"receivedAt"`
+	ConversationID  string    `json:"conversationId"`
+	LearnerID       string    `json:"learnerId"`
 	CourseID        string    `json:"courseId"`
 	Moment          Moment    `json:"moment"`
 	ModuleID        string    `json:"moduleId,omitempty"`
-	Expectations    []string  `json:"expectations"`
-	Concerns        []string  `json:"concerns"`
-	Highlights      []string  `json:"highlights"`
-	PainPoints      []string  `json:"painPoints"`
-	Suggestions     []string  `json:"suggestions"`
+	Expectations    []Item    `json:"expectations"`
+	Concerns        []Item    `json:"concerns"`
+	Highlights      []Item    `json:"highlights"`
+	PainPoints      []Item    `json:"painPoints"`
+	Suggestions     []Item    `json:"suggestions"`
 	ExperienceLevel string    `json:"experienceLevel"`
 	Sentiment       string    `json:"sentiment"`
 	Satisfaction    *int      `json:"satisfaction"`
@@ -63,14 +65,16 @@ func ParseModelTurn(raw string, ctx Context) (Turn, error) {
 func parseReport(fields map[string]any, ctx Context) *Report {
 	summary, _ := fields["summary"].(string)
 	return &Report{
+		ConversationID:  ctx.ConversationID,
+		LearnerID:       ctx.LearnerID,
 		CourseID:        ctx.CourseID,
 		Moment:          ctx.Moment,
 		ModuleID:        ctx.ModuleID,
-		Expectations:    textList(fields["expectations"]),
-		Concerns:        textList(fields["concerns"]),
-		Highlights:      textList(fields["highlights"]),
-		PainPoints:      textList(fields["painPoints"]),
-		Suggestions:     textList(fields["suggestions"]),
+		Expectations:    itemList(fields["expectations"]),
+		Concerns:        itemList(fields["concerns"]),
+		Highlights:      itemList(fields["highlights"]),
+		PainPoints:      itemList(fields["painPoints"]),
+		Suggestions:     itemList(fields["suggestions"]),
 		ExperienceLevel: oneOf(fields["experienceLevel"], experienceLevels, "unknown"),
 		Sentiment:       oneOf(fields["sentiment"], sentiments, "neutral"),
 		Satisfaction:    satisfaction(fields["satisfaction"]),
@@ -88,15 +92,33 @@ func stripCodeFence(raw string) string {
 	return strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(text), "```"))
 }
 
-func textList(value any) []string {
-	items, _ := value.([]any)
-	list := make([]string, 0, len(items))
-	for _, item := range items {
-		if text, ok := item.(string); ok && strings.TrimSpace(text) != "" {
-			list = append(list, strings.TrimSpace(text))
+// itemList accepts {"text","topic"} objects and, from looser models, plain strings. Unknown or
+// missing topics become "other" so the taxonomy stays closed.
+func itemList(value any) []Item {
+	entries, _ := value.([]any)
+	list := make([]Item, 0, len(entries))
+	for _, entry := range entries {
+		var text, topic string
+		switch typed := entry.(type) {
+		case string:
+			text = typed
+		case map[string]any:
+			text, _ = typed["text"].(string)
+			topic, _ = typed["topic"].(string)
 		}
+		if text = strings.TrimSpace(text); text == "" {
+			continue
+		}
+		list = append(list, Item{Text: text, Topic: knownTopic(topic)})
 	}
 	return list
+}
+
+func knownTopic(value string) Topic {
+	if slices.Contains(Topics, Topic(value)) {
+		return Topic(value)
+	}
+	return TopicOther
 }
 
 func oneOf(value any, allowed []string, fallback string) string {

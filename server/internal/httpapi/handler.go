@@ -9,15 +9,19 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/leanmind/sirvi-feedback/internal/export"
 	"github.com/leanmind/sirvi-feedback/internal/feedback"
 )
 
 // Large enough for the biggest valid conversation: 30 messages of 2000 multi-byte runes.
 const maxBodyBytes = 256 * 1024
+
+var downloadNamePattern = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
 
 type Service interface {
 	Reply(ctx context.Context, conversation feedback.Conversation) (feedback.Turn, error)
@@ -54,7 +58,8 @@ func NewHandler(service Service, options Options) http.Handler {
 	mux.HandleFunc("OPTIONS /api/feedback/chat", h.withCORS(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	mux.HandleFunc("GET /api/feedback/reports", h.reports)
+	mux.HandleFunc("GET /api/feedback/reports", h.withAdmin(h.reports))
+	mux.HandleFunc("GET /api/feedback/reports.csv", h.withAdmin(h.reportsCSV))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
@@ -100,22 +105,58 @@ func (h *handler) chat(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) reports(w http.ResponseWriter, r *http.Request) {
-	if h.options.AdminToken == "" {
-		http.NotFound(w, r)
+	reports, ok := h.listReports(w, r)
+	if ok {
+		writeJSON(w, http.StatusOK, reports)
+	}
+}
+
+func (h *handler) reportsCSV(w http.ResponseWriter, r *http.Request) {
+	reports, ok := h.listReports(w, r)
+	if !ok {
 		return
 	}
-	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if subtle.ConstantTimeCompare([]byte(token), []byte(h.options.AdminToken)) != 1 {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
+	writeCSVHeaders(w, "sirvi-reports", r.URL.Query().Get("courseId"))
+	if err := export.WriteReportsCSV(w, reports); err != nil {
+		slog.Error("write reports csv failed", "error", err)
 	}
+}
+
+func (h *handler) listReports(w http.ResponseWriter, r *http.Request) ([]feedback.Report, bool) {
 	reports, err := h.service.Reports(r.Context(), r.URL.Query().Get("courseId"))
 	if err != nil {
 		slog.Error("list reports failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal")
-		return
+		return nil, false
 	}
-	writeJSON(w, http.StatusOK, reports)
+	return reports, true
+}
+
+// withAdmin protects the export endpoints with the admin token. Without one they do not exist.
+func (h *handler) withAdmin(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if h.options.AdminToken == "" {
+			http.NotFound(w, r)
+			return
+		}
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(token), []byte(h.options.AdminToken)) != 1 {
+			writeError(w, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		next(w, r)
+	}
+}
+
+// writeCSVHeaders names the download after the course; any other value becomes "all" so the
+// query string never reaches the header unescaped.
+func writeCSVHeaders(w http.ResponseWriter, prefix, courseID string) {
+	scope := "all"
+	if downloadNamePattern.MatchString(courseID) {
+		scope = courseID
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+prefix+"-"+scope+`.csv"`)
 }
 
 // withCORS answers only to the configured course sites. Requests without Origin (curl,
