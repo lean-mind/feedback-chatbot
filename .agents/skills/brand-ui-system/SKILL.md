@@ -1,0 +1,101 @@
+---
+name: brand-ui-system
+description: Aplica el sistema de diseño del widget de feedback (AI Dev Labs) a su interfaz. Se activa al crear o modificar componentes Vue (.vue) del widget, SirviFeedback.css, tokens.css, temas claro/oscuro o variables --sirvi-*. Garantiza tokens semánticos, estados interactivos completos y contraste WCAG AA dentro del Shadow DOM.
+---
+
+# Brand UI System — Widget de feedback
+
+Sistema de diseño del widget (`widget/`, Vue 3 + `<script setup lang="ts">`, compilado como Custom Element con Shadow DOM). Los estilos son **CSS nativo con variables**. No se usa Tailwind.
+
+El widget se incrusta en páginas ajenas, así que **todo vive dentro del shadow root**: los tokens se declaran en `widget/src/tokens.css` bajo `:host`, no en la página anfitriona.
+
+## Cuándo usarla
+
+- Al crear o editar un `.vue` del widget o `widget/src/SirviFeedback.css`.
+- Al tocar `widget/src/tokens.css`, el tema claro/oscuro o cualquier variable `--sirvi-*`.
+- Al revisar un componente en busca de colores hardcodeados o estados que faltan.
+
+No es para la landing de `docs/` ni para el frontend del curso.
+
+## Identidad en una vista
+
+- **Tema oscuro por defecto.** El claro se activa con el atributo `theme="light"` en `<sirvi-feedback>` (`:host([theme='light'])`).
+- **Violeta** (`--sirvi-accent`) = marca y acción: lanzador, botón de enviar, indicador de novedad.
+- **Sans-serif** vía `--sirvi-font` (Inter con fallbacks del sistema). No hay tipografía monoespaciada.
+- La mascota usa su propio par de tokens (`--sirvi-mascot-bg`, `--sirvi-mascot-fg`) y se pinta con `currentColor` y `--mascot-detail`.
+- Las páginas anfitrionas pueden sobrescribir cualquier token en el elemento: `sirvi-feedback { --sirvi-accent: #5046e5; }`. Por eso los componentes **nunca** asumen un valor concreto.
+
+## Reglas obligatorias
+
+### 1. Sin colores literales fuera de `tokens.css`
+
+En `.vue` y en `SirviFeedback.css` **no escribas** `#hex`, `rgb()`, `rgba()`, `hsl()` ni nombres de color (`white`, `red`). Usa `var(--sirvi-...)`.
+
+```css
+/* Mal */
+.send {
+  background: #c08aff;
+  color: white;
+}
+/* Bien */
+.send {
+  background: var(--sirvi-accent);
+  color: var(--sirvi-on-accent);
+}
+```
+
+- Para transparencias usa `color-mix(in srgb, var(--sirvi-accent) 20%, transparent)`.
+- Los iconos SVG usan `currentColor` o `var(--sirvi-...)`.
+- Única excepción: las definiciones de los tokens en `widget/src/tokens.css`.
+
+### 2. Token que falta: se propone, no se hardcodea
+
+1. Busca primero en `references/tokens.md` un token existente que sirva.
+2. Si no hay ninguno, añádelo en `widget/src/tokens.css` con valor en `:host` **y** en `:host([theme='light'])`, y comprueba el contraste.
+3. Añádelo a `references/tokens.md` y menciónalo en tu resumen.
+4. Si el token forma parte de lo que las webs anfitrionas pueden sobrescribir, es contrato público: documéntalo en el README.
+
+Nombra los tokens por **función** (`--sirvi-accent`), nunca por apariencia (`--sirvi-purple`).
+
+### 3. Estados de todo elemento interactivo
+
+Botones, enlaces, inputs y cualquier elemento con `tabindex` definen siempre:
+
+| Estado          | Regla                                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hover`         | Cambia fondo o borde con un token (`--sirvi-accent`, `--sirvi-surface-raised`).                                                                                                                                        |
+| `focus-visible` | `outline: 2px solid var(--sirvi-focus); outline-offset: 2px`. Nunca `outline: none` sin sustituto. `SirviFeedback.css` ya lo aplica a `button` y `[tabindex]`; defínelo tú en inputs, enlaces y `[role]` interactivos. |
+| `disabled`      | `--sirvi-text-disabled` sobre `--sirvi-surface-raised`, `cursor: not-allowed`, sin `hover`.                                                                                                                            |
+
+Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disabled)`.
+
+### 4. Preparado para cambiar de tema
+
+- Los componentes **solo leen** tokens. Nunca declaran valores por tema.
+- Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`.
+- Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; no uses `--sirvi-accent` como color de texto sobre `--sirvi-accent-soft` sin comprobar el par (ver `references/tokens.md`).
+- Si un componente solo se ve bien en un tema, falta un token o está mal elegido.
+
+### 5. Contraste WCAG AA
+
+- Texto normal: **4.5:1**. Texto grande (≥18.66px en negrita o ≥24px) e iconos informativos: **3:1**.
+- Los pares de `references/tokens.md` ya cumplen AA. Respeta los pares indicados y no mezcles tokens a ojo.
+- `--sirvi-border` es solo decorativo (ratio ≈1.3:1): **no** lo uses como único indicador del borde de un control. Si un input o botón necesita borde visible, falta un token de borde fuerte (≥3:1); créalo según la regla 2.
+- No comuniques estado solo con color: añade icono, texto o `aria-*`.
+
+### 6. Shadow DOM
+
+- No dependas de estilos de la página anfitriona: `:host` empieza con `all: initial`. Todo lo que necesites (fuente, tamaño, interlineado) se declara dentro.
+- No uses selectores globales (`body`, `html`, `:root`): dentro del shadow root no apuntan a nada útil.
+- El `z-index` del widget sale de `--sirvi-z-index`; no pongas otros valores arbitrarios.
+
+## Antes de terminar
+
+1. `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(" widget/src/*.vue widget/src/SirviFeedback.css` no devuelve nada.
+2. Cada selector interactivo tiene `hover`, `focus-visible` y `disabled`.
+3. Revisaste el widget con `theme="light"` y sin él.
+4. Desde `widget/`: `npm run format:check`, `npm run typecheck` y `npm test`.
+
+## Referencias
+
+- `references/tokens.md`: tabla completa de variables, valores por tema y pares con contraste verificado.
