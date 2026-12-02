@@ -18,8 +18,8 @@ Objective: a command that synthesises every course's feedback with the LLM into 
 |---|---|---|---|---|
 | T1 | S1, S2, S3 | inline | done | 9df9f45 · RED→GREEN prompt/topic tests · real DeepSeek: frustrated learner 10→5 items, audio→media, injection no longer sets satisfaction, rating asked when missing |
 | T2 | S4, S5 | inline | done | 72b01c7 · internal/insights: Compute (numbers, distinct conversations in funnel), Synthesizer via LanguageModel port, no learnerId to model, retry once; RED→GREEN |
-| T3 | S4, S6, S7 | inline | pending | |
-| T4 | S1–S7 | inline | pending | QA with real key + browser |
+| T3 | S4, S6, S7 | inline | done | dda1b64 · cmd/synthesize, internal/dashboard (html/template, embedded, no JS), config.LoadModel; tests: escaping, self-contained, token block equals docs/index.html, files 0640 |
+| T4 | S1–S7 | inline | done | dda1b64 · real DeepSeek: 14 reports/3 courses, synthesis 7 s; axe-core 0 violations dark/light/mobile; no learnerId/key in outputs |
 
 ## Log
 
@@ -28,3 +28,4 @@ Objective: a command that synthesises every course's feedback with the LLM into 
 - L3 (2026-12-02, user, earlier goal): "el siguiente paso sera hacer un dashboard que pinte lo que un procesador que pasara por un LLM para sintetizar todos los comentarios y categorizarlos. Para poder un humano de manera sencilla saber lo que tiene que mejorar en cada curso y que cursos esta mejor valorados"
 - L4 (2026-12-02, user): "Si" (approves the design, starting with the prompt changes).
 - L5 (2026-12-02) T1 done. Known limit: a bare "Un 4" given to a pacing question can still be stored as the module rating (model judgement).
+- L6 (2026-12-02) T4 UX fixes from browser review: reliable averages rank before few-rating ones (MinRatings=3), 'Lo más urgente' column, decimal comma, focusable labelled scroll regions, stacked ranking rows on phones.
