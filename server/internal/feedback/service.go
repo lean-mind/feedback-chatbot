@@ -2,6 +2,7 @@ package feedback
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -97,7 +98,7 @@ func studentMessages(messages []Message) int {
 }
 
 func (s *Service) askModel(ctx context.Context, conversation Conversation) (Turn, error) {
-	raw, err := s.model.Complete(ctx, SystemPrompt(conversation.Context), conversation.Messages)
+	raw, err := s.model.Complete(ctx, SystemPrompt(conversation.Context), modelMessages(conversation.Messages))
 	if errors.Is(err, ErrInvalidModelOutput) {
 		return Turn{}, err
 	}
@@ -110,4 +111,25 @@ func (s *Service) askModel(ctx context.Context, conversation Conversation) (Turn
 // Reports lists the stored feedback, optionally filtered by course.
 func (s *Service) Reports(ctx context.Context, courseID string) ([]Report, error) {
 	return s.store.List(ctx, courseID)
+}
+
+const jsonReminder = "Answer only with the json object described in the instructions " +
+	`("reply", "conversationComplete", "feedback"), no text before or after it.`
+
+// modelMessages prepares the history for a JSON-mode model. The widget stores Sirvi's past turns
+// as plain text; sent like that, the model sees itself answering in prose, starts copying it
+// after a few turns, and JSON mode then blanks the output. Past replies go back as JSON, and a
+// final reminder restates the format.
+func modelMessages(history []Message) []Message {
+	messages := make([]Message, 0, len(history)+1)
+	for _, message := range history {
+		if message.Role == "assistant" {
+			reply, _ := json.Marshal(struct {
+				Reply string `json:"reply"`
+			}{message.Content})
+			message.Content = string(reply)
+		}
+		messages = append(messages, message)
+	}
+	return append(messages, Message{Role: "system", Content: jsonReminder})
 }

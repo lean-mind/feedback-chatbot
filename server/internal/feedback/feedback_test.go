@@ -259,8 +259,45 @@ func TestServiceReply(t *testing.T) {
 		if turn.Feedback == nil || !turn.Feedback.ReceivedAt.Equal(now) {
 			t.Fatalf("turn feedback = %+v", turn.Feedback)
 		}
-		if !strings.Contains(model.system, "Modelos") || len(model.messages) != 2 {
+		if !strings.Contains(model.system, "Modelos") || len(model.messages) != 3 {
 			t.Fatalf("model got system=%q messages=%v", model.system, model.messages)
+		}
+	})
+
+	t.Run("keeps the model in JSON: past replies as JSON and a closing reminder", func(t *testing.T) {
+		model := &fakeModel{reply: `{"reply":"Vale"}`}
+		conversation := validConversation()
+		conversation.Messages = append(conversation.Messages,
+			Message{Role: "assistant", Content: `Entiendo, "empezar de cero" tiene su gracia.`},
+			Message{Role: "user", Content: "Me preocupa no tener herramientas"})
+
+		if _, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), conversation); err != nil {
+			t.Fatal(err)
+		}
+
+		sent := model.messages
+		if len(sent) != len(conversation.Messages)+1 {
+			t.Fatalf("sent %d messages, want history plus one reminder", len(sent))
+		}
+		for i, original := range conversation.Messages {
+			if original.Role == "user" && sent[i] != original {
+				t.Fatalf("student message %d changed: %+v", i, sent[i])
+			}
+			if original.Role == "assistant" {
+				var past struct {
+					Reply string `json:"reply"`
+				}
+				if err := json.Unmarshal([]byte(sent[i].Content), &past); err != nil || past.Reply != original.Content {
+					t.Fatalf("past reply %d not sent as JSON: %q (%v)", i, sent[i].Content, err)
+				}
+			}
+		}
+		reminder := sent[len(sent)-1]
+		if reminder.Role != "system" || !strings.Contains(reminder.Content, "json") {
+			t.Fatalf("last message = %+v, want a system reminder to answer in json", reminder)
+		}
+		if len(conversation.Messages) != 4 || conversation.Messages[2].Content != `Entiendo, "empezar de cero" tiene su gracia.` {
+			t.Fatal("the caller's conversation must not be modified")
 		}
 	})
 
