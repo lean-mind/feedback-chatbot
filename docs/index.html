@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sirvi feedback</title>
+    <title>Feedback Chatbot</title>
     <meta
       name="description"
       content="Chatbot incrustable que recoge el feedback de los alumnos mientras hacen el curso y lo convierte en JSON estructurado."
@@ -396,7 +396,7 @@
           </g>
         </svg>
         <div>
-          <h1>Sirvi feedback</h1>
+          <h1>Feedback Chatbot</h1>
           <p class="tagline">
             El robot camarero de Sirviendo Código pregunta a los alumnos qué tal va el curso
             <strong>mientras lo hacen</strong>, conversando, y entrega al equipo un feedback
@@ -552,7 +552,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
         <h2 id="vista-title">Vista general</h2>
         <figure>
           <svg class="diagram" viewBox="0 0 900 330" role="img" aria-labelledby="d1-title d1-desc">
-            <title id="d1-title">Componentes de Sirvi feedback</title>
+            <title id="d1-title">Componentes de Feedback Chatbot</title>
             <desc id="d1-desc">
               La página del curso carga el widget desde el servidor Go y le envía la conversación.
               El servidor añade la API key, llama a la API de DeepSeek y guarda los informes en un
@@ -1133,10 +1133,12 @@ window.SirviFeedback?.open()</code></pre>
 
       <section id="repo" aria-labelledby="repo-title">
         <h2 id="repo-title">Estructura y desarrollo</h2>
-        <pre><code>sirvi-feedback/
+        <pre><code>feedback-chatbot/
 ├── server/      Go: API, prompt, adaptadores (go test -race ./...)
 ├── widget/      Web Component: build ➜ dist/sirvi-feedback.js · demo en npm run dev
-├── docs/        esta página, guía del modelo y migración
+├── docs/        esta página, guía del modelo y registro de la migración
+├── .agents/     skills para agentes de IA (symlinks en .claude, .codex, .github)
+├── odd/         especificaciones y decisiones por funcionalidad
 ├── Dockerfile   servidor + widget en una imagen
 └── README.md    referencia técnica: API, variables, Coolify</code></pre>
         <p>En local, con dos terminales:</p>
@@ -1151,8 +1153,8 @@ cd widget &amp;&amp; npm run dev     # http://127.0.0.1:5180</code></pre>
       </section>
 
       <footer>
-        Sirvi feedback · Sirviendo Código · LeanMind. Pasar a repositorio propio:
-        <a href="MIGRACION.md">MIGRACION.md</a>.
+        Feedback Chatbot · Sirviendo Código · LeanMind ·
+        <a href="https://github.com/lean-mind/feedback-chatbot">lean-mind/feedback-chatbot</a>.
       </footer>
     </main>
   </body>
