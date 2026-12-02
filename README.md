@@ -1,29 +1,33 @@
 # Sirvi feedback
 
-Feedback chatbot for online courses, with the Sirviendo Código mascot. Any course site embeds
-the `<sirvi-feedback>` web component; a small Go server keeps the OpenRouter API key, talks to
-the model, stores the structured feedback and serves the widget bundle.
+Chatbot de feedback para cursos online, con la mascota de Sirviendo Código. Cualquier web de un
+curso incrusta el Web Component `<sirvi-feedback>`; un pequeño servidor en Go guarda la API key
+de OpenRouter, habla con el modelo, almacena el feedback estructurado y sirve el bundle del
+widget.
 
-> This directory is self-contained so it can move to its own repository as is
-> (`git subtree split --prefix=sirvi-feedback`). Nothing in it depends on the course app, and
-> the course app (`../frontend`) only attaches it with a `<script>` tag, like any other site.
+Visión general, diagramas y guía de integración: [`docs/index.html`](docs/index.html).
 
-| Directory    | Contents                                                                                                                                           |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server/`    | Go module (standard library only): API, prompt, OpenRouter adapter, report store.                                                                  |
-| `widget/`    | Vue custom element built into one `sirvi-feedback.js`, plus a demo page.                                                                           |
-| `docs/`      | Landing page with diagrams (`docs/index.html`), model connection guide and migration plan to its own repository (`docs/MIGRACION.md`), in Spanish. |
-| `Dockerfile` | One image with the server and the widget, ready for Coolify.                                                                                       |
+> Este directorio es autocontenido para poder llevarlo tal cual a su propio repositorio
+> (`git subtree split --prefix=sirvi-feedback`; ver [`docs/MIGRACION.md`](docs/MIGRACION.md)).
+> Nada de lo que contiene depende de la app del curso, y la app del curso (`../frontend`) solo lo
+> carga con una etiqueta `<script>`, como cualquier otra web.
+
+| Directorio   | Contenido                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador de OpenRouter y almacén de informes.                               |
+| `widget/`    | Custom element de Vue compilado en un único `sirvi-feedback.js`, más una página de demo.                                      |
+| `docs/`      | Landing con diagramas (`index.html`), guía para conectar el modelo y plan de migración a repositorio propio (`MIGRACION.md`). |
+| `Dockerfile` | Una sola imagen con el servidor y el widget, lista para Coolify.                                                              |
 
 ```
-course page ──<script>──▶ /widget/sirvi-feedback.js
+página del curso ──<script>──▶ /widget/sirvi-feedback.js
      │
      └─ <sirvi-feedback> ──POST──▶ /api/feedback/chat ──▶ OpenRouter ──▶ DeepSeek
                                         │
                                         └─▶ /data/reports.jsonl ◀── GET /api/feedback/reports (admin)
 ```
 
-## Embed the widget in any course
+## Incrustar el widget en cualquier curso
 
 ```html
 <script src="https://feedback.example.com/widget/sirvi-feedback.js" defer></script>
@@ -34,27 +38,27 @@ course page ──<script>──▶ /widget/sirvi-feedback.js
 ></sirvi-feedback>
 ```
 
-| Attribute     | Required | Description                                                                          |
-| ------------- | -------- | ------------------------------------------------------------------------------------ |
-| `course-id`   | yes      | Stable id: lowercase letters, digits and dashes (max 64). Reports are grouped by it. |
-| `course-name` | no       | Name Sirvi uses in the conversation.                                                 |
-| `endpoint`    | no       | Chat endpoint. Defaults to `/api/feedback/chat` on the same origin.                  |
-| `theme`       | no       | `light` switches to the light palette. Dark by default.                              |
+| Atributo      | Obligatorio | Descripción                                                                          |
+| ------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `course-id`   | sí          | Identificador estable: minúsculas, números y guiones (máx. 64). Agrupa los informes. |
+| `course-name` | no          | Nombre que Sirvi usa en la conversación.                                             |
+| `endpoint`    | no          | URL del chat. Por defecto, `/api/feedback/chat` en el mismo dominio.                 |
+| `theme`       | no          | `light` activa la paleta clara. Oscura por defecto.                                  |
 
-The page origin must be listed in `ALLOWED_ORIGINS`.
+El origen de la página tiene que estar en `ALLOWED_ORIGINS`.
 
-Sirvi invites the student at the start of the course automatically. Tell it when a module is
-finished, or open it from your own link:
+Sirvi invita al alumno automáticamente al empezar el curso. Avísale cuando termine un módulo, o
+ábrelo desde un enlace propio:
 
 ```js
 window.SirviFeedback.moduleCompleted({ id: 'modelos', name: 'Modelos' })
 window.SirviFeedback.open()
 ```
 
-Each invitation appears once per course and browser (`localStorage`).
+Cada invitación aparece una sola vez por curso y navegador (`localStorage`).
 
-Restyle it from the host page by overriding its tokens (see
-`widget/src/tokens.css` for the full list):
+Para adaptar el aspecto, sobrescribe sus variables desde la página (la lista completa está en
+`widget/src/tokens.css`):
 
 ```css
 sirvi-feedback {
@@ -65,69 +69,71 @@ sirvi-feedback {
 
 ## API
 
-| Method | Path                              | Description                                                                                                                       |
-| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/feedback/chat`              | `{ context, messages }` → `{ reply, feedback, conversationComplete }`. CORS restricted to `ALLOWED_ORIGINS`, rate limited per IP. |
-| `GET`  | `/api/feedback/reports?courseId=` | Stored reports. Requires `Authorization: Bearer $ADMIN_TOKEN`; disabled when `ADMIN_TOKEN` is empty.                              |
-| `GET`  | `/healthz`                        | Liveness: `{"status":"ok"}`.                                                                                                      |
-| `GET`  | `/widget/sirvi-feedback.js`       | Widget bundle.                                                                                                                    |
+| Método | Ruta                              | Descripción                                                                                                                             |
+| ------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/feedback/chat`              | `{ context, messages }` → `{ reply, feedback, conversationComplete }`. CORS limitado a `ALLOWED_ORIGINS` y límite de peticiones por IP. |
+| `GET`  | `/api/feedback/reports?courseId=` | Informes guardados. Requiere `Authorization: Bearer $ADMIN_TOKEN`; desactivado si `ADMIN_TOKEN` está vacío.                             |
+| `GET`  | `/healthz`                        | Estado del servicio: `{"status":"ok"}`.                                                                                                 |
+| `GET`  | `/widget/sirvi-feedback.js`       | Bundle del widget.                                                                                                                      |
 
-Chat errors: `400 invalid-request`, `403 origin-not-allowed`, `413 request-too-large`,
-`429 rate-limited`, `502 upstream` (key, credits or model id), `502 invalid-model-output`
-(the model did not answer with the expected JSON).
+Errores del chat: `400 invalid-request`, `403 origin-not-allowed`, `413 request-too-large`,
+`429 rate-limited`, `502 upstream` (key, créditos o ID de modelo) y `502 invalid-model-output`
+(el modelo no respondió con el JSON esperado).
 
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" \
   "https://feedback.example.com/api/feedback/reports?courseId=agentes-java"
 ```
 
-## Configuration
+## Configuración
 
-| Variable                | Default                        | Description                                                                                                     |
-| ----------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `OPENROUTER_API_KEY`    | — (required)                   | OpenRouter key. Runtime only: never expose it at build time.                                                    |
-| `ALLOWED_ORIGINS`       | — (required)                   | Comma-separated course origins, e.g. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` allows any site. |
-| `OPENROUTER_MODEL`      | `deepseek/deepseek-chat`       | Any OpenRouter model id that accepts `response_format`.                                                         |
-| `ADMIN_TOKEN`           | empty                          | Enables the reports endpoint. Use a long random value (`openssl rand -hex 32`).                                 |
-| `RATE_LIMIT_PER_MINUTE` | `20`                           | Chat requests per client IP and minute. `0` disables it.                                                        |
-| `TRUST_PROXY`           | `false` (`true` in the image)  | Read the client IP from the right-most `X-Forwarded-For` entry. Only behind a reverse proxy.                    |
-| `DATA_DIR`              | `/data`                        | Where `reports.jsonl` is written. Mount a persistent volume here.                                               |
-| `WIDGET_DIR`            | empty (`/widget` in the image) | Serves the widget bundle under `/widget/`.                                                                      |
-| `PORT`                  | `8080`                         | Listening port.                                                                                                 |
+| Variable                | Por defecto                    | Descripción                                                                                                                         |
+| ----------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`    | — (obligatoria)                | Key de OpenRouter. Solo en tiempo de ejecución: nunca la expongas en el build.                                                      |
+| `ALLOWED_ORIGINS`       | — (obligatoria)                | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web. |
+| `OPENROUTER_MODEL`      | `deepseek/deepseek-chat`       | Cualquier ID de modelo de OpenRouter que acepte `response_format`.                                                                  |
+| `ADMIN_TOKEN`           | vacío                          | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                            |
+| `RATE_LIMIT_PER_MINUTE` | `20`                           | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                               |
+| `TRUST_PROXY`           | `false` (`true` en la imagen)  | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                  |
+| `DATA_DIR`              | `/data`                        | Dónde se escribe `reports.jsonl`. Monta aquí un volumen persistente.                                                                |
+| `WIDGET_DIR`            | vacío (`/widget` en la imagen) | Sirve el bundle del widget bajo `/widget/`.                                                                                         |
+| `PORT`                  | `8080`                         | Puerto de escucha.                                                                                                                  |
 
-## Deploy on Coolify (DigitalOcean)
+## Desplegar en Coolify (DigitalOcean)
 
-1. **New resource › Application** from this Git repository. For a private repository use a
-   deploy key or Coolify's GitHub App.
+1. **New resource › Application** desde este repositorio. Si es privado, usa una deploy key o la
+   GitHub App de Coolify.
 2. **Build pack / Build strategy:** `Dockerfile`.
-   - **Base Directory:** `/sirvi-feedback` while it lives in the course repository; `/` once
-     it has its own repository.
+   - **Base Directory:** `/sirvi-feedback` mientras viva en el repositorio del curso; `/` cuando
+     tenga repositorio propio.
    - **Dockerfile Location:** `/Dockerfile`.
    - **Ports Exposes:** `8080`.
-3. **Domains:** e.g. `https://feedback.example.com`. Point its DNS `A` record to the droplet.
-4. **Environment variables:** `OPENROUTER_API_KEY`, `ALLOWED_ORIGINS`, `ADMIN_TOKEN` and,
-   optionally, `OPENROUTER_MODEL` and `RATE_LIMIT_PER_MINUTE`. Set `OPENROUTER_API_KEY` and
-   `ADMIN_TOKEN` to **Build time: Not available during build**: the image does not need them.
-5. **Configuration › Persistent Storage › Add › Volume Mount**, **Destination Path** `/data`.
-   Without it, reports are lost on every redeploy.
-6. **Healthcheck:** the runtime image has no `curl`, so do not use the HTTP type. Either leave
-   the dashboard health check disabled (Coolify then uses the Dockerfile `HEALTHCHECK`), or
-   choose type **CMD** with command `/sirvi-feedback healthcheck`.
-7. **Deploy**, then check `https://feedback.example.com/healthz` and embed the widget.
+3. **Domains:** p. ej. `https://feedback.example.com`. Apunta su registro DNS `A` al droplet.
+4. **Environment variables:** `OPENROUTER_API_KEY`, `ALLOWED_ORIGINS`, `ADMIN_TOKEN` y,
+   opcionalmente, `OPENROUTER_MODEL` y `RATE_LIMIT_PER_MINUTE`. Marca `OPENROUTER_API_KEY` y
+   `ADMIN_TOKEN` como **Build time: Not available during build**: la imagen no las necesita.
+5. **Configuration › Persistent Storage › Add › Volume Mount**, con **Destination Path** `/data`.
+   Sin él, cada redeploy borra los informes.
+6. **Healthcheck:** la imagen no trae `curl`, así que no uses el tipo HTTP. O dejas desactivado
+   el health check del panel (Coolify usa entonces el `HEALTHCHECK` del Dockerfile), o eliges el
+   tipo **CMD** con el comando `/sirvi-feedback healthcheck`.
+7. **Deploy**, comprueba `https://feedback.example.com/healthz` e incrusta el widget.
 
-Notes:
+A tener en cuenta:
 
-- `reports.jsonl` suits one instance. Before running several replicas, move storage to a
-  database (implement `feedback.ReportStore`).
-- If Cloudflare or another proxy sits in front of Coolify, the right-most `X-Forwarded-For`
-  entry is that proxy, not the student: rate limiting would then be shared. Adjust `clientIP`
-  in `internal/httpapi/handler.go` before enabling it.
+- `reports.jsonl` sirve para una sola instancia. Antes de tener varias réplicas, pasa el
+  almacenamiento a una base de datos (implementando `feedback.ReportStore`).
+- Si hay Cloudflare u otro proxy delante de Coolify, la última entrada de `X-Forwarded-For` es
+  ese proxy y no el alumno, así que el límite por IP sería compartido. Ajusta `clientIP` en
+  `server/internal/httpapi/handler.go` antes de activarlo.
 
-## Local development
+## Desarrollo en local
 
 ```bash
-# Terminal 1: server, serving the widget built in widget/dist
-cd widget && npm install && npm run build -- --watch   # rebuilds on change
+# Terminal 1: recompila el widget en widget/dist con cada cambio
+cd widget && npm install && npm run build -- --watch
+
+# Terminal 2: servidor, que sirve el widget compilado
 cd server
 OPENROUTER_API_KEY=sk-or-v1-... \
 ALLOWED_ORIGINS=http://127.0.0.1:5180,http://127.0.0.1:5173 \
@@ -135,35 +141,35 @@ DATA_DIR=./.data \
 WIDGET_DIR=../widget/dist \
 go run ./cmd/sirvi-feedback
 
-# Terminal 2: widget demo page (proxies /api/feedback to :8080)
+# Terminal 3: página de demo del widget (reenvía /api/feedback a :8080)
 cd widget && npm run dev    # http://127.0.0.1:5180
 ```
 
-The course app in `../frontend` loads `/widget/sirvi-feedback.js` and calls
-`/api/feedback/chat` through its Vite proxy, so with the server running `npm run dev` there
-shows Sirvi as well.
+La app del curso en `../frontend` carga `/widget/sirvi-feedback.js` y llama a
+`/api/feedback/chat` a través de su proxy de Vite, así que con el servidor arrancado también
+muestra a Sirvi al hacer `npm run dev` allí.
 
-Build the image as Coolify does:
+Construir la imagen como lo hace Coolify:
 
 ```bash
 docker build -t sirvi-feedback .
 docker run --rm -p 8080:8080 -e OPENROUTER_API_KEY=... -e ALLOWED_ORIGINS='*' sirvi-feedback
 ```
 
-Checks:
+Comprobaciones:
 
 ```bash
 cd server && go vet ./... && go test -race ./...
 cd widget && npm run typecheck && npm run format:check && npm test
 ```
 
-## Server layout
+## Estructura del servidor
 
 ```
-cmd/sirvi-feedback/   entry point, wiring and graceful shutdown
-internal/feedback/    domain: conversation rules, prompt, model output parsing, service and ports
-internal/openrouter/  LanguageModel adapter (OpenRouter chat completions)
-internal/reports/     ReportStore adapter (JSON Lines file)
-internal/httpapi/     HTTP adapter: routes, CORS, rate limit, admin auth, widget assets
-internal/config/      environment variables
+cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
+internal/feedback/    dominio: reglas de la conversación, prompt, lectura de la respuesta del modelo, servicio y puertos
+internal/openrouter/  adaptador LanguageModel (chat completions de OpenRouter)
+internal/reports/     adaptador ReportStore (fichero JSON Lines)
+internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth de administración, ficheros del widget
+internal/config/      variables de entorno
 ```
