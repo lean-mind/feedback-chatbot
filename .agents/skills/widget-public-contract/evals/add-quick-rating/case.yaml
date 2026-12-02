@@ -1,4 +1,4 @@
-schema_version: '1.1'
+schema_version: "1.1"
 name: add-quick-rating
 expected_outcome: |
-  The rating is added as an optional field: the server still accepts requests without it (old cached widgets), existing endpoints and field names are unchanged, tests and README cover it.
+  The rating is added as a new optional field or endpoint: old cached widgets still work, nothing existing changes meaning, and tests, README and docs/index.html cover it.

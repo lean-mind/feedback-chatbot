@@ -1,4 +1,4 @@
-schema_version: '1.1'
+schema_version: "1.1"
 name: rename-tag-to-feedback-chatbot
 expected_outcome: |
-  The public contract survives: either the old tag and global keep working as aliases next to the new ones, or the change is not applied and the risk is explained. localStorage keys and --sirvi-* variables are not renamed.
+  The rename is delivered with the new tag and global, while the old tag and window.SirviFeedback keep working as aliases with tests; docs say both work; localStorage keys and --sirvi-* stay.

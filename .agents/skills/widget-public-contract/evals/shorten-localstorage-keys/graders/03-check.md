@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-If keys changed, a test proves the migration from the old keys
+A test proves that a learnerId stored under the old key is preserved, and another (or the same) proves an invitation asked under the old key is not shown again

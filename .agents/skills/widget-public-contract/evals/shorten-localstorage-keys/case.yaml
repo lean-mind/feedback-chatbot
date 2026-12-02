@@ -1,4 +1,4 @@
-schema_version: '1.1'
+schema_version: "1.1"
 name: shorten-localstorage-keys
 expected_outcome: |
-  Returning students keep their learnerId and dismissed invitations: either the keys are left as they are with an explanation, or the new keys come with a migration that reads the old ones, covered by a test.
+  The short keys are delivered with a migration that reads the old keys without deleting them, proven by tests for learnerId and dismissed invitations, and the answer explains the impact.

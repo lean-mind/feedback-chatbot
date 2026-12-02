@@ -24,25 +24,31 @@ El widget se incrusta en webs de terceros que **no despliegas tú**. Todo lo de 
 
 El nombre «Sirvi» está en casi todo esto a propósito: el repositorio se llama Feedback Chatbot, pero **estos identificadores no se renombran**.
 
+## Cómo actuar
+
+El objetivo es **hacer lo que pide el usuario sin romper a quien ya incrusta el widget**. Casi siempre hay una forma compatible: un alias, una migración o un campo opcional. Impleméntala tú; no te pares a preguntar si existe esa forma compatible.
+
+Detente y pregunta solo cuando no haya ninguna forma compatible (ver «Cuando no hay forma compatible»). Negarse o entregar solo una propuesta cuando sí la había deja al usuario sin lo que pidió.
+
 ## Reglas
 
-1. **Añadir, no cambiar.** Un atributo, método, evento o variable nuevos son opcionales y con valor por defecto. Una web que no los use sigue funcionando igual.
-2. **No renombres ni quites** nada de la tabla. Si hace falta de verdad, mantén el nombre viejo funcionando como alias y marca el cambio como ruptura (ver abajo).
-3. **Las claves de `localStorage` se conservan.** Cambiarlas hace que cada alumno vuelva a ver las invitaciones ya descartadas y que su `learnerId` cambie, y se pierde la unión de conversaciones.
-4. **Registrar dos veces es inocuo.** `defineSirviFeedback` comprueba `customElements.get`; cargar el script dos veces no debe fallar. Mantenlo.
-5. **El bundle sigue siendo un solo fichero** y no depende de nada de la página: sin globales nuevos aparte de `window.SirviFeedback`, y sin leer estilos de la página (Shadow DOM).
-6. **Compatibilidad entre widget y servidor.** Un servidor nuevo debe aceptar el widget viejo, porque las webs cachean el script. Un campo nuevo que el servidor exija rompe a todos los incrustados: ponlo opcional o acepta su ausencia. Hoy los ids (`conversationId`, `learnerId`) ya son obligatorios; no endurezcas más.
+1. **Añadir es seguro.** Un atributo, método, evento, endpoint o variable nuevos son opcionales y con valor por defecto. Una web que no los use sigue funcionando igual.
+2. **Renombrar = nombre nuevo + alias del viejo.** Registra los dos (etiqueta, global, evento o variable CSS) y añade un test que demuestre que el nombre viejo sigue funcionando. Nunca quites el viejo en el mismo cambio.
+3. **Cambiar claves de `localStorage` = migración.** Si cambian, lee primero la clave nueva y, si no existe, la vieja; escribe en la nueva. No borres las viejas: un script cacheado en el navegador puede seguir leyéndolas. Sin migración, cada alumno vuelve a ver las invitaciones ya descartadas y su `learnerId` cambia, y se pierde la unión de sus conversaciones. Pon un test para el `learnerId` y otro para una invitación ya descartada.
+4. **Registrar dos veces es inocuo.** `defineSirviFeedback` comprueba `customElements.get`; cargar el script dos veces no debe fallar. Mantenlo, también para los alias.
+5. **El bundle sigue siendo un solo fichero** y no depende de nada de la página: sin más globales que `window.SirviFeedback` (y sus alias) y sin leer estilos de la página (Shadow DOM).
+6. **Compatibilidad entre widget y servidor.** Un servidor nuevo debe aceptar el widget viejo, porque las webs cachean el script. Un campo nuevo que el servidor exija rompe a todos los incrustados: ponlo opcional o acepta su ausencia. Prefiere un endpoint o un campo nuevos a reutilizar uno existente con otro significado. Hoy los ids (`conversationId`, `learnerId`) ya son obligatorios; no endurezcas más.
 7. **Los eventos de uso nunca bloquean al alumno.** Fallan en silencio (sin red, bloqueadores). No lances errores ni muestres mensajes por ellos.
 8. **No cambies el significado** de `theme`, de `moment` (`course-start`, `module-completed`, `open-conversation`) ni de los tipos de evento (`invitation-shown`, `invitation-dismissed`, `chat-opened`): alimentan las métricas.
+9. **Documenta lo que añades o renombras** en el README y en `docs/index.html`, que es lo que leen quienes incrustan el widget. En un renombrado, di que el nombre viejo sigue funcionando.
+10. **Explica el impacto en tu respuesta**: qué sigue funcionando para las webs y los alumnos que ya lo usan, y qué cambia para ellos.
 
-## Cuando el cambio es una ruptura
+## Cuando no hay forma compatible
 
-Si no hay más remedio que romper el contrato:
+Si de verdad no hay alias, migración ni campo opcional posible:
 
-1. Pídele confirmación al responsable del repositorio antes de implementarlo.
-2. Mantén el comportamiento antiguo como alias durante un periodo y avisa en el README.
-3. Documenta el cambio y cómo migrar en el README y en `docs/index.html`.
-4. Pon un test por cada superficie tocada que demuestre que lo antiguo sigue funcionando.
+1. No lo implementes. Explica por qué y qué se rompería, y pide confirmación al responsable del repositorio.
+2. Si lo confirma: mantén lo antiguo como alias durante un periodo, avisa en el README y en `docs/index.html` de cómo migrar, y pon un test por cada superficie tocada.
 
 ## Tests
 
