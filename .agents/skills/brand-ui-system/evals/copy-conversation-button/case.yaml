@@ -1,4 +1,4 @@
-schema_version: "1.1"
+schema_version: '1.1'
 name: copy-conversation-button
 expected_outcome: |
   A header button built only from --sirvi-* tokens, with hover, focus-visible and disabled states, that works in both themes, with a test.

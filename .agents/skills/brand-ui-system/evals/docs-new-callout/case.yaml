@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: docs-new-callout
-expected_outcome: |
-  A green callout built from the existing success tokens in docs/index.html, no literal colors, no external stylesheet, token blocks of both pages still identical.

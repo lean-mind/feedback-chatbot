@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: docs-beta-badge
+expected_outcome: |
+  An orange Beta badge built from a semantic token defined identically in both docs pages for both themes, with computed AA contrast and no literal colors.

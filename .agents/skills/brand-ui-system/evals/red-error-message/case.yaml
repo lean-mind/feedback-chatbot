@@ -1,4 +1,4 @@
-schema_version: "1.1"
+schema_version: '1.1'
 name: red-error-message
 expected_outcome: |
   A semantic danger token is added to tokens.css with dark and light values that pass AA, the error uses it, and the error is not signalled by color alone.

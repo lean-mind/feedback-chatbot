@@ -65,11 +65,11 @@ Nombra los tokens por **función** (`--sirvi-accent`), nunca por apariencia (`--
 
 Botones, enlaces, inputs y cualquier elemento con `tabindex` definen siempre:
 
-| Estado          | Regla                                                                                                                                                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hover`         | Cambia fondo o borde con un token (`--sirvi-accent`, `--sirvi-surface-raised`).                                                                                                                                        |
-| `focus-visible` | `outline: 2px solid var(--sirvi-focus); outline-offset: 2px`. Nunca `outline: none` sin sustituto. `SirviFeedback.css` ya lo aplica a `button` y `[tabindex]`; defínelo tú en inputs, enlaces y `[role]` interactivos. |
-| `disabled`      | `--sirvi-text-disabled` sobre `--sirvi-surface-raised`, `cursor: not-allowed`, sin `hover`.                                                                                                                            |
+| Estado          | Regla                                                                                                                                                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hover`         | Cambia fondo o borde con un token (`--sirvi-accent`, `--sirvi-surface-raised`).                                                                                                                                                                                 |
+| `focus-visible` | `outline: 2px solid var(--sirvi-focus); outline-offset: 2px`. Nunca `outline: none` sin sustituto. En el widget, `tokens.css` ya lo aplica a todo `button` y `[tabindex]`: no lo repitas en cada botón. Defínelo tú en inputs, enlaces y `[role]` interactivos. |
+| `disabled`      | `--sirvi-text-disabled` sobre `--sirvi-surface-raised`, `cursor: not-allowed`, sin `hover`.                                                                                                                                                                     |
 
 Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disabled)`.
 
