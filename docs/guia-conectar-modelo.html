@@ -433,7 +433,7 @@
 
       <section aria-labelledby="s5">
         <h2 id="s5"><span class="step-number">5</span>Arranca el servidor en local</h2>
-        <p>Necesitas Go y Node instalados. Desde <code>sirvi-feedback/</code>:</p>
+        <p>Necesitas Go y Node instalados. Desde la raíz del repositorio:</p>
         <pre><code>(cd widget &amp;&amp; npm install &amp;&amp; npm run build)
 cd server
 LLM_API_KEY=sk-tu-key-aquí \
@@ -474,7 +474,7 @@ npm run dev</code></pre>
           <li>Pulsa la mascota abajo a la derecha y contesta a Sirvi.</li>
           <li>
             Cuando veas <em>«Feedback registrado. ¡Gracias!»</em>, el JSON ya está en
-            <code>sirvi-feedback/server/.data/reports.jsonl</code>.
+            <code>server/.data/reports.jsonl</code>.
           </li>
         </ol>
       </section>
@@ -504,10 +504,7 @@ npm run dev</code></pre>
             imagen no tiene <code>curl</code>.
           </li>
         </ol>
-        <p>
-          Detalles y todas las variables en <code>sirvi-feedback/README.md</code>. Para leer los
-          informes:
-        </p>
+        <p>Detalles y todas las variables en <code>README.md</code>. Para leer los informes:</p>
         <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
   "https://feedback.tudominio.com/api/feedback/reports?courseId=agentes-java"</code></pre>
       </section>

@@ -7,7 +7,7 @@
 
 
 Objective: make the data collected in the first trials analysable and ready to load into Postgres later: one report per conversation, anonymous learner, fixed topics, usage events and CSV export.
-Branch: `PoC-chatbot-de-feedback` · Delivery: ask-on-risk (forecast > 400 lines) · Runners: `go test -race ./...` (sirvi-feedback/server), `npm test` (sirvi-feedback/widget).
+Branch: `PoC-chatbot-de-feedback` · Delivery: ask-on-risk (forecast > 400 lines) · Runners: `go test -race ./...` (server/), `npm test` (widget/).
 
 ## Specs
 
