@@ -1,2 +1,5 @@
 # CSV exports hold students' opinions: never commit them.
 *.csv
+
+# Local agent tooling state (skill registry).
+.atl/
