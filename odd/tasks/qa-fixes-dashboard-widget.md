@@ -19,7 +19,7 @@ Objective: fix the high and medium defects the five-agent QA found in the synthe
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S1 | inline | done | ef6be5e · RED→GREEN; real run: bad key exit 1, dashboard sha unchanged, no request_id in insights.json; typo/empty folder exit 1 and nothing created |
-| T2 | S2, S3, S4, S5 | inline | pending | |
+| T2 | S2, S3, S4, S5 | inline | done | c1a08d5 · RED→GREEN; real DeepSeek: positive-only course synthesised with empty improve ('Nada urgente'); 300-char names wrap (no overflow at 1200 and 390 px); print uses light palette under dark scheme; empty folder exit 1; axe 0 |
 | T3 | S6, S7, S8 | inline | pending | |
 | T4 | S1–S8 | inline | pending | re-run the failing QA scenarios |
 
