@@ -17,7 +17,7 @@ Objective: a command that synthesises every course's feedback with the LLM into 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S1, S2, S3 | inline | done | 9df9f45 · RED→GREEN prompt/topic tests · real DeepSeek: frustrated learner 10→5 items, audio→media, injection no longer sets satisfaction, rating asked when missing |
-| T2 | S4, S5 | inline | pending | |
+| T2 | S4, S5 | inline | done | 72b01c7 · internal/insights: Compute (numbers, distinct conversations in funnel), Synthesizer via LanguageModel port, no learnerId to model, retry once; RED→GREEN |
 | T3 | S4, S6, S7 | inline | pending | |
 | T4 | S1–S7 | inline | pending | QA with real key + browser |
 
