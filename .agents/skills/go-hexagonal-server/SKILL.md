@@ -23,6 +23,8 @@ Para y pregunta solo cuando no exista ninguna versión segura. Entregar solo una
 
 Limítate a lo pedido: si para hacerlo tienes que tocar `widget/`, hazlo solo en lo imprescindible y pasa también sus comprobaciones (`npm ci` si falta `node_modules`).
 
+Si el cambio afecta a lo que el widget manda o guarda, sigue también `widget-public-contract`. El servidor tiene que seguir aceptando lo que envían los widgets ya desplegados: scripts cacheados e ids ya guardados en `localStorage`. **No regeneres ni descartes datos de alumnos** para encajar una validación nueva (por ejemplo, un `learnerId` guardado): perderían la unión con sus conversaciones. Si una validación nueva rechazaría ids que ya existen, sigue aceptando ese formato antiguo y explica la contrapartida.
+
 ## Capas
 
 | Paquete                            | Rol                                                                                                  | Puede importar                                   |
