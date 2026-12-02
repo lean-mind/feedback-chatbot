@@ -1,5 +1,7 @@
 package feedback
 
+import "encoding/json"
+
 // Topic classifies one piece of feedback so reports can be aggregated and charted.
 type Topic string
 
@@ -25,4 +27,21 @@ var Topics = []Topic{
 type Item struct {
 	Text  string `json:"text"`
 	Topic Topic  `json:"topic"`
+}
+
+// UnmarshalJSON also reads plain strings, the format reports had before topics existed, so older
+// stored reports stay readable (their topic becomes "other").
+func (i *Item) UnmarshalJSON(data []byte) error {
+	var text string
+	if err := json.Unmarshal(data, &text); err == nil {
+		*i = Item{Text: text, Topic: TopicOther}
+		return nil
+	}
+	type plain Item
+	var item plain
+	if err := json.Unmarshal(data, &item); err != nil {
+		return err
+	}
+	*i = Item(item)
+	return nil
 }

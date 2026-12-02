@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -75,5 +76,29 @@ func TestJSONLStoreKeepsTheLatestReportOfEachConversation(t *testing.T) {
 	want := []string{"versión final", "otra conversación", "sin conversación (formato antiguo)"}
 	if strings.Join(summaries, "|") != strings.Join(want, "|") {
 		t.Fatalf("summaries = %q, want %q", summaries, want)
+	}
+}
+
+func TestJSONLStoreReadsReportsWrittenBeforeTopics(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "reports.jsonl")
+	legacy := `{"receivedAt":"2026-12-02T11:47:00Z","courseId":"ai-dev-labs","moment":"course-start",` +
+		`"expectations":["Implementar un flujo de SDD en su empresa"],"concerns":[],"highlights":[],` +
+		`"painPoints":[],"suggestions":[],"experienceLevel":"advanced","sentiment":"positive",` +
+		`"satisfaction":null,"summary":"Quiere aplicar SDD."}` + "\n"
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := NewJSONLStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	reports, err := store.List(context.Background(), "")
+	if err != nil {
+		t.Fatalf("legacy reports must stay readable: %v", err)
+	}
+	want := feedback.Item{Text: "Implementar un flujo de SDD en su empresa", Topic: feedback.TopicOther}
+	if len(reports) != 1 || len(reports[0].Expectations) != 1 || reports[0].Expectations[0] != want {
+		t.Fatalf("reports = %+v", reports)
 	}
 }
