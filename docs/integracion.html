@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Integrar el chatbot de feedback en otra web</title>
+    <style>
+      /*
+       * Design tokens of the documentation pages. Same names and values as the widget
+       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
+       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Keep the shared values in sync with the widget.
+       * Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every docs/*.html and widget/index.html so each page works on its own.
+       */
+      :root {
+        --sirvi-canvas: #0b0d17;
+        --sirvi-surface: #131624;
+        --sirvi-surface-raised: #1a1e31;
+        --sirvi-border: #23273d;
+        --sirvi-text: #f1f2fa;
+        --sirvi-text-muted: #a3a8c3;
+        --sirvi-accent: #635bff;
+        --sirvi-accent-hover: #7c3aed;
+        --sirvi-accent-soft: #1e1b4b;
+        --sirvi-accent-text: #a5a0ff;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #a5a0ff;
+        --sirvi-teal: #3ab2c1;
+        --sirvi-teal-soft: #12313a;
+        --sirvi-success: #34d399;
+        --sirvi-highlight: #fbbf24;
+        --sirvi-highlight-soft: #2e2410;
+        --sirvi-code-bg: #0d1117;
+        --sirvi-code-text: #e6edf3;
+      }
+      :root[data-theme='light'] {
+        --sirvi-canvas: #f7f8fc;
+        --sirvi-surface: #ffffff;
+        --sirvi-surface-raised: #eef0f8;
+        --sirvi-border: #d9dceb;
+        --sirvi-text: #14172b;
+        --sirvi-text-muted: #50567a;
+        --sirvi-accent: #5046e5;
+        --sirvi-accent-hover: #4338ca;
+        --sirvi-accent-soft: #eeedff;
+        --sirvi-accent-text: #5046e5;
+        --sirvi-on-accent: #ffffff;
+        --sirvi-focus: #5046e5;
+        --sirvi-teal: #06707e;
+        --sirvi-teal-soft: #dff3f5;
+        --sirvi-success: #047857;
+        --sirvi-highlight: #8a5a00;
+        --sirvi-highlight-soft: #fcf0d2;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme='dark']) {
+          --sirvi-canvas: #f7f8fc;
+          --sirvi-surface: #ffffff;
+          --sirvi-surface-raised: #eef0f8;
+          --sirvi-border: #d9dceb;
+          --sirvi-text: #14172b;
+          --sirvi-text-muted: #50567a;
+          --sirvi-accent: #5046e5;
+          --sirvi-accent-hover: #4338ca;
+          --sirvi-accent-soft: #eeedff;
+          --sirvi-accent-text: #5046e5;
+          --sirvi-on-accent: #ffffff;
+          --sirvi-focus: #5046e5;
+          --sirvi-teal: #06707e;
+          --sirvi-teal-soft: #dff3f5;
+          --sirvi-success: #047857;
+          --sirvi-highlight: #8a5a00;
+          --sirvi-highlight-soft: #fcf0d2;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--sirvi-text);
+        background: var(--sirvi-canvas);
+        font:
+          16px/1.6 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 2.5rem 1rem 4rem;
+      }
+      header.hero {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+      }
+      .mascot {
+        flex: 0 0 auto;
+        width: 84px;
+        height: 84px;
+        padding: 6px;
+        border-radius: 50%;
+        color: var(--sirvi-canvas);
+        background: var(--sirvi-text);
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+        font-size: clamp(1.5rem, 4vw, 2.1rem);
+        line-height: 1.2;
+      }
+      .lead {
+        margin: 0;
+        color: var(--sirvi-text-muted);
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 0.75rem;
+        font-size: 1.2rem;
+      }
+      .step-number {
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 50%;
+        color: var(--sirvi-on-accent);
+        background: var(--sirvi-accent);
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+      section {
+        margin: 0 0 1.25rem;
+        padding: 1.25rem 1.25rem 1rem;
+        border: 1px solid var(--sirvi-border);
+        border-radius: 1rem;
+        background: var(--sirvi-surface);
+      }
+      section p,
+      section ol,
+      section ul {
+        margin: 0 0 0.75rem;
+      }
+      li {
+        margin-bottom: 0.3rem;
+      }
+      a {
+        color: var(--sirvi-accent-text);
+        font-weight: 600;
+      }
+      a:hover {
+        color: var(--sirvi-text);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      code {
+        padding: 0.1rem 0.35rem;
+        border-radius: 0.3rem;
+        background: var(--sirvi-surface-raised);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+      }
+      pre {
+        margin: 0 0 0.75rem;
+        padding: 0.9rem 1rem;
+        overflow-x: auto;
+        border-radius: 0.6rem;
+        color: var(--sirvi-code-text);
+        background: var(--sirvi-code-bg);
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      pre code {
+        padding: 0;
+        background: none;
+        font-size: inherit;
+      }
+      .callout {
+        margin: 0 0 0.75rem;
+        padding: 0.7rem 0.9rem;
+        border-left: 4px solid var(--sirvi-highlight);
+        border-radius: 0.4rem;
+        background: var(--sirvi-highlight-soft);
+      }
+      .callout strong {
+        color: var(--sirvi-highlight);
+      }
+      .tip {
+        border-left-color: var(--sirvi-accent);
+        background: var(--sirvi-accent-soft);
+      }
+      .tip strong {
+        color: var(--sirvi-accent-text);
+      }
+      .flow {
+        width: 100%;
+        height: auto;
+        margin: 0.25rem 0 0.5rem;
+      }
+      .flow text {
+        fill: var(--sirvi-text);
+        font:
+          600 13px Inter,
+          system-ui,
+          sans-serif;
+      }
+      .flow .muted {
+        fill: var(--sirvi-text-muted);
+        font-weight: 400;
+        font-size: 11.5px;
+      }
+      .flow .box {
+        fill: var(--sirvi-surface-raised);
+        stroke: var(--sirvi-border);
+        stroke-width: 1.5;
+      }
+      .flow .box.key {
+        stroke: var(--sirvi-accent);
+        stroke-width: 2;
+      }
+      .flow .arrow {
+        stroke: var(--sirvi-accent);
+        stroke-width: 2;
+        fill: none;
+      }
+      .flow .arrow-head {
+        fill: var(--sirvi-accent);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+      th,
+      td {
+        padding: 0.5rem 0.6rem;
+        border-bottom: 1px solid var(--sirvi-border);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--sirvi-text-muted);
+        font-weight: 600;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      .checklist {
+        padding-left: 0;
+        list-style: none;
+      }
+      .checklist li::before {
+        content: '✓ ';
+        color: var(--sirvi-success);
+        font-weight: 700;
+      }
+      footer {
+        color: var(--sirvi-text-muted);
+        font-size: 0.85rem;
+      }
+      details {
+        margin: 0 0 0.75rem;
+        border: 1px solid var(--sirvi-border);
+        border-radius: 0.6rem;
+        background: var(--sirvi-surface-raised);
+      }
+      summary {
+        padding: 0.6rem 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      summary:hover {
+        color: var(--sirvi-accent-text);
+      }
+      summary:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      details > :not(summary) {
+        margin-left: 0.9rem;
+        margin-right: 0.9rem;
+      }
+      details[open] {
+        padding-bottom: 0.4rem;
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      .prompt {
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <!-- Sirviendo Código mascot (same drawing as ServingCodeMascot.vue). -->
+        <svg
+          class="mascot"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <g stroke-width="3.2">
+            <path d="M60 70 L42 52 M60 70 L86 78 M60 70 L46 92 M60 70 L74 98 M86 78 L74 98" />
+            <path d="M76 55 L64 64" />
+            <path d="M42 52 L35 36" />
+            <path d="M29 33 L35 37 L41 31" />
+          </g>
+          <g fill="currentColor" stroke="none">
+            <circle cx="60" cy="70" r="12" />
+            <circle cx="42" cy="52" r="4.5" />
+            <circle cx="86" cy="78" r="6" />
+            <circle cx="46" cy="92" r="6.5" />
+            <circle cx="74" cy="98" r="5" />
+          </g>
+          <g transform="translate(80 40) rotate(10)">
+            <path
+              d="M-18 6 a18 16 0 0 1 36 0 v4 a4 4 0 0 1 -4 4 h-28 a4 4 0 0 1 -4 -4 z"
+              fill="currentColor"
+              stroke="none"
+            />
+            <path d="M0 -10 V-16" stroke-width="2.6" />
+            <circle cx="0" cy="-18.5" r="2.6" fill="currentColor" stroke="none" />
+            <circle cx="-20.5" cy="5" r="3" fill="currentColor" stroke="none" />
+            <g fill="var(--sirvi-text)" stroke="none">
+              <circle cx="-6.5" cy="2" r="3.4" />
+              <circle cx="6.5" cy="2" r="3.4" />
+            </g>
+          </g>
+          <g transform="translate(33 22) rotate(-18)">
+            <path d="M-13 3 a13 12 0 0 1 26 0 z" fill="currentColor" stroke="none" />
+            <circle cx="0" cy="-10.5" r="2.2" fill="currentColor" stroke="none" />
+            <path d="M-17 5.5 H17" stroke-width="3" />
+            <path
+              d="M-4.5 -5 l-3.2 2.6 l3.2 2.6 M4.5 -5 l3.2 2.6 l-3.2 2.6 M1.6 -6.4 l-3.2 7.6"
+              stroke="var(--sirvi-text)"
+              stroke-width="1.6"
+            />
+          </g>
+        </svg>
+        <div>
+          <h1>Integrar el chatbot de feedback en otra web</h1>
+          <p class="lead">
+            En cinco pasos, la web de tu curso empieza a preguntar a los alumnos qué tal les va y tú
+            recibes su feedback ordenado. No hace falta instalar nada: son dos etiquetas HTML.
+          </p>
+        </div>
+      </header>
+
+      <section aria-labelledby="antes-title">
+        <h2 id="antes-title">Antes de empezar</h2>
+        <p>Necesitas tres cosas:</p>
+        <ul class="checklist">
+          <li>
+            <strong>El servidor desplegado</strong> con su URL, por ejemplo
+            <code>https://feedback.example.com</code>. Comprueba que
+            <code>https://feedback.example.com/healthz</code> responde <code>{"status":"ok"}</code>.
+            Si aún no lo tienes, mira el despliegue en el <a href="../README.md">README</a>.
+          </li>
+          <li>
+            <strong>El origen exacto de tu web</strong>: esquema, dominio y puerto, sin barra final.
+            Por ejemplo <code>https://curso.leanmind.es</code>.
+          </li>
+          <li>
+            <strong>Un identificador de curso estable</strong> (<code>course-id</code>): solo
+            minúsculas, números y guiones, hasta 64 caracteres, como <code>agentes-java</code>.
+            Agrupa todos los informes del curso; no lo cambies después.
+          </li>
+        </ul>
+        <p class="callout tip">
+          <strong>Cómo funciona:</strong> tu página carga un script desde el servidor y pinta en una
+          esquina la mascota Sirvi. El chat habla con ese mismo servidor, que es el único que conoce
+          la API key del modelo. Tu web no necesita ninguna librería ni framework, y los estilos de
+          tu página no rompen el widget porque vive en un Shadow DOM.
+        </p>
+      </section>
+
+      <section aria-labelledby="p1-title">
+        <h2 id="p1-title"><span class="step-number">1</span> Autoriza tu web en el servidor</h2>
+        <p>
+          El servidor solo atiende a las webs de su lista. Añade el origen de tu web a la variable
+          <code>ALLOWED_ORIGINS</code> (separadas por comas) y redespliega:
+        </p>
+        <pre
+          tabindex="0"
+        ><code>ALLOWED_ORIGINS=https://curso.leanmind.es,https://labs.leanmind.es</code></pre>
+        <p>
+          Comprueba que el servidor reconoce tu origen (debe contestar <code>204</code> y devolver
+          tu origen en <code>Access-Control-Allow-Origin</code>):
+        </p>
+        <pre tabindex="0"><code>curl -i -X OPTIONS https://feedback.example.com/api/feedback/chat \
+  -H "Origin: https://curso.leanmind.es" \
+  -H "Access-Control-Request-Method: POST"</code></pre>
+      </section>
+
+      <section aria-labelledby="p2-title">
+        <h2 id="p2-title"><span class="step-number">2</span> Pega las dos etiquetas</h2>
+        <p>
+          Antes de cerrar <code>&lt;/body&gt;</code>, en la plantilla común de todas las páginas del
+          curso:
+        </p>
+        <pre
+          tabindex="0"
+        ><code>&lt;script src="https://feedback.example.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
+&lt;sirvi-feedback
+  endpoint="https://feedback.example.com/api/feedback/chat"
+  course-id="agentes-java"
+  course-name="Desarrollo de agentes en Java"
+&gt;&lt;/sirvi-feedback&gt;</code></pre>
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Atributos del widget (desplazable)"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Atributo</th>
+                <th scope="col">Obligatorio</th>
+                <th scope="col">Qué hace</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>course-id</code></td>
+                <td>sí</td>
+                <td>Identificador estable del curso (reglas arriba).</td>
+              </tr>
+              <tr>
+                <td><code>course-name</code></td>
+                <td>no</td>
+                <td>
+                  Nombre legible que Sirvi usa al hablar y que se ve en el dashboard. Hasta 120
+                  caracteres.
+                </td>
+              </tr>
+              <tr>
+                <td><code>endpoint</code></td>
+                <td>no</td>
+                <td>
+                  URL completa del chat. Si omites el atributo usa
+                  <code>/api/feedback/chat</code> en el mismo dominio, así que solo sirve si el
+                  servidor está detrás del mismo dominio.
+                </td>
+              </tr>
+              <tr>
+                <td><code>theme</code></td>
+                <td>no</td>
+                <td><code>light</code> para la paleta clara. Oscura por defecto.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="callout">
+          <strong>Pon una sola etiqueta por página</strong> y en la plantilla común, no en cada
+          lección. Si hay dos, las dos reaccionan a los mismos avisos y el alumno vería dos chats.
+        </p>
+      </section>
+
+      <section aria-labelledby="p3-title">
+        <h2 id="p3-title">
+          <span class="step-number">3</span> Avisa cuando el alumno termina un módulo
+        </h2>
+        <p>
+          Es opcional, pero es donde está el valor: el alumno cuenta lo que le ha funcionado y lo
+          que no justo cuando acaba. Llama a esto en el momento en que termina:
+        </p>
+        <pre
+          tabindex="0"
+        ><code>window.SirviFeedback?.moduleCompleted({ id: 'modelos-de-lenguaje', name: 'Modelos de lenguaje' })</code></pre>
+        <p>Para un enlace «Dar feedback» que abra el chat cuando el alumno quiera:</p>
+        <pre
+          tabindex="0"
+        ><code>&lt;a href="#" onclick="SirviFeedback.open(); return false"&gt;Dar feedback&lt;/a&gt;</code></pre>
+        <p class="callout">
+          <strong>El <code>id</code> del módulo sigue la misma regla que el curso:</strong>
+          minúsculas, números y guiones. Si pasas <code>'Modelos de lenguaje'</code> o
+          <code>'tema_3'</code>, el servidor rechaza la conversación con un <code>400</code>. El
+          <code>name</code> sí es texto libre.
+        </p>
+        <p>
+          Cada invitación aparece una sola vez por curso, módulo y navegador, aunque el alumno no la
+          abra. El primer día aparece la de «¿qué esperas de este curso?» sola.
+        </p>
+      </section>
+
+      <section aria-labelledby="p4-title">
+        <h2 id="p4-title"><span class="step-number">4</span> Adapta el aspecto (opcional)</h2>
+        <p>El widget lee variables CSS que puedes sobrescribir desde tu página:</p>
+        <pre tabindex="0"><code>sirvi-feedback {
+  --sirvi-accent: #0f766e;   /* botones y detalles */
+  --sirvi-z-index: 1000;     /* si algo de tu web se pone por encima */
+}</code></pre>
+        <p>
+          Hay una lista completa en <code>widget/src/tokens.css</code>. Si cambias colores,
+          comprueba que el texto sigue teniendo contraste suficiente (4.5:1).
+        </p>
+        <p class="callout">
+          <strong>¿Tu web tiene Content Security Policy?</strong> Añade el dominio del servidor a
+          <code>script-src</code> (para el script) y a <code>connect-src</code> (para el chat).
+        </p>
+      </section>
+
+      <section aria-labelledby="p5-title">
+        <h2 id="p5-title"><span class="step-number">5</span> Pruébalo</h2>
+        <ul class="checklist">
+          <li>
+            Abre tu web: debe aparecer la mascota en la esquina inferior derecha y la invitación.
+          </li>
+          <li>
+            En las herramientas de desarrollo (pestaña Red), <code>sirvi-feedback.js</code> responde
+            <code>200</code>.
+          </li>
+          <li>
+            Abre el chat, escribe y envía: la petición
+            <code>POST …/api/feedback/chat</code> responde <code>200</code> y Sirvi contesta.
+          </li>
+          <li>
+            Termina la conversación y mira el informe guardado (necesita el
+            <code>ADMIN_TOKEN</code>):
+          </li>
+        </ul>
+        <pre tabindex="0"><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+  "https://feedback.example.com/api/feedback/reports?courseId=agentes-java"</code></pre>
+        <p>
+          Para volver a ver las invitaciones mientras pruebas, borra las marcas del navegador desde
+          la consola:
+        </p>
+        <pre
+          tabindex="0"
+        ><code>Object.keys(localStorage).filter(k =&gt; k.startsWith('sirvi-feedback:')).forEach(k =&gt; localStorage.removeItem(k))</code></pre>
+        <p class="muted">
+          Si el alumno ya tenía un identificador antiguo que no es un UUID, el widget lo sustituye
+          solo; ese alumno pierde la unión con sus conversaciones anteriores.
+        </p>
+      </section>
+
+      <section aria-labelledby="fw-title">
+        <h2 id="fw-title">Según tu tecnología</h2>
+        <details>
+          <summary>HTML a mano, WordPress, Moodle y similares</summary>
+          <p>
+            Pega las dos etiquetas tal cual en la plantilla del tema, en el pie común o en un bloque
+            HTML personalizado que se cargue en todas las páginas.
+          </p>
+        </details>
+        <details>
+          <summary>Vue y Nuxt</summary>
+          <p>
+            Lo más simple es ponerlo en <code>index.html</code>. Si va dentro de una plantilla de
+            componente, indica a Vue que es un elemento propio:
+          </p>
+          <pre tabindex="0"><code>// vite.config.ts
+vue({ template: { compilerOptions: { isCustomElement: (tag) =&gt; tag === 'sirvi-feedback' } } })</code></pre>
+        </details>
+        <details>
+          <summary>React y Next.js</summary>
+          <p>
+            Carga el script una vez (en <code>index.html</code>, o con <code>next/script</code> en
+            el layout) y usa la etiqueta como cualquier otra:
+          </p>
+          <pre
+            tabindex="0"
+          ><code>&lt;sirvi-feedback course-id="agentes-java" course-name="Agentes en Java" endpoint="https://feedback.example.com/api/feedback/chat" /&gt;</code></pre>
+        </details>
+        <details>
+          <summary>Angular</summary>
+          <p>
+            Añade <code>CUSTOM_ELEMENTS_SCHEMA</code> a <code>schemas</code> del módulo o del
+            componente standalone donde pongas la etiqueta, y el script en <code>index.html</code>.
+          </p>
+        </details>
+        <details>
+          <summary>Aplicaciones de una sola página con router</summary>
+          <p>
+            Monta la etiqueta una vez en el layout raíz, no en cada ruta. Llama a
+            <code>moduleCompleted</code> en el momento en que el alumno termina un módulo (por
+            ejemplo, al pasar a la lección siguiente), con el <code>id</code> del módulo que acaba
+            de terminar.
+          </p>
+          <pre tabindex="0"><code>router.afterEach((to, from) =&gt; {
+  if (from.meta.moduleId &amp;&amp; to.meta.moduleId !== from.meta.moduleId)
+    window.SirviFeedback?.moduleCompleted({ id: from.meta.moduleId, name: from.meta.moduleName })
+})</code></pre>
+        </details>
+      </section>
+
+      <section aria-labelledby="problemas-title">
+        <h2 id="problemas-title">Si algo no funciona</h2>
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Problemas frecuentes (desplazable)"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Qué ves</th>
+                <th scope="col">Causa probable</th>
+                <th scope="col">Qué hacer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>No aparece la mascota</td>
+                <td>
+                  El script no carga: ruta mal escrita, bloqueo de la política de seguridad o
+                  contenido mixto.
+                </td>
+                <td>
+                  Mira la pestaña Red y la consola. Si tu web es HTTPS, el servidor también debe
+                  serlo. Revisa la CSP del paso 4.
+                </td>
+              </tr>
+              <tr>
+                <td>Error de CORS en la consola, o <code>403 origin-not-allowed</code></td>
+                <td>
+                  Tu origen no está en <code>ALLOWED_ORIGINS</code>, o difiere en algo:
+                  <code>www</code>, <code>http</code> frente a <code>https</code>, puerto, barra
+                  final.
+                </td>
+                <td>
+                  Copia el origen tal cual lo muestra la barra del navegador y repite la
+                  comprobación del paso 1.
+                </td>
+              </tr>
+              <tr>
+                <td><code>400 invalid-request</code></td>
+                <td>
+                  <code>course-id</code> o <code>id</code> de módulo con mayúsculas, espacios o
+                  guiones bajos; o mensaje de más de 2000 caracteres.
+                </td>
+                <td>Usa solo minúsculas, números y guiones.</td>
+              </tr>
+              <tr>
+                <td><code>429 rate-limited</code></td>
+                <td>
+                  Más de 20 mensajes por minuto desde la misma IP. En un aula o una oficina todos
+                  comparten IP.
+                </td>
+                <td>
+                  Sube <code>RATE_LIMIT_PER_MINUTE</code> en el servidor. Detrás de un proxy, activa
+                  <code>TRUST_PROXY</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>502 upstream</code></td>
+                <td>La key del modelo no es válida, no hay saldo o el modelo no existe.</td>
+                <td>
+                  Revisa <code>LLM_API_KEY</code> y el saldo en la
+                  <a href="guia-conectar-modelo.html">guía del modelo</a>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>502 invalid-model-output</code></td>
+                <td>El modelo no devolvió el JSON esperado, ni tras un reintento.</td>
+                <td>
+                  Suele pasar una vez de vez en cuando. Si es constante, revisa
+                  <code>LLM_MODEL</code>.
+                </td>
+              </tr>
+              <tr>
+                <td>No sale la invitación otra vez</td>
+                <td>Es lo esperado: una vez por curso, módulo y navegador.</td>
+                <td>Borra las marcas con el código del paso 5.</td>
+              </tr>
+              <tr>
+                <td>La conversación termina pero no hay informe</td>
+                <td>
+                  El informe se guarda cuando Sirvi ha aprendido algo útil; una charla de una sola
+                  frase puede no generarlo.
+                </td>
+                <td>Prueba una conversación de tres respuestas con contenido.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">
+          Al alumno el widget le explica el problema con un mensaje distinto según el caso: sin
+          conexión, demasiados mensajes seguidos, o error del servidor.
+        </p>
+      </section>
+
+      <section aria-labelledby="ia-title">
+        <h2 id="ia-title">Si prefieres que lo haga un agente de IA</h2>
+        <p>
+          Copia este texto en Claude Code, Codex, Cursor o el agente que uses,
+          <strong>dentro del repositorio de la web del curso</strong>, y rellena los tres datos de
+          arriba:
+        </p>
+        <pre tabindex="0"><code class="prompt">Integra el widget de feedback «Sirvi» en esta web.
+
+Datos (si falta alguno, pregúntamelo antes de tocar nada):
+- URL del servidor de feedback: https://feedback.example.com
+- course-id (minúsculas, números y guiones, hasta 64): agentes-java
+- Nombre del curso: Desarrollo de agentes en Java
+
+Pasos:
+1. Detecta el stack (HTML, Vue, React, Next, Angular, WordPress, Moodle…) y el fichero de plantilla común que se carga en todas las páginas.
+2. Añade, antes de cerrar el body de esa plantilla, una sola vez:
+   &lt;script src="URL/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
+   &lt;sirvi-feedback endpoint="URL/api/feedback/chat" course-id="COURSE_ID" course-name="NOMBRE"&gt;&lt;/sirvi-feedback&gt;
+3. Si el framework lo necesita, declara sirvi-feedback como elemento personalizado (Vue: isCustomElement; Angular: CUSTOM_ELEMENTS_SCHEMA).
+4. Busca el punto donde el alumno termina un módulo y llama a
+   window.SirviFeedback?.moduleCompleted({ id: 'id-del-modulo', name: 'Nombre' })
+   El id solo admite minúsculas, números y guiones (máx. 64).
+5. Si hay Content Security Policy, añade el dominio del servidor a script-src y connect-src.
+6. No escribas ninguna API key en el código: el servidor ya la tiene. No modifiques el widget.
+7. Verifica: curl del /healthz y del /widget/sirvi-feedback.js del servidor; arranca la web y comprueba que aparece la mascota y que el POST al chat responde 200.
+8. Dime qué ficheros has cambiado y qué tengo que hacer yo: añadir el origen de la web a ALLOWED_ORIGINS en el servidor y redesplegar.</code></pre>
+        <p class="callout tip">
+          <strong>Para agentes que leen skills:</strong> en este repositorio hay una skill con los
+          mismos pasos y más detalle,
+          <code>.agents/skills/integrate-feedback-widget/SKILL.md</code>. Cópiala a
+          <code>.claude/skills/</code>, <code>.agents/skills/</code> o la carpeta que use tu agente.
+        </p>
+      </section>
+
+      <footer>
+        Feedback Chatbot · Sirviendo Código · LeanMind ·
+        <a href="index.html">Visión general</a> ·
+        <a href="https://github.com/lean-mind/feedback-chatbot">lean-mind/feedback-chatbot</a>.
+      </footer>
+    </main>
+  </body>
+</html>

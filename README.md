@@ -5,22 +5,29 @@ curso incrusta el Web Component `<sirvi-feedback>`; un pequeño servidor en Go g
 del modelo (DeepSeek por defecto), habla con él, almacena el feedback estructurado y sirve el bundle del
 widget.
 
-Visión general, diagramas y guía de integración: [`docs/index.html`](docs/index.html).
+Documentación (abre los `.html` con doble clic; son autocontenidos):
+
+| Para…                                                                                                                                            | Mira                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Entender el producto, los diagramas y la arquitectura                                                                                            | [`docs/index.html`](docs/index.html)                               |
+| **Integrar el chatbot en la web de un curso** (paso a paso, por tecnología, con solución de problemas y un texto para dárselo a un agente de IA) | [`docs/integracion.html`](docs/integracion.html)                   |
+| Conseguir la API key y conectar el modelo                                                                                                        | [`docs/guia-conectar-modelo.html`](docs/guia-conectar-modelo.html) |
+| Referencia técnica: API, variables, despliegue, desarrollo                                                                                       | este README                                                        |
 
 > Repositorio: [`lean-mind/feedback-chatbot`](https://github.com/lean-mind/feedback-chatbot).
 > No depende de ninguna web de curso: cada curso lo carga con una etiqueta `<script>`, como
 > cualquier otra web. El nombre «Sirvi» (la mascota) sigue en la etiqueta `<sirvi-feedback>`, en
 > `window.SirviFeedback` y en las variables `--sirvi-*`, que son contrato público.
 
-| Directorio   | Contenido                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador del LLM y almacén de informes.                                 |
-| `widget/`    | Custom element de Vue compilado en un único `sirvi-feedback.js`, más una página de demo.                                  |
-| `docs/`      | Landing con diagramas (`index.html`), guía para conectar el modelo y registro histórico de la migración (`MIGRACION.md`). |
-| `odd/`       | Especificaciones y registro de decisiones de cada funcionalidad (`odd/tasks/*.md`).                                       |
-| `.agents/`   | Skills para agentes de IA. `.claude/`, `.codex/` y `.github/skills/` son symlinks a `.agents/skills/`.                    |
-| `.github/`   | CI (`workflows/ci.yml`): tests del servidor, comprobaciones del widget y build de la imagen.                              |
-| `Dockerfile` | Una sola imagen con el servidor y el widget, lista para Coolify.                                                          |
+| Directorio   | Contenido                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador del LLM y almacén de informes.                                                                                  |
+| `widget/`    | Custom element de Vue compilado en un único `sirvi-feedback.js`, más una página de demo.                                                                                   |
+| `docs/`      | Landing con diagramas, guía de integración, guía para conectar el modelo y registro histórico de la migración.                                                             |
+| `odd/`       | Especificaciones y registro de decisiones de cada funcionalidad (`odd/tasks/*.md`).                                                                                        |
+| `.agents/`   | Skills para agentes de IA (marca, servidor Go, contrato del widget e integración en otra web). `.claude/`, `.codex/` y `.github/skills/` son symlinks a `.agents/skills/`. |
+| `.github/`   | CI (`workflows/ci.yml`): tests del servidor, comprobaciones del widget y build de la imagen.                                                                               |
+| `Dockerfile` | Una sola imagen con el servidor y el widget, lista para Coolify.                                                                                                           |
 
 ```
 página del curso ──<script>──▶ /widget/sirvi-feedback.js
@@ -61,6 +68,17 @@ window.SirviFeedback.open()
 
 Cada invitación aparece una sola vez por curso y navegador (`localStorage`), aunque el alumno
 no la abra ni la descarte.
+
+El `id` de cada módulo sigue la misma regla que `course-id`: minúsculas, números y guiones (máx. 64).
+Con otro formato (`'Tema 3'`, `tema_3`) el servidor responde `400 invalid-request`.
+
+Si el alumno tiene un problema, el widget se lo explica según la causa: sin conexión, demasiados
+mensajes seguidos (`429`) o error del servidor. Siempre con un icono ⚠ y `role="alert"`.
+
+**Guía completa de integración** (pasos, Vue, React, Angular, WordPress, solución de problemas):
+[`docs/integracion.html`](docs/integracion.html). Para que **un agente de IA** lo implemente en la
+web de un curso, copia la skill [`integrate-feedback-widget`](.agents/skills/integrate-feedback-widget/SKILL.md)
+a ese repositorio, o pásale el texto que hay al final de la guía.
 
 Para adaptar el aspecto, sobrescribe sus variables desde la página (la lista completa está en
 `widget/src/tokens.css`):
@@ -242,6 +260,10 @@ otro proveedor compatible con OpenAI es añadir un preset en `server/internal/ll
 
 A tener en cuenta:
 
+- El límite de peticiones es **por IP**: en un aula o una oficina todos los alumnos comparten
+  IP y pueden agotarlo. Ajusta `RATE_LIMIT_PER_MINUTE` según el uso real.
+- `POST /api/feedback/events` no lleva autenticación (lo llama el navegador), así que quien
+  conozca la URL puede falsear cifras del embudo. Los informes y las notas no se ven afectados.
 - `reports.jsonl` sirve para una sola instancia. Antes de tener varias réplicas, pasa el
   almacenamiento a una base de datos (implementando `feedback.ReportStore`).
 - Si hay Cloudflare u otro proxy delante de Coolify, la última entrada de `X-Forwarded-For` es

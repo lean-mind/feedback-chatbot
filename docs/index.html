@@ -950,6 +950,11 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
 
       <section id="integrar" aria-labelledby="integrar-title">
         <h2 id="integrar-title">Integrarlo en otra web</h2>
+        <p class="callout tip">
+          <strong>Guía completa:</strong> pasos, ejemplos por tecnología, solución de problemas y un
+          texto para pedírselo a un agente de IA en
+          <a href="integracion.html">Integrar el chatbot en otra web</a>. Aquí tienes el resumen.
+        </p>
         <ol class="steps">
           <li>
             <strong>Autoriza el dominio.</strong> Añade el origen de la web a
@@ -1176,7 +1181,7 @@ window.SirviFeedback?.open()</code></pre>
         <pre><code>feedback-chatbot/
 ├── server/      Go: API, prompt, adaptadores (go test -race ./...)
 ├── widget/      Web Component: build ➜ dist/sirvi-feedback.js · demo en npm run dev
-├── docs/        esta página, guía del modelo y registro de la migración
+├── docs/        esta página, guía de integración, guía del modelo y registro de la migración
 ├── .agents/     skills para agentes de IA (symlinks en .claude, .codex, .github)
 ├── odd/         especificaciones y decisiones por funcionalidad
 ├── Dockerfile   servidor + widget en una imagen
