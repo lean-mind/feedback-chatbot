@@ -10,6 +10,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/leanmind/sirvi-feedback/internal/feedback"
@@ -76,17 +77,24 @@ func (c *Client) Model() string { return c.model }
 
 type completionResponse struct {
 	Choices []struct {
-		Message struct {
+		FinishReason string `json:"finish_reason"`
+		Message      struct {
 			Content string `json:"content"`
 		} `json:"message"`
 	} `json:"choices"`
+	Usage struct {
+		CompletionTokens        int `json:"completion_tokens"`
+		CompletionTokensDetails struct {
+			ReasoningTokens int `json:"reasoning_tokens"`
+		} `json:"completion_tokens_details"`
+	} `json:"usage"`
 }
 
 func (c *Client) Complete(ctx context.Context, systemPrompt string, messages []feedback.Message) (string, error) {
 	request := map[string]any{
 		"model":           c.model,
 		"temperature":     0.7,
-		"max_tokens":      1024,
+		"max_tokens":      2048,
 		"response_format": map[string]string{"type": "json_object"},
 		"messages":        append([]feedback.Message{{Role: "system", Content: systemPrompt}}, messages...),
 	}
@@ -124,5 +132,13 @@ func (c *Client) Complete(ctx context.Context, systemPrompt string, messages []f
 	if len(completion.Choices) == 0 {
 		return "", fmt.Errorf("%s returned no choices", c.provider.Name)
 	}
-	return completion.Choices[0].Message.Content, nil
+	choice := completion.Choices[0]
+	// Blank content means the JSON mode discarded invalid output; "length" means it was cut.
+	// Both are worth a retry, and the details tell why it happened without logging content.
+	if strings.TrimSpace(choice.Message.Content) == "" || choice.FinishReason == "length" {
+		return "", fmt.Errorf("%w: %s gave unusable content (finish_reason=%s completion_tokens=%d reasoning_tokens=%d)",
+			feedback.ErrInvalidModelOutput, c.provider.Name, choice.FinishReason,
+			completion.Usage.CompletionTokens, completion.Usage.CompletionTokensDetails.ReasoningTokens)
+	}
+	return choice.Message.Content, nil
 }

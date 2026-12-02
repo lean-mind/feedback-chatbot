@@ -98,6 +98,33 @@ describe('SirviFeedback', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('No he podido conectar')
   })
 
+  it('gives a failed message back to the input so resending does not duplicate it', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 502 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ reply: '¿Algo más?', feedback: null, conversationComplete: false }),
+          { status: 200 },
+        ),
+      )
+    vi.stubGlobal('fetch', fetchMock)
+    render(SirviFeedback, { props: course })
+    await openAndSend('Quiero hacer agentes')
+
+    await screen.findByRole('alert')
+    const input = screen.getByLabelText('Tu mensaje para Sirvi') as HTMLTextAreaElement
+    expect(input.value).toBe('Quiero hacer agentes')
+    expect(screen.queryByText('Quiero hacer agentes', { selector: '.is-user' })).toBeNull()
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+    await screen.findByText('¿Algo más?')
+    expect(screen.getAllByText('Quiero hacer agentes', { selector: '.is-user' })).toHaveLength(1)
+    expect(screen.queryByRole('alert')).toBeNull()
+    const retried = JSON.parse((fetchMock.mock.calls[1] as [string, RequestInit])[1].body as string)
+    expect(retried.messages.filter((m: { role: string }) => m.role === 'user')).toHaveLength(1)
+  })
+
   it('does not repeat a dismissed invitation for the same course', async () => {
     const first = render(SirviFeedback, { props: course })
     await fireEvent.click(screen.getByRole('button', { name: 'Descartar la invitación' }))

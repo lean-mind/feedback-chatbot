@@ -2,7 +2,9 @@ package feedback
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -154,10 +156,34 @@ func TestSystemPromptDescribesTheCourseAndMoment(t *testing.T) {
 	}
 }
 
+func TestSystemPromptGivesAValidJSONExample(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	_, example, found := strings.Cut(prompt, "Example of a valid answer:\n")
+	if !found {
+		t.Fatal("prompt has no JSON example")
+	}
+	example, _, _ = strings.Cut(example, "\n")
+	var parsed struct {
+		Reply                string         `json:"reply"`
+		ConversationComplete *bool          `json:"conversationComplete"`
+		Feedback             map[string]any `json:"feedback"`
+	}
+	if err := json.Unmarshal([]byte(example), &parsed); err != nil {
+		t.Fatalf("example is not valid JSON (JSON modes blank invalid output): %v\n%s", err, example)
+	}
+	if parsed.Reply == "" || parsed.ConversationComplete == nil || parsed.Feedback == nil {
+		t.Fatalf("example misses fields: %+v", parsed)
+	}
+	if _, err := ParseModelTurn(example, validConversation().Context); err != nil {
+		t.Fatalf("example is rejected by the parser: %v", err)
+	}
+}
+
 type fakeModel struct {
 	reply    string
 	replies  []string
 	err      error
+	errs     []error
 	calls    int
 	system   string
 	messages []Message
@@ -167,10 +193,14 @@ type fakeModel struct {
 func (m *fakeModel) Complete(_ context.Context, system string, messages []Message) (string, error) {
 	m.calls++
 	m.system, m.messages = system, messages
+	err := m.err
+	if len(m.errs) > 0 {
+		err, m.errs = m.errs[0], m.errs[1:]
+	}
 	if len(m.replies) > 0 {
 		next := m.replies[0]
 		m.replies = m.replies[1:]
-		return next, m.err
+		return next, err
 	}
 	return m.reply, m.err
 }
@@ -233,6 +263,16 @@ func TestServiceReply(t *testing.T) {
 
 		if !errors.Is(err, ErrInvalidModelOutput) || model.calls != 2 {
 			t.Fatalf("err = %v calls = %d", err, model.calls)
+		}
+	})
+
+	t.Run("retries when the model adapter reports invalid output", func(t *testing.T) {
+		model := &fakeModel{replies: []string{"", `{"reply":"Hola"}`}}
+		model.errs = []error{fmt.Errorf("%w: blank content", ErrInvalidModelOutput), nil}
+		turn, err := NewService(model, &fakeStore{}, time.Now).Reply(context.Background(), validConversation())
+
+		if err != nil || turn.Reply != "Hola" || model.calls != 2 {
+			t.Fatalf("turn = %+v err = %v calls = %d", turn, err, model.calls)
 		}
 	})
 

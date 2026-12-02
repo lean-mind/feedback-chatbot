@@ -38,13 +38,25 @@ func SystemPrompt(ctx Context) string {
 		"- Never pressure. If the student does not want to talk, thank them and close.",
 		"- Do not teach course content or solve exercises; gently redirect to feedback.",
 		"- After 3 to 6 student answers, or when the student wants to stop, wrap up and thank them.",
-		"Output format: reply ONLY with a JSON object, no markdown, with this shape:",
-		`{"reply": string, "conversationComplete": boolean, "feedback": null | {`,
-		`  "expectations": string[], "concerns": string[], "highlights": string[], "painPoints": string[],`,
-		`  "suggestions": string[], "experienceLevel": "beginner"|"intermediate"|"advanced"|"unknown",`,
-		`  "sentiment": "positive"|"neutral"|"negative"|"mixed", "satisfaction": 1-5 or null, "summary": string }}`,
-		`"feedback" stays null until you have learned something actionable. When you have, fill it with ` +
-			"everything learned so far in the whole conversation (write its values in Spanish, " +
-			"paraphrased, no invented facts).",
+		// JSON modes (DeepSeek) blank any output that is not valid JSON, so the model needs a
+		// real example to copy, not a pseudo-schema.
+		"Output format: answer ONLY with one valid json object, no markdown, no text around it.",
+		"Example of a valid answer:",
+		jsonExample,
+		"Field rules:",
+		`- "reply": your message to the student.`,
+		`- "conversationComplete": true only when you have said goodbye.`,
+		`- "feedback": null until you have learned something actionable. Then an object with ` +
+			"everything learned so far in the whole conversation (values in Spanish, paraphrased, no " +
+			"invented facts). Use [] for lists with nothing to say.",
+		`- "experienceLevel": one of "beginner", "intermediate", "advanced", "unknown".`,
+		`- "sentiment": one of "positive", "neutral", "negative", "mixed".`,
+		`- "satisfaction": an integer from 1 to 5, or null if the student did not say.`,
 	}, "\n")
 }
+
+const jsonExample = `{"reply": "¡Qué buen objetivo! ¿Has trabajado antes con algo parecido?", ` +
+	`"conversationComplete": false, "feedback": {"expectations": ["Implantar un flujo de trabajo ` +
+	`con agentes en su empresa"], "concerns": [], "highlights": [], "painPoints": [], ` +
+	`"suggestions": [], "experienceLevel": "unknown", "sentiment": "positive", ` +
+	`"satisfaction": null, "summary": "Quiere aplicar lo aprendido en su empresa."}}`

@@ -119,6 +119,9 @@ async function send() {
     if (turn.feedback) feedbackSaved.value = true
     isComplete.value = turn.conversationComplete
   } catch {
+    // Give the message back to the input: resending it must not duplicate it in the history.
+    conversation.value.pop()
+    if (draft.value.trim() === '') draft.value = text
     hasError.value = true
   } finally {
     isSending.value = false

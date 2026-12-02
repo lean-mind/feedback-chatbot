@@ -53,6 +53,9 @@ func (s *Service) Reply(ctx context.Context, conversation Conversation) (Turn, e
 
 func (s *Service) askModel(ctx context.Context, conversation Conversation) (Turn, error) {
 	raw, err := s.model.Complete(ctx, SystemPrompt(conversation.Context), conversation.Messages)
+	if errors.Is(err, ErrInvalidModelOutput) {
+		return Turn{}, err
+	}
 	if err != nil {
 		return Turn{}, fmt.Errorf("%w: %v", ErrModelUnavailable, err)
 	}

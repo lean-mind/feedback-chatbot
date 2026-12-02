@@ -3,8 +3,10 @@ package llm
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/leanmind/sirvi-feedback/internal/feedback"
@@ -117,5 +119,40 @@ func TestProviderByName(t *testing.T) {
 	}
 	if _, ok := ProviderByName("acme"); ok {
 		t.Error("unknown provider must not resolve")
+	}
+}
+
+func TestCompleteReportsBlankOrTruncatedOutputAsInvalid(t *testing.T) {
+	tests := []struct {
+		name       string
+		response   string
+		wantDetail string
+	}{
+		{
+			name:       "blank content (JSON mode replaces invalid JSON with spaces)",
+			response:   `{"choices":[{"finish_reason":"stop","message":{"content":"   "}}],"usage":{"completion_tokens":180}}`,
+			wantDetail: "finish_reason=stop",
+		},
+		{
+			name:       "truncated by max_tokens",
+			response:   `{"choices":[{"finish_reason":"length","message":{"content":"{\"reply\":\"Ho"}}],"usage":{"completion_tokens":2048,"completion_tokens_details":{"reasoning_tokens":1900}}}`,
+			wantDetail: "reasoning_tokens=1900",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server, _ := fakeProvider(t, http.StatusOK, tt.response)
+			provider := DeepSeek
+			provider.BaseURL = server.URL
+
+			_, err := New(provider, "key", "").Complete(context.Background(), "s", nil)
+
+			if !errors.Is(err, feedback.ErrInvalidModelOutput) {
+				t.Fatalf("err = %v, want ErrInvalidModelOutput so the service retries", err)
+			}
+			if !strings.Contains(err.Error(), tt.wantDetail) {
+				t.Fatalf("err = %q, want it to explain %q", err, tt.wantDetail)
+			}
+		})
 	}
 }
