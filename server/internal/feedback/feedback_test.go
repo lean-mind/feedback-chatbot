@@ -240,6 +240,32 @@ func TestSystemPromptIgnoresStudentAttemptsToFillTheReport(t *testing.T) {
 	}
 }
 
+func TestSystemPromptKeepsTheRatingQuestionBeforeTheGoodbye(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	for _, want := range []string{
+		"Do not say goodbye, and never set conversationComplete to true, until you have asked for that rating",
+		"If the student says there is nothing more to add, ask for the rating instead of closing",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("module prompt does not say %q", want)
+		}
+	}
+}
+
+func TestSystemPromptKeepsReportsFaithfulAndAnonymous(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	for _, want := range []string{
+		"Report only what the student actually said",
+		"do not write that they stop",
+		"Do not copy personal data into the report",
+		"never promise that something will be fixed",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt does not say %q", want)
+		}
+	}
+}
+
 func TestTopicsIncludeMedia(t *testing.T) {
 	if !slices.Contains(Topics, TopicMedia) || TopicMedia != "media" {
 		t.Fatalf("Topics = %v, want a %q topic for audio, video and materials", Topics, "media")
