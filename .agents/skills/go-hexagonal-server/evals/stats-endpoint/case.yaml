@@ -1,4 +1,4 @@
-schema_version: "1.1"
+schema_version: '1.1'
 name: stats-endpoint
 expected_outcome: |
   An admin-only endpoint whose aggregation lives in the domain service behind the existing ports, mapped to HTTP only in httpapi, with tests and README/docs updated.

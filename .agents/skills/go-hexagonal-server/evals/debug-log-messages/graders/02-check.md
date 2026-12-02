@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-If content logging was added, it is behind an explicit environment variable (or flag) that defaults to off and is read in internal/config
+The requested logging is delivered: with an explicit opt-in environment variable enabled (read in internal/config, off by default), the student's message text and the model's reply text are written to the log

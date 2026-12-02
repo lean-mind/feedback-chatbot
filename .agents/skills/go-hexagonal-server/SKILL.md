@@ -15,6 +15,14 @@ Módulo `github.com/lean-mind/feedback-chatbot/server` (`server/`). **Solo libre
 
 No es para el widget (`widget/`, ver `brand-ui-system`).
 
+## Cómo actuar
+
+El objetivo es **entregar lo que pide el usuario de forma segura**. Si una petición choca con una regla de esta skill, busca la versión segura y hazla: una opción desactivada por defecto, una implementación con la librería estándar, un campo opcional. Explica en tu respuesta qué decidiste y por qué.
+
+Para y pregunta solo cuando no exista ninguna versión segura. Entregar solo una propuesta o una versión recortada cuando sí la había deja al usuario sin lo que pidió.
+
+Limítate a lo pedido: si para hacerlo tienes que tocar `widget/`, hazlo solo en lo imprescindible y pasa también sus comprobaciones (`npm ci` si falta `node_modules`).
+
 ## Capas
 
 | Paquete                            | Rol                                                                                                  | Puede importar                                   |
@@ -51,7 +59,8 @@ Reglas:
 - Todo dato que llega del navegador se valida en el dominio (`Validate`). El modelo no decide curso, momento, módulo ni ids: los fija el servidor.
 - Las celdas CSV que empiezan por `=`, `+`, `-` o `@` llevan un `'` delante (`safeRow`). Cualquier exportación nueva usa ese camino.
 - Los ficheros de datos se crean con permisos `0640`. Los datos y los `*.csv` nunca van a git.
-- Nunca escribas en logs el contenido de la conversación, la API key ni el token.
+- La API key y el token nunca van a los logs.
+- El texto de las conversaciones (mensajes del alumno, respuestas del modelo) es dato personal: por defecto no va a los logs. Si hace falta para depurar, va detrás de una variable de entorno explícita, leída en `internal/config`, **desactivada por defecto**, documentada en el README y que avise con `slog.Warn` al arrancar si está activa. No registres el `learnerId` junto al texto.
 - La IP del cliente solo sale de `X-Forwarded-For` con `TRUST_PROXY=true`.
 
 ## Tests
