@@ -2,7 +2,7 @@
 
 Chatbot de feedback para cursos online, con la mascota de Sirviendo Código. Cualquier web de un
 curso incrusta el Web Component `<sirvi-feedback>`; un pequeño servidor en Go guarda la API key
-de OpenRouter, habla con el modelo, almacena el feedback estructurado y sirve el bundle del
+del modelo (DeepSeek por defecto), habla con él, almacena el feedback estructurado y sirve el bundle del
 widget.
 
 Visión general, diagramas y guía de integración: [`docs/index.html`](docs/index.html).
@@ -14,7 +14,7 @@ Visión general, diagramas y guía de integración: [`docs/index.html`](docs/ind
 
 | Directorio   | Contenido                                                                                                                     |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador de OpenRouter y almacén de informes.                               |
+| `server/`    | Módulo Go (solo librería estándar): API, prompt, adaptador del LLM y almacén de informes.                                     |
 | `widget/`    | Custom element de Vue compilado en un único `sirvi-feedback.js`, más una página de demo.                                      |
 | `docs/`      | Landing con diagramas (`index.html`), guía para conectar el modelo y plan de migración a repositorio propio (`MIGRACION.md`). |
 | `Dockerfile` | Una sola imagen con el servidor y el widget, lista para Coolify.                                                              |
@@ -22,7 +22,7 @@ Visión general, diagramas y guía de integración: [`docs/index.html`](docs/ind
 ```
 página del curso ──<script>──▶ /widget/sirvi-feedback.js
      │
-     └─ <sirvi-feedback> ──POST──▶ /api/feedback/chat ──▶ OpenRouter ──▶ DeepSeek
+     └─ <sirvi-feedback> ──POST──▶ /api/feedback/chat ──▶ API de DeepSeek
                                         │
                                         └─▶ /data/reports.jsonl ◀── GET /api/feedback/reports (admin)
 ```
@@ -77,8 +77,8 @@ sirvi-feedback {
 | `GET`  | `/widget/sirvi-feedback.js`       | Bundle del widget.                                                                                                                      |
 
 Errores del chat: `400 invalid-request`, `403 origin-not-allowed`, `413 request-too-large`,
-`429 rate-limited`, `502 upstream` (key, créditos o ID de modelo) y `502 invalid-model-output`
-(el modelo no respondió con el JSON esperado).
+`429 rate-limited`, `502 upstream` (key no válida, sin saldo o ID de modelo incorrecto) y
+`502 invalid-model-output` (el modelo no respondió con el JSON esperado ni tras un reintento).
 
 ```bash
 curl -H "Authorization: Bearer $ADMIN_TOKEN" \
@@ -87,17 +87,31 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 
 ## Configuración
 
-| Variable                | Por defecto                    | Descripción                                                                                                                         |
-| ----------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENROUTER_API_KEY`    | — (obligatoria)                | Key de OpenRouter. Solo en tiempo de ejecución: nunca la expongas en el build.                                                      |
-| `ALLOWED_ORIGINS`       | — (obligatoria)                | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web. |
-| `OPENROUTER_MODEL`      | `deepseek/deepseek-chat`       | Cualquier ID de modelo de OpenRouter que acepte `response_format`.                                                                  |
-| `ADMIN_TOKEN`           | vacío                          | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                            |
-| `RATE_LIMIT_PER_MINUTE` | `20`                           | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                               |
-| `TRUST_PROXY`           | `false` (`true` en la imagen)  | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                  |
-| `DATA_DIR`              | `/data`                        | Dónde se escribe `reports.jsonl`. Monta aquí un volumen persistente.                                                                |
-| `WIDGET_DIR`            | vacío (`/widget` en la imagen) | Sirve el bundle del widget bajo `/widget/`.                                                                                         |
-| `PORT`                  | `8080`                         | Puerto de escucha.                                                                                                                  |
+| Variable                | Por defecto                                                | Descripción                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `LLM_API_KEY`           | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                  |
+| `ALLOWED_ORIGINS`       | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web. |
+| `LLM_PROVIDER`          | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                        |
+| `LLM_MODEL`             | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                 |
+| `LLM_BASE_URL`          | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                        |
+| `ADMIN_TOKEN`           | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                            |
+| `RATE_LIMIT_PER_MINUTE` | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                               |
+| `TRUST_PROXY`           | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                  |
+| `DATA_DIR`              | `/data`                                                    | Dónde se escribe `reports.jsonl`. Monta aquí un volumen persistente.                                                                |
+| `WIDGET_DIR`            | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                         |
+| `PORT`                  | `8080`                                                     | Puerto de escucha.                                                                                                                  |
+
+### Proveedor del modelo
+
+Por defecto el servidor llama directamente a la API de DeepSeek
+(`https://api.deepseek.com/chat/completions`) con `deepseek-flash`. Envía
+`thinking: {"type": "disabled"}`, porque el modo de razonamiento viene activado por defecto y
+en turnos tan cortos solo añade latencia y coste. La key se crea en
+[platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys); la cuenta necesita
+saldo (sin él, DeepSeek responde `402` y el chat devuelve `502 upstream`).
+
+Para usar OpenRouter en su lugar: `LLM_PROVIDER=openrouter` y su key en `LLM_API_KEY`. Añadir
+otro proveedor compatible con OpenAI es añadir un preset en `server/internal/llm/client.go`.
 
 ## Desplegar en Coolify (DigitalOcean)
 
@@ -109,8 +123,8 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
    - **Dockerfile Location:** `/Dockerfile`.
    - **Ports Exposes:** `8080`.
 3. **Domains:** p. ej. `https://feedback.example.com`. Apunta su registro DNS `A` al droplet.
-4. **Environment variables:** `OPENROUTER_API_KEY`, `ALLOWED_ORIGINS`, `ADMIN_TOKEN` y,
-   opcionalmente, `OPENROUTER_MODEL` y `RATE_LIMIT_PER_MINUTE`. Marca `OPENROUTER_API_KEY` y
+4. **Environment variables:** `LLM_API_KEY`, `ALLOWED_ORIGINS`, `ADMIN_TOKEN` y,
+   opcionalmente, `LLM_MODEL` y `RATE_LIMIT_PER_MINUTE`. Marca `LLM_API_KEY` y
    `ADMIN_TOKEN` como **Build time: Not available during build**: la imagen no las necesita.
 5. **Configuration › Persistent Storage › Add › Volume Mount**, con **Destination Path** `/data`.
    Sin él, cada redeploy borra los informes.
@@ -135,7 +149,7 @@ cd widget && npm install && npm run build -- --watch
 
 # Terminal 2: servidor, que sirve el widget compilado
 cd server
-OPENROUTER_API_KEY=sk-or-v1-... \
+LLM_API_KEY=sk-... \
 ALLOWED_ORIGINS=http://127.0.0.1:5180,http://127.0.0.1:5173 \
 DATA_DIR=./.data \
 WIDGET_DIR=../widget/dist \
@@ -153,7 +167,7 @@ Construir la imagen como lo hace Coolify:
 
 ```bash
 docker build -t sirvi-feedback .
-docker run --rm -p 8080:8080 -e OPENROUTER_API_KEY=... -e ALLOWED_ORIGINS='*' sirvi-feedback
+docker run --rm -p 8080:8080 -e LLM_API_KEY=... -e ALLOWED_ORIGINS='*' sirvi-feedback
 ```
 
 Comprobaciones:
@@ -168,7 +182,7 @@ cd widget && npm run typecheck && npm run format:check && npm test
 ```
 cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
 internal/feedback/    dominio: reglas de la conversación, prompt, lectura de la respuesta del modelo, servicio y puertos
-internal/openrouter/  adaptador LanguageModel (chat completions de OpenRouter)
+internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
 internal/reports/     adaptador ReportStore (fichero JSON Lines)
 internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth de administración, ficheros del widget
 internal/config/      variables de entorno

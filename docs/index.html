@@ -406,7 +406,7 @@
             <li>Web Component &lt;sirvi-feedback&gt;</li>
             <li>32 KB gzip</li>
             <li>Servidor Go sin dependencias</li>
-            <li>OpenRouter + DeepSeek</li>
+            <li>API de DeepSeek</li>
             <li>Docker · Coolify</li>
           </ul>
         </div>
@@ -498,8 +498,8 @@
             <title id="d1-title">Componentes de Sirvi feedback</title>
             <desc id="d1-desc">
               La página del curso carga el widget desde el servidor Go y le envía la conversación.
-              El servidor añade la API key, llama a OpenRouter, que usa DeepSeek, y guarda los
-              informes en un volumen. El equipo del curso los lee con un token de administración.
+              El servidor añade la API key, llama a la API de DeepSeek y guarda los informes en un
+              volumen. El equipo del curso los lee con un token de administración.
             </desc>
             <defs>
               <marker
@@ -548,19 +548,17 @@
             <text class="small" x="465" y="144" text-anchor="middle">
               GET /api/feedback/reports
             </text>
-            <text class="small" x="465" y="162" text-anchor="middle">🔑 OPENROUTER_API_KEY</text>
+            <text class="small" x="465" y="162" text-anchor="middle">🔑 LLM_API_KEY</text>
             <rect class="box" x="340" y="220" width="250" height="60" rx="10" />
             <text x="465" y="246" text-anchor="middle">Volumen /data</text>
             <text class="small" x="465" y="265" text-anchor="middle">reports.jsonl</text>
 
             <rect class="box" x="680" y="60" width="200" height="60" rx="10" />
-            <text x="780" y="86" text-anchor="middle">OpenRouter</text>
-            <text class="small" x="780" y="105" text-anchor="middle">enruta el modelo</text>
+            <text x="780" y="86" text-anchor="middle">API de DeepSeek</text>
+            <text class="small" x="780" y="105" text-anchor="middle">deepseek-flash</text>
             <rect class="box" x="680" y="150" width="200" height="60" rx="10" />
-            <text x="780" y="176" text-anchor="middle">DeepSeek</text>
-            <text class="small" x="780" y="195" text-anchor="middle">
-              u otro modelo de OpenRouter
-            </text>
+            <text x="780" y="176" text-anchor="middle">OpenRouter</text>
+            <text class="small" x="780" y="195" text-anchor="middle">alternativa opcional</text>
             <rect class="box" x="680" y="250" width="200" height="60" rx="10" />
             <text x="780" y="276" text-anchor="middle">Equipo del curso</text>
             <text class="small" x="780" y="295" text-anchor="middle">curl / análisis</text>
@@ -570,15 +568,15 @@
             <path class="line" d="M240 171 H300 V130 H336" marker-end="url(#a1)" />
             <text class="small" x="250" y="160">conversación</text>
             <path class="line" d="M590 90 H676" marker-end="url(#a1)" />
-            <path class="line" d="M780 120 V146" marker-end="url(#a1)" />
+            <path class="line muted" d="M590 150 H640 V180 H676" marker-end="url(#a1m)" />
             <path class="line" d="M465 170 V216" marker-end="url(#a1)" />
             <text class="small" x="472" y="198">informe JSON</text>
             <path class="line muted" d="M680 280 H594" marker-end="url(#a1m)" />
             <text class="small" x="606" y="272">token admin</text>
           </svg>
           <figcaption>
-            La API key solo existe en el servidor. El navegador habla con el servidor, nunca con
-            OpenRouter.
+            La API key solo existe en el servidor. El navegador habla con el servidor, nunca con el
+            proveedor del modelo.
           </figcaption>
         </figure>
       </section>
@@ -590,7 +588,7 @@
             <title id="d2-title">Secuencia de un turno de conversación</title>
             <desc id="d2-desc">
               El alumno escribe. El widget envía el contexto y todos los mensajes al servidor. El
-              servidor valida, construye el prompt y llama a OpenRouter. Interpreta el JSON del
+              servidor valida, construye el prompt y llama a DeepSeek. Interpreta el JSON del
               modelo, guarda el informe si lo hay y devuelve la respuesta al widget.
             </desc>
             <defs>
@@ -625,7 +623,7 @@
               <rect class="box teal" x="440" y="10" width="170" height="40" rx="8" />
               <text x="525" y="35" text-anchor="middle">Servidor Go</text>
               <rect class="box" x="700" y="10" width="170" height="40" rx="8" />
-              <text x="785" y="35" text-anchor="middle">OpenRouter</text>
+              <text x="785" y="35" text-anchor="middle">DeepSeek</text>
             </g>
             <path class="life" d="M85 50 V410 M285 50 V410 M525 50 V410 M785 50 V410" />
 
@@ -643,12 +641,12 @@
             <text class="small" x="552" y="208">(curso y módulo como datos)</text>
 
             <path class="line" d="M525 240 H781" marker-end="url(#a2)" />
-            <text class="small" x="535" y="232">chat/completions · JSON mode</text>
+            <text class="small" x="535" y="232">chat/completions · JSON · sin thinking</text>
             <path class="line muted" d="M785 275 H529" marker-end="url(#a2m)" />
             <text class="small" x="600" y="268">{"reply", "feedback"?, …}</text>
 
             <rect class="box" x="540" y="290" width="230" height="56" rx="8" />
-            <text class="small" x="552" y="310">4. interpreta y normaliza el JSON</text>
+            <text class="small" x="552" y="310">4. lee el JSON (reintenta 1 vez)</text>
             <text class="small" x="552" y="327">5. si hay feedback ➜ reports.jsonl</text>
 
             <path class="line muted" d="M525 370 H289" marker-end="url(#a2m)" />
@@ -744,8 +742,8 @@
             <desc id="d4-desc">
               En el centro, el dominio feedback con la conversación, el prompt, el parseo del modelo
               y el servicio, y los puertos LanguageModel y ReportStore. A la izquierda el adaptador
-              HTTP que lo usa. A la derecha los adaptadores OpenRouter y JSONL que implementan los
-              puertos. Debajo, config y cmd conectan todo.
+              HTTP que lo usa. A la derecha los adaptadores LLM y JSONL que implementan los puertos.
+              Debajo, config y cmd conectan todo.
             </desc>
             <defs>
               <marker
@@ -777,7 +775,7 @@
             </text>
 
             <rect class="box" x="690" y="40" width="200" height="80" rx="10" />
-            <text x="790" y="70" text-anchor="middle">internal/openrouter</text>
+            <text x="790" y="70" text-anchor="middle">internal/llm</text>
             <text class="small" x="790" y="92" text-anchor="middle">implementa LanguageModel</text>
             <rect class="box" x="690" y="180" width="200" height="80" rx="10" />
             <text x="790" y="210" text-anchor="middle">internal/reports</text>
@@ -829,10 +827,10 @@
                 <td>Imagen mínima, poca RAM en el droplet y nada que actualizar salvo Go.</td>
               </tr>
               <tr>
-                <td>OpenRouter</td>
+                <td>API de DeepSeek directa, sin razonamiento</td>
                 <td>
-                  Una key para muchos modelos: cambiar de modelo es cambiar
-                  <code>OPENROUTER_MODEL</code>.
+                  Barata y rápida para turnos cortos. El adaptador es compatible con OpenAI: pasar a
+                  OpenRouter es cambiar <code>LLM_PROVIDER</code>.
                 </td>
               </tr>
               <tr>
@@ -994,7 +992,7 @@ window.SirviFeedback?.open()</code></pre>
             </thead>
             <tbody>
               <tr>
-                <td><code>OPENROUTER_API_KEY</code></td>
+                <td><code>LLM_API_KEY</code></td>
                 <td>Obligatoria. Solo en tiempo de ejecución, nunca en el build.</td>
               </tr>
               <tr>
@@ -1006,8 +1004,11 @@ window.SirviFeedback?.open()</code></pre>
                 <td>Activa la lectura de informes. Largo y aleatorio.</td>
               </tr>
               <tr>
-                <td><code>OPENROUTER_MODEL</code></td>
-                <td>Por defecto <code>deepseek/deepseek-chat</code>.</td>
+                <td><code>LLM_MODEL</code></td>
+                <td>
+                  Por defecto <code>deepseek-flash</code>. <code>LLM_PROVIDER=openrouter</code> para
+                  usar OpenRouter.
+                </td>
               </tr>
               <tr>
                 <td><code>RATE_LIMIT_PER_MINUTE</code></td>
@@ -1017,8 +1018,8 @@ window.SirviFeedback?.open()</code></pre>
           </table>
         </div>
         <p>
-          Paso a paso en el <a href="../README.md">README</a>. Para conseguir la key de OpenRouter,
-          la <a href="guia-conectar-modelo.html">guía de conexión del modelo</a>.
+          Paso a paso en el <a href="../README.md">README</a>. Para conseguir la key de DeepSeek, la
+          <a href="guia-conectar-modelo.html">guía de conexión del modelo</a>.
         </p>
       </section>
 
@@ -1026,7 +1027,8 @@ window.SirviFeedback?.open()</code></pre>
         <h2 id="seguridad-title">Seguridad y límites</h2>
         <ul>
           <li>
-            <strong>API key</strong> solo en el servidor; el navegador nunca habla con OpenRouter.
+            <strong>API key</strong> solo en el servidor; el navegador nunca habla con el proveedor
+            del modelo.
           </li>
           <li>
             <strong>CORS</strong> con lista de dominios permitidos; el resto recibe
@@ -1076,7 +1078,7 @@ window.SirviFeedback?.open()</code></pre>
         <pre><code># 1. Servidor (sirve el widget de widget/dist)
 cd widget &amp;&amp; npm install &amp;&amp; npm run build
 cd ../server
-OPENROUTER_API_KEY=sk-or-v1-… ALLOWED_ORIGINS=http://127.0.0.1:5180 \
+LLM_API_KEY=sk-… ALLOWED_ORIGINS=http://127.0.0.1:5180 \
 DATA_DIR=./.data WIDGET_DIR=../widget/dist go run ./cmd/sirvi-feedback
 
 # 2. Página de demo que incrusta el widget

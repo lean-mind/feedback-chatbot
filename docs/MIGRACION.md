@@ -178,7 +178,7 @@ Después:
 
 ## Cosas a tener en cuenta
 
-- **Secretos:** `OPENROUTER_API_KEY` y `ADMIN_TOKEN` viven solo en Coolify. Comprueba que no
+- **Secretos:** `LLM_API_KEY` y `ADMIN_TOKEN` viven solo en Coolify. Comprueba que no
   haya ningún `.env` con valores reales en ninguno de los dos repos antes de hacer push.
 - **Caché del widget:** el servidor manda `Cache-Control: public, max-age=300`. Tras un
   despliegue, los alumnos pueden tardar hasta 5 minutos en recibir la nueva versión. Si algún

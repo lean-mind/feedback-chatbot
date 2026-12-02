@@ -295,9 +295,8 @@
         <div>
           <h1>Conectar el chatbot de feedback a un modelo</h1>
           <p class="lead">
-            De cero a Sirvi hablando con DeepSeek en 8 pasos: cuenta, key, servidor y widget. Vamos
-            con
-            <strong>OpenRouter</strong>: una sola cuenta y una sola key para muchos modelos.
+            De cero a Sirvi hablando con DeepSeek en 8 pasos: cuenta, key, servidor y widget. Usamos
+            la <strong>API de DeepSeek</strong> directamente; OpenRouter queda como alternativa.
           </p>
         </div>
       </header>
@@ -307,8 +306,8 @@
         <svg class="flow" viewBox="0 0 820 200" role="img" aria-labelledby="flow-desc">
           <desc id="flow-desc">
             El widget sirvi-feedback envía la conversación a /api/feedback/chat. El servidor Go
-            añade la API key y la reenvía a OpenRouter, que llama a DeepSeek. La respuesta vuelve
-            como JSON y el feedback se guarda en reports.jsonl.
+            añade la API key y la reenvía a la API de DeepSeek. La respuesta vuelve como JSON y el
+            feedback se guarda en reports.jsonl.
           </desc>
           <defs>
             <marker
@@ -332,31 +331,34 @@
           <text class="muted" x="325" y="86" text-anchor="middle">/api/feedback/chat</text>
           <text class="muted" x="325" y="104" text-anchor="middle">🔑 añade la API key</text>
 
-          <rect class="box" x="470" y="40" width="150" height="78" rx="12" />
-          <text x="545" y="72" text-anchor="middle">OpenRouter</text>
-          <text class="muted" x="545" y="94" text-anchor="middle">enruta el modelo</text>
-
-          <rect class="box" x="670" y="40" width="140" height="78" rx="12" />
-          <text x="740" y="72" text-anchor="middle">DeepSeek</text>
-          <text class="muted" x="740" y="94" text-anchor="middle">el LLM</text>
+          <rect class="box" x="470" y="40" width="340" height="78" rx="12" />
+          <text x="640" y="66" text-anchor="middle">API de DeepSeek</text>
+          <text class="muted" x="640" y="86" text-anchor="middle">
+            api.deepseek.com · deepseek-flash
+          </text>
+          <text class="muted" x="640" y="104" text-anchor="middle">
+            modo JSON, sin razonamiento
+          </text>
 
           <path class="arrow" d="M180 70 H226" marker-end="url(#head)" />
           <path class="arrow" d="M420 70 H466" marker-end="url(#head)" />
-          <path class="arrow" d="M620 70 H666" marker-end="url(#head)" />
 
           <path class="arrow" d="M325 118 V160 H180" marker-end="url(#head)" />
           <text class="muted" x="335" y="150">feedback JSON ➜ /data/reports.jsonl</text>
         </svg>
         <p class="callout tip">
           <strong>Clave:</strong> la API key vive solo en el servidor Go (variable de entorno
-          <code>OPENROUTER_API_KEY</code>). El navegador nunca la ve.
+          <code>LLM_API_KEY</code>). El navegador nunca la ve.
         </p>
       </section>
 
       <section aria-labelledby="s1">
-        <h2 id="s1"><span class="step-number">1</span>Crea tu cuenta en OpenRouter</h2>
+        <h2 id="s1"><span class="step-number">1</span>Crea tu cuenta en DeepSeek</h2>
         <ol>
-          <li>Entra en <a href="https://openrouter.ai/sign-up">openrouter.ai/sign-up</a>.</li>
+          <li>
+            Entra en <a href="https://platform.deepseek.com">platform.deepseek.com</a>, la
+            plataforma para desarrolladores de DeepSeek.
+          </li>
           <li>
             Regístrate con el método que te ofrezca la página y confirma tu correo si te lo pide.
           </li>
@@ -364,68 +366,50 @@
       </section>
 
       <section aria-labelledby="s2">
-        <h2 id="s2"><span class="step-number">2</span>Carga créditos (o usa un modelo gratis)</h2>
+        <h2 id="s2"><span class="step-number">2</span>Recarga saldo</h2>
         <p>
-          Ve a <a href="https://openrouter.ai/settings/credits">Settings › Credits</a> y añade
-          saldo. Pagas lo que gastas, sin cuota fija. OpenRouter cobra una comisión del
-          <strong>5,5 %</strong> al comprar créditos; el uso del modelo va a precio del proveedor.
-        </p>
-        <p>
-          Para el PoC unos pocos dólares dan para muchísimas conversaciones: DeepSeek V3 cuesta en
-          torno a <strong>0,26 $ por millón de tokens de entrada</strong> y menos de 1,1 $ por
-          millón de salida, según el proveedor.
+          La API es de prepago: sin saldo, DeepSeek responde <code>402 Insufficient Balance</code>
+          y el chat no funciona. Recarga desde la plataforma; pagas lo que gastas.
         </p>
         <div class="table-wrap">
           <table>
             <caption class="lead" style="text-align: left; padding-bottom: 0.4rem">
-              ¿Sin tarjeta? Los modelos con sufijo
-              <code>:free</code>
-              son gratis, con estos límites:
+              Precio de
+              <code>deepseek-flash</code>
+              por millón de tokens (fuera de hora punta / en hora punta):
             </caption>
             <thead>
               <tr>
-                <th>Créditos comprados (histórico)</th>
-                <th>Peticiones/minuto</th>
-                <th>Peticiones/día</th>
+                <th>Entrada (en caché)</th>
+                <th>Entrada (sin caché)</th>
+                <th>Salida</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Menos de 10</td>
-                <td>20</td>
-                <td>50</td>
-              </tr>
-              <tr>
-                <td>10 o más</td>
-                <td>20</td>
-                <td>1000</td>
+                <td>0,003 $ / 0,006 $</td>
+                <td>0,15 $ / 0,30 $</td>
+                <td>0,60 $ / 1,20 $</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p class="callout">
-          <strong>Ojo:</strong> con 50 peticiones al día te quedas corto enseguida: cada mensaje del
-          alumno es una petición. Para probar con gente real, carga créditos.
+        <p>
+          Hora punta: de lunes a viernes, de 01:00 a 04:00 y de 06:00 a 10:00 UTC. Para un PoC, unos
+          pocos dólares dan para muchísimas conversaciones: cada turno son unos pocos miles de
+          tokens como mucho.
         </p>
       </section>
 
       <section aria-labelledby="s3">
-        <h2 id="s3"><span class="step-number">3</span>Elige el modelo y copia su ID</h2>
-        <ol>
-          <li>
-            Abre la ficha del modelo:
-            <a href="https://openrouter.ai/deepseek/deepseek-chat"
-              >openrouter.ai/deepseek/deepseek-chat</a
-            >
-            (DeepSeek V3).
-          </li>
-          <li>Copia su <strong>ID</strong>, el texto con barra que aparece bajo el nombre:</li>
-        </ol>
-        <pre><code>deepseek/deepseek-chat</code></pre>
+        <h2 id="s3"><span class="step-number">3</span>Elige el modelo</h2>
+        <p>El servidor usa por defecto:</p>
+        <pre><code>deepseek-flash</code></pre>
         <p>
-          Puedes usar cualquier otro modelo del <a href="https://openrouter.ai/models">catálogo</a>:
-          solo cambia el ID. Elige uno que acepte el parámetro <code>response_format</code>, porque
-          el bot exige que el modelo responda en JSON.
+          Es el más barato y rápido, y admite salida JSON, que el bot necesita. La alternativa es
+          <code>deepseek-v4-pro</code>, más capaz y más cara; para conversaciones de feedback no
+          compensa. El servidor desactiva el modo de razonamiento (<em>thinking</em>), que DeepSeek
+          activa por defecto, porque en turnos tan cortos solo añade espera y coste.
         </p>
       </section>
 
@@ -433,19 +417,17 @@
         <h2 id="s4"><span class="step-number">4</span>Crea la API key</h2>
         <ol>
           <li>
-            Ve a <a href="https://openrouter.ai/keys">openrouter.ai/keys</a> y crea una key nueva.
+            Ve a
+            <a href="https://platform.deepseek.com/api_keys">platform.deepseek.com/api_keys</a> y
+            crea una key nueva.
           </li>
-          <li>Ponle un nombre reconocible, por ejemplo <code>sirvi-feedback-poc</code>.</li>
-          <li>
-            <strong>Fija un límite de crédito</strong> (por ejemplo 2 $). Si la key se filtra, el
-            daño queda acotado.
-          </li>
-          <li>Copia la key y guárdala ya en un lugar seguro. Tiene esta forma:</li>
+          <li>Ponle un nombre reconocible, por ejemplo <code>sirvi-feedback</code>.</li>
+          <li>Copia la key y guárdala ya en un lugar seguro.</li>
         </ol>
-        <pre><code>sk-or-v1-…</code></pre>
         <p class="callout">
           <strong>Trátala como una contraseña.</strong> No la pegues en Slack, en un commit ni en el
-          código del frontend. Si se te escapa, bórrala en la misma página y crea otra.
+          código del frontend. Si se te escapa, bórrala en la misma página y crea otra. Recarga solo
+          el saldo que estés dispuesto a gastar: es tu límite real.
         </p>
       </section>
 
@@ -454,7 +436,7 @@
         <p>Necesitas Go y Node instalados. Desde <code>sirvi-feedback/</code>:</p>
         <pre><code>(cd widget &amp;&amp; npm install &amp;&amp; npm run build)
 cd server
-OPENROUTER_API_KEY=sk-or-v1-tu-key-aquí \
+LLM_API_KEY=sk-tu-key-aquí \
 ALLOWED_ORIGINS=http://127.0.0.1:5173 \
 DATA_DIR=./.data \
 WIDGET_DIR=../widget/dist \
@@ -464,9 +446,7 @@ go run ./cmd/sirvi-feedback</code></pre>
             <code>ALLOWED_ORIGINS</code> son las webs que pueden usar el chat. Cualquier otra recibe
             un <code>403</code>.
           </li>
-          <li>
-            Si no pones <code>OPENROUTER_MODEL</code>, se usa <code>deepseek/deepseek-chat</code>.
-          </li>
+          <li>Si no pones <code>LLM_MODEL</code>, se usa <code>deepseek-flash</code>.</li>
           <li><code>server/.data</code> está en <code>.gitignore</code>.</li>
         </ul>
       </section>
@@ -474,13 +454,13 @@ go run ./cmd/sirvi-feedback</code></pre>
       <section aria-labelledby="s6">
         <h2 id="s6"><span class="step-number">6</span>Prueba que funciona</h2>
         <p>
-          <strong>a) La key, sin el chatbot</strong> (si esto falla, el problema está en la key o
-          los créditos):
+          <strong>a) La key, sin el chatbot</strong> (si esto falla, el problema está en la key o el
+          saldo):
         </p>
-        <pre><code>curl https://openrouter.ai/api/v1/chat/completions \
-  -H "Authorization: Bearer sk-or-v1-tu-key-aquí" \
+        <pre><code>curl https://api.deepseek.com/chat/completions \
+  -H "Authorization: Bearer sk-tu-key-aquí" \
   -H "Content-Type: application/json" \
-  -d '{"model":"deepseek/deepseek-chat","messages":[{"role":"user","content":"Di hola"}]}'</code></pre>
+  -d '{"model":"deepseek-flash","thinking":{"type":"disabled"},"messages":[{"role":"user","content":"Di hola"}]}'</code></pre>
         <p>
           <strong>b) El chatbot en la app del curso</strong>, en otra terminal. La app carga el
           widget como cualquier web y reenvía <code>/widget</code> y <code>/api/feedback</code> al
@@ -510,8 +490,8 @@ npm run dev</code></pre>
           </li>
           <li>Asígnale un dominio, por ejemplo <code>https://feedback.tudominio.com</code>.</li>
           <li>
-            Variables: <code>OPENROUTER_API_KEY</code>, <code>ALLOWED_ORIGINS</code> (las webs de
-            tus cursos) y <code>ADMIN_TOKEN</code>. Marca las dos secretas como
+            Variables: <code>LLM_API_KEY</code>, <code>ALLOWED_ORIGINS</code> (las webs de tus
+            cursos) y <code>ADMIN_TOKEN</code>. Marca las dos secretas como
             <em>no disponibles durante el build</em>.
           </li>
           <li>
@@ -576,10 +556,11 @@ npm run dev</code></pre>
               </tr>
               <tr>
                 <td><code>502 upstream</code></td>
-                <td>OpenRouter rechazó la petición.</td>
+                <td>DeepSeek rechazó la petición.</td>
                 <td>
-                  Key mal copiada, sin créditos, límite de la key agotado o ID de modelo incorrecto.
-                  Prueba el <code>curl</code> del paso 6a.
+                  Key mal copiada (DeepSeek responde <code>401</code>), sin saldo (<code>402</code>)
+                  o ID de modelo incorrecto. El log del servidor dice cuál. Prueba el
+                  <code>curl</code> del paso 6a.
                 </td>
               </tr>
               <tr>
@@ -597,7 +578,7 @@ npm run dev</code></pre>
               </tr>
               <tr>
                 <td>El servidor no arranca</td>
-                <td>Falta <code>OPENROUTER_API_KEY</code> o <code>ALLOWED_ORIGINS</code>.</td>
+                <td>Falta <code>LLM_API_KEY</code> o <code>ALLOWED_ORIGINS</code>.</td>
                 <td>El log dice cuál. Añádela y vuelve a arrancar.</td>
               </tr>
             </tbody>
@@ -606,16 +587,17 @@ npm run dev</code></pre>
       </section>
 
       <section aria-labelledby="direct">
-        <h2 id="direct">¿Y DeepSeek directo, sin OpenRouter?</h2>
+        <h2 id="direct">¿Y con OpenRouter?</h2>
         <p>
-          Se puede: la key se crea en
-          <a href="https://platform.deepseek.com/api_keys">platform.deepseek.com/api_keys</a> y la
-          API es compatible con OpenAI en <code>https://api.deepseek.com</code>. Puede salir algo
-          más barato, pero <strong>hoy el servidor solo habla con OpenRouter</strong>: habría que
-          añadir otro adaptador junto a <code>sirvi-feedback/server/internal/openrouter</code>.
-          DeepSeek ha renombrado sus modelos (ahora <code>deepseek-flash</code> y
-          <code>deepseek-v4-pro</code>), así que revisa su documentación antes.
+          También funciona: OpenRouter da una sola key para muchos modelos y permite fijar un límite
+          de gasto por key. Crea la key en
+          <a href="https://openrouter.ai/keys">openrouter.ai/keys</a> (con créditos en
+          <a href="https://openrouter.ai/settings/credits">Settings › Credits</a>) y arranca el
+          servidor con:
         </p>
+        <pre><code>LLM_PROVIDER=openrouter
+LLM_API_KEY=sk-or-v1-…
+LLM_MODEL=deepseek/deepseek-chat   # o cualquier modelo con response_format</code></pre>
       </section>
 
       <section aria-labelledby="security">
@@ -633,15 +615,15 @@ npm run dev</code></pre>
           <li><code>ADMIN_TOKEN</code> largo y aleatorio: <code>openssl rand -hex 32</code>.</li>
           <li>
             Si la key se filtra, bórrala en
-            <a href="https://openrouter.ai/keys">openrouter.ai/keys</a>, crea otra y actualízala en
-            Coolify.
+            <a href="https://platform.deepseek.com/api_keys">platform.deepseek.com/api_keys</a>,
+            crea otra y actualízala en Coolify.
           </li>
         </ul>
       </section>
 
       <footer>
-        Precios, comisiones y límites comprobados en la documentación de OpenRouter y DeepSeek el 2
-        de diciembre de 2026. Pueden cambiar: ante la duda, manda la web del proveedor.
+        Precios, modelos y códigos de error comprobados en la documentación de DeepSeek el 2 de
+        diciembre de 2026. Pueden cambiar: ante la duda, manda la web del proveedor.
       </footer>
     </main>
   </body>
