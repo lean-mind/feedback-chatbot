@@ -65,17 +65,15 @@ El repositorio no depende de ninguna web de curso: cada curso carga el bundle co
 
 ## Integrar el widget en un curso
 
-### Recomendado: que te ayude un agente
+### Recomendado: que te ayude un agente de IA
 
-Hay un agente de Claude Code que lee el repositorio del curso, rellena los parámetros y propone dónde conectar los disparadores de Sirvi (inicio del curso, módulo terminado, enlace «Dar feedback»), preguntándote con opciones lo que no pueda decidir solo.
+Funciona con cualquier agente que lea skills (Claude Code, Codex, Copilot, Cursor…). La skill lee el repositorio del curso, rellena los parámetros y propone dónde conectar los disparadores de Sirvi (inicio del curso, módulo terminado, enlace «Dar feedback»), preguntándote con opciones lo que no pueda decidir solo.
 
-1. Copia estos dos ficheros de este repo al repositorio **del curso**, conservando las rutas:
-   - [`.claude/agents/integrate-feedback-widget.md`](.claude/agents/integrate-feedback-widget.md)
-   - [`.agents/skills/integrate-feedback-widget/SKILL.md`](.agents/skills/integrate-feedback-widget/SKILL.md) → cópiala a `.claude/skills/integrate-feedback-widget/SKILL.md`
+1. Copia [`.agents/skills/integrate-feedback-widget/SKILL.md`](.agents/skills/integrate-feedback-widget/SKILL.md) al repositorio **del curso**, en la carpeta de skills de tu agente (`.claude/skills/integrate-feedback-widget/`, `.agents/skills/integrate-feedback-widget/`, `.github/skills/integrate-feedback-widget/`…).
 2. Ten a mano la **URL del servidor** donde está desplegado el chatbot.
-3. Abre Claude Code en el repo del curso y pídele, por ejemplo: «Instala el chatbot de feedback en este curso».
+3. Abre tu agente en el repo del curso y pídele, por ejemplo: «Instala el chatbot de feedback en este curso».
 
-Al terminar te dirá qué cambió y qué comprobó. Falta un paso fuera de la web: añadir su origen a `ALLOWED_ORIGINS` en el servidor y redesplegar, o el chat responde `403 origin-not-allowed`.
+Si tu agente no lee skills, pega en él el texto del final de [`docs/integracion.html`](docs/integracion.html). Al terminar te dirá qué cambió y qué comprobó. Falta un paso fuera de la web: añadir su origen a `ALLOWED_ORIGINS` en el servidor y redesplegar, o el chat responde `403 origin-not-allowed`.
 
 ### A mano
 

@@ -1,27 +1,57 @@
 ---
 name: integrate-feedback-widget
-description: Instala el widget de feedback «Sirvi» (<sirvi-feedback>) en la web de un curso que NO es este repositorio. Úsala cuando te pidan añadir, integrar o instalar el chatbot de feedback, el widget Sirvi o el feedback de alumnos en una web, plantilla, aplicación Vue, React, Next, Angular, WordPress o Moodle, aunque no digan el nombre «Sirvi».
+description: Instala el widget de feedback «Sirvi» (<sirvi-feedback>) en la web de un curso que NO es este repositorio. Lee el proyecto para entender de qué curso y módulos va, rellena los parámetros, propone dónde conectar los disparadores (inicio del curso, módulo terminado, enlace «Dar feedback») y pregunta al desarrollador, con opciones múltiples, lo que no pueda decidir solo. Úsala cuando te pidan añadir, integrar o instalar el chatbot de feedback, el widget Sirvi o el feedback de alumnos en una web, plantilla, aplicación Vue, React, Next, Angular, WordPress o Moodle, aunque no digan el nombre «Sirvi».
 ---
 
 # Integrar el widget de feedback en la web de un curso
 
-Esta skill se copia al repositorio de la **web anfitriona** (`.claude/skills/`, `.agents/skills/`…). El servidor ya está desplegado; tu trabajo es solo enganchar el widget a la web. Guía completa para humanos: `docs/integracion.html` del repositorio `lean-mind/feedback-chatbot`.
+Esta skill se copia al repositorio de la **web anfitriona**, en la carpeta de skills de tu agente (`.claude/skills/`, `.agents/skills/`, `.github/skills/`…). Sirve con cualquier agente de IA que lea skills; si el tuyo no las lee, pega el texto que hay al final de `docs/integracion.html`. El servidor ya está desplegado: tu trabajo es solo enganchar el widget a la web. Guía completa para humanos: `docs/integracion.html` del repositorio `lean-mind/feedback-chatbot`.
 
-## Datos que necesitas
+## Cómo preguntar
 
-Antes de tocar ningún fichero, asegúrate de tener los tres. Si falta alguno, pregúntaselo a la persona (una pregunta cada vez) y espera:
+Lee primero, pregunta después: deduce todo lo que el proyecto permita y propón, no preguntes en abierto. Cuando tengas que preguntar:
 
-| Dato             | Regla                                             | Ejemplo                         |
-| ---------------- | ------------------------------------------------- | ------------------------------- |
-| URL del servidor | `https` en producción, sin barra final            | `https://feedback.example.com`  |
-| `course-id`      | `^[a-z0-9][a-z0-9-]{0,63}$`, estable para siempre | `agentes-java`                  |
-| Nombre del curso | texto libre, hasta 120 caracteres                 | `Desarrollo de agentes en Java` |
+- Usa la herramienta de preguntas con **opciones y selección múltiple** de tu entorno, si existe. Si no existe, escribe la pregunta en texto con las opciones numeradas y espera la respuesta.
+- Pon primero la opción que recomiendas e indica en qué fichero y línea tendría efecto.
+- Una pregunta cada vez cuando sean datos sueltos; agrupa en una sola las opciones de una misma decisión (por ejemplo, los puntos donde disparar).
+- Si hay un único punto evidente, aplícalo y dilo en lugar de preguntar.
+
+## 1. Entiende el proyecto
+
+Mira, en este orden y sin recorrerlo entero:
+
+- `README`, `package.json` (o `composer.json`, `pom.xml`…), `CNAME` y la config del sitio: nombre del curso, dominio, stack.
+- La estructura del contenido: carpetas o rutas de módulos, lecciones, capítulos o temas, y sus títulos.
+- El fichero que se carga en todas las páginas (`index.html`, layout raíz, `app.vue`, `layout.tsx`, `footer.php`…).
+- Si hay noción de progreso: botón «Completar», «Siguiente lección», estado guardado, eventos de la plataforma.
+
+## 2. Datos que necesitas
+
+Antes de tocar ningún fichero, ten los tres. Deduce los dos últimos del proyecto y **confírmalos** con opciones (el deducido primero).
+
+| Dato             | Regla                                             | Cómo se saca                                           | Ejemplo                         |
+| ---------------- | ------------------------------------------------- | ------------------------------------------------------ | ------------------------------- |
+| URL del servidor | `https` en producción, sin barra final            | No se deduce: pídela, salvo que el proyecto ya la tenga | `https://feedback.example.com`  |
+| `course-id`      | `^[a-z0-9][a-z0-9-]{0,63}$`, estable para siempre | El nombre del curso en minúsculas y guiones            | `agentes-java`                  |
+| Nombre del curso | texto libre, hasta 120 caracteres                 | Título del README, del sitio o de la portada           | `Desarrollo de agentes en Java` |
 
 No inventes el `course-id`: agrupa todos los informes del curso y cambiarlo después los separa.
 
-## Pasos
+## 3. Disparadores: dónde preguntará Sirvi
 
-1. **Detecta el stack y la plantilla común.** Busca el fichero que se carga en todas las páginas del curso (`index.html`, layout raíz, `app.vue`, `layout.tsx`, `footer.php`…). La etiqueta va una sola vez, ahí, no en cada lección: con dos etiquetas el alumno vería dos chats.
+Son los tres momentos en los que Sirvi invita al alumno a hablar. Cada invitación sale **una sola vez** por curso, módulo y navegador.
+
+| Momento          | Cómo se activa                                        | Dónde suele encajar                                                                                                                  |
+| ---------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Inicio del curso | Automático al cargar la etiqueta `<sirvi-feedback>`   | Nada que conectar: basta la etiqueta en el layout raíz                                                                               |
+| Módulo terminado | `window.SirviFeedback?.moduleCompleted({ id, name })` | Al completar un módulo, no una página: botón «Completar», paso a la lección siguiente de **otro** módulo, página de cierre de módulo |
+| Abrir a demanda  | `window.SirviFeedback.open()`                         | Un enlace «Dar feedback» en la cabecera, el pie o el menú                                                                            |
+
+Busca candidatos **reales** (fichero y línea) para «módulo terminado» y para el enlace, y pregunta con selección múltiple: una opción por candidato, más «Solo al empezar el curso» por si no quiere ninguno. Recomienda la opción que dispara una vez por módulo terminado, no la que dispara en cada cambio de página. Si hay más de 4 candidatos, agrúpalos por tipo (módulo terminado / enlace) en preguntas separadas.
+
+## 4. Pasos
+
+1. **Detecta el stack y la plantilla común.** La etiqueta va una sola vez, en el fichero que se carga en todas las páginas, no en cada lección: con dos etiquetas el alumno vería dos chats.
 2. **Añade las dos etiquetas antes de cerrar `</body>`:**
    ```html
    <script src="https://feedback.example.com/widget/sirvi-feedback.js" defer></script>
@@ -33,13 +63,13 @@ No inventes el `course-id`: agrupa todos los informes del curso y cambiarlo desp
    ```
    Si el proyecto tiene variables de entorno de build, guarda la URL del servidor en una (por ejemplo `FEEDBACK_SERVER_URL`) en lugar de escribirla en varios sitios.
 3. **Declara el elemento si el framework lo pide.** Vue: `compilerOptions.isCustomElement: (tag) => tag === 'sirvi-feedback'`. Angular: `CUSTOM_ELEMENTS_SCHEMA` en el módulo o componente. React y Next: se usa como cualquier etiqueta; en Next carga el script con `next/script` en el layout. Si el script va en `index.html`, no hace falta nada más.
-4. **Conecta «módulo terminado».** Busca el punto donde el alumno termina un módulo o lección (botón «Completar», cambio de ruta, evento de la plataforma) y llama a:
+4. **Conecta los disparadores que el desarrollador eligió.** Para «módulo terminado»:
    ```js
    window.SirviFeedback?.moduleCompleted({ id: 'modelos-de-lenguaje', name: 'Modelos de lenguaje' })
    ```
-   El `id` sigue la misma regla que `course-id`. Convierte el identificador interno de la web a ese formato (minúsculas, guiones) y no pases nombres con espacios o guiones bajos: el servidor responde `400`. Pásalo **una vez** por módulo terminado; si el punto está en un router, comprueba que cambia de módulo y no solo de página. Si la web no tiene noción de módulos, sáltate este paso y dilo.
+   El `id` sigue la misma regla que `course-id`. Convierte el identificador interno de la web a ese formato (minúsculas, guiones) y no pases nombres con espacios o guiones bajos: el servidor responde `400`. Pásalo **una vez** por módulo terminado; si el punto está en un router, comprueba que cambia de módulo y no solo de página. Si la web no tiene noción de módulos, sáltate este paso y dilo. Para el enlace «Dar feedback», llama a `window.SirviFeedback.open()` desde su `onclick`.
 5. **Content Security Policy.** Si la web define una, añade el dominio del servidor a `script-src` y a `connect-src`.
-6. **Opcional:** un enlace «Dar feedback» con `window.SirviFeedback.open()`, y `theme="light"` si la web es clara.
+6. **Opcional:** `theme="light"` si la web tiene fondo claro.
 
 ## Reglas
 
@@ -62,7 +92,8 @@ Haz todo lo que puedas por tu cuenta y di claramente qué no has podido comproba
 
 Un resumen corto con:
 
-- los ficheros que has cambiado y el punto elegido para `moduleCompleted`;
+- los parámetros usados y los ficheros que has cambiado;
+- los disparadores conectados, con fichero y línea;
 - lo que has comprobado y su resultado, y lo que no;
 - lo que le falta hacer a la persona, que casi siempre es **añadir el origen de la web a `ALLOWED_ORIGINS` en el servidor y redesplegar**. Sin eso el chat responde `403 origin-not-allowed`. El origen es esquema, dominio y puerto, sin barra final (por ejemplo `https://curso.leanmind.es`).
 
