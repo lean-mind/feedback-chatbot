@@ -5,6 +5,17 @@ curso incrusta el Web Component `<sirvi-feedback>`; un pequeño servidor en Go g
 del modelo (DeepSeek por defecto), habla con él, almacena el feedback estructurado y sirve el bundle del
 widget.
 
+## Empieza aquí
+
+Necesitas [Go](https://go.dev/dl/) (la versión de `server/go.mod`) y Node 24 (`.nvmrc`). Funciona igual en macOS, Linux y Windows: no hace falta `make` ni bash.
+
+```bash
+npm run setup   # una vez: instala las dependencias del widget
+npm run dev     # servidor + demo del widget + modelo falso, todo con un comando
+```
+
+Abre la URL que imprime (`http://127.0.0.1:5180`) y pulsa «Terminar el módulo». Sin `LLM_API_KEY` responde un modelo falso con frases enlatadas, para probar el flujo completo sin cuenta; si quieres uno real, copia `.env.example` a `.env` y pon tu clave. `Ctrl+C` lo para todo. Antes de subir cambios: `npm run check`. Más detalle en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 Documentación (abre los `.html` con doble clic; son autocontenidos):
 
 | Para…                                                                                                                                            | Mira                                                               |
@@ -292,23 +303,18 @@ A tener en cuenta:
 ## Desarrollo en local
 
 ```bash
-# Terminal 1: recompila el widget en widget/dist con cada cambio
-cd widget && npm install && npm run build -- --watch
-
-# Terminal 2: servidor, que sirve el widget compilado
-cd server
-LLM_API_KEY=sk-... \
-ALLOWED_ORIGINS=http://127.0.0.1:5180,http://127.0.0.1:5173 \
-DATA_DIR=./.data \
-WIDGET_DIR=../widget/dist \
-go run ./cmd/sirvi-feedback
-
-# Terminal 3: página de demo del widget (reenvía /api/feedback a :8080)
-cd widget && npm run dev    # http://127.0.0.1:5180
+npm run setup        # una vez
+npm run dev          # servidor + demo del widget (+ modelo falso si no hay LLM_API_KEY)
+npm run check        # go vet, go test, formato, tipos y tests del widget
+npm run check:race   # go test -race (en Windows necesita un compilador de C)
+npm run export       # CSV de informes y eventos
+npm run synthesize   # insights.json y dashboard.html
 ```
 
-Una web que cargue `/widget/sirvi-feedback.js` y llame a `/api/feedback/chat` (por ejemplo, a
-través de un proxy de Vite) muestra a Sirvi con el servidor arrancado.
+`npm run dev` ejecuta `server/cmd/dev`: busca puertos libres (desde 8080 y 5180), compila el servidor y
+el widget, arranca todo con valores de desarrollo (`ADMIN_TOKEN=dev-token`, datos en `server/.data`) y
+los para a la vez con `Ctrl+C`. Lee un `.env` opcional de la raíz (ver `.env.example`); lo que ya tengas
+en el entorno del terminal tiene prioridad. El servidor sigue leyendo solo variables de entorno.
 
 Construir la imagen como lo hace Coolify:
 
@@ -317,17 +323,11 @@ docker build -t feedback-chatbot .
 docker run --rm -p 8080:8080 -e LLM_API_KEY=... -e ALLOWED_ORIGINS='*' feedback-chatbot
 ```
 
-Comprobaciones:
-
-```bash
-cd server && go vet ./... && go test -race ./...
-cd widget && npm run typecheck && npm run format:check && npm test
-```
-
 ## Estructura del servidor
 
 ```
 cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
+cmd/dev/              arranca servidor, demo del widget y modelo falso (npm run dev)
 cmd/export/           vuelca los .jsonl a CSV sin servidor (go run ./cmd/export)
 internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lectura de la respuesta del modelo, servicio y puertos
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
@@ -338,4 +338,6 @@ internal/dashboard/   página HTML autocontenida del dashboard
 cmd/synthesize/       genera insights.json y dashboard.html (go run ./cmd/synthesize)
 internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth de administración, ficheros del widget
 internal/config/      variables de entorno
+internal/devenv/      lógica de cmd/dev: .env, puertos libres, entorno del servidor
+internal/fakellm/     modelo falso compatible con OpenAI, solo para desarrollo
 ```
