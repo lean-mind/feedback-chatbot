@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -25,7 +26,10 @@ func main() {
 		os.Exit(healthcheck())
 	}
 	if err := run(); err != nil {
-		slog.Error("server stopped", "error", err)
+		// A configuration error can hold several problems, one per line: log each on its own.
+		for _, problem := range strings.Split(err.Error(), "\n") {
+			slog.Error("server stopped", "error", problem)
+		}
 		os.Exit(1)
 	}
 }
