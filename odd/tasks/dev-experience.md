@@ -32,3 +32,5 @@ Objective: make it quick to start working on the project, on macOS, Linux and Wi
 - L3 (2026-12-03) Friction seen in this session that drives the specs: 3 terminals and a 7-variable line to start; ports 8080/5180 busy; Vite refusing a second dev server; ECONNREFUSED when only Vite was started; multi-line paste with `\` breaking; configuration errors shown one at a time; go.mod `go 1.25` vs Dockerfile `golang:1.27`.
 
 - L4 (2026-12-03) Risk: item 5 (Dockerfile Go version changed 1.27 -> 1.25, matches go.mod and CI). Race run and Windows run pending.
+
+- L5 (2026-12-03) Correction: the first CI run of govulncheck found 14 stdlib vulnerabilities in Go 1.25.14, all fixed only in 1.26.x (1.25 is out of support). Aligning the Dockerfile down to 1.25 (L4) was wrong; go.mod, Dockerfile and docs now use 1.26 (govulncheck clean and tests green on go1.26.11). Risk: item 5.
