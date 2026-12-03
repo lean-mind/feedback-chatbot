@@ -200,7 +200,7 @@ hoja de cálculo no las ejecute como fórmulas.
 
 **Dashboard con síntesis (MVP).** Un comando lee los informes, calcula las cifras de cada curso
 y pide al modelo un resumen de qué mejorar y qué funciona. Escribe `insights.json` y un
-`dashboard.html` autocontenido (se abre con doble clic, sin servidor) en `.data/exports/`:
+`dashboard.html` autocontenido (se abre con doble clic, sin servidor; un botón arriba cambia entre tema oscuro y claro y recuerda la elección) en `.data/exports/`:
 
 ```bash
 cd server

@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Feedback de los cursos</title>
+    <script>
+      try {
+        var theme = localStorage.getItem('sirvi-theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch (e) {}
+    </script>
     <style>
       /*
        * Design tokens of the documentation pages, the widget demo and the dashboard. Same names and values
@@ -56,8 +62,33 @@
         --sirvi-on-highlight: #404041;
         --sirvi-highlight-soft: #fef3c2;
       }
-      @media (prefers-color-scheme: light), print {
+      @media (prefers-color-scheme: light) {
         :root:not([data-theme='dark']) {
+          --sirvi-canvas: #fbf9f3;
+          --sirvi-surface: #ffffff;
+          --sirvi-surface-raised: #f1eee6;
+          --sirvi-border: #d1d0cf;
+          --sirvi-border-strong: #858483;
+          --sirvi-text: #404041;
+          --sirvi-text-muted: #6a6a6c;
+          --sirvi-text-disabled: #a3a2a0;
+          --sirvi-accent: #06707e;
+          --sirvi-accent-hover: #055963;
+          --sirvi-accent-soft: #ddf1f3;
+          --sirvi-accent-text: #06707e;
+          --sirvi-on-accent: #ffffff;
+          --sirvi-focus: #06707e;
+          --sirvi-success: #1b7350;
+          --sirvi-success-soft: #dff2e9;
+          --sirvi-highlight: #fbd84b;
+          --sirvi-on-highlight: #404041;
+          --sirvi-highlight-soft: #fef3c2;
+        }
+      }
+      @media print {
+        :root,
+        :root[data-theme='dark'],
+        :root[data-theme='light'] {
           --sirvi-canvas: #fbf9f3;
           --sirvi-surface: #ffffff;
           --sirvi-surface-raised: #f1eee6;
@@ -391,11 +422,51 @@
           color: inherit;
         }
       }
+      .theme-bar {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 1rem;
+      }
+      .theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.85rem;
+        border: 1px solid var(--sirvi-border-strong);
+        border-radius: 999px;
+        color: var(--sirvi-text);
+        background: var(--sirvi-surface-raised);
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .theme-toggle[hidden] {
+        display: none;
+      }
+      .theme-toggle:hover {
+        border-color: var(--sirvi-accent);
+      }
+      .theme-toggle:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      @media print {
+        .theme-bar {
+          display: none;
+        }
+      }
     </style>
   </head>
   <body>
     <a class="skip" href="#ranking">Saltar al ranking</a>
     <main>
+      <div class="theme-bar">
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>
+          <span aria-hidden="true" data-theme-icon>☀</span>
+          <span data-theme-label>Cambiar a tema claro</span>
+        </button>
+      </div>
       <header>
         <h1>Feedback de los cursos</h1>
         <p class="muted">Generado el {{date .GeneratedAt}} a partir de las conversaciones con Sirvi.</p>
@@ -555,5 +626,39 @@
         comentarios; los números se calculan directamente de los datos.
       </footer>
     </main>
+    <script>
+      // Dark or light by hand. Without JavaScript the button stays hidden and the page follows the system.
+      ;(function () {
+        var root = document.documentElement
+        var button = document.querySelector('[data-theme-toggle]')
+        if (!button) return
+        function current() {
+          if (root.dataset.theme) return root.dataset.theme
+          return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        function render() {
+          var light = current() === 'light'
+          button.querySelector('[data-theme-icon]').textContent = light ? '☾' : '☀'
+          button.querySelector('[data-theme-label]').textContent = light
+            ? 'Cambiar a tema oscuro'
+            : 'Cambiar a tema claro'
+          var widget = document.querySelector('sirvi-feedback')
+          if (widget) {
+            if (light) widget.setAttribute('theme', 'light')
+            else widget.removeAttribute('theme')
+          }
+        }
+        button.addEventListener('click', function () {
+          var next = current() === 'light' ? 'dark' : 'light'
+          root.dataset.theme = next
+          try {
+            localStorage.setItem('sirvi-theme', next)
+          } catch (e) {}
+          render()
+        })
+        button.hidden = false
+        render()
+      })()
+    </script>
   </body>
 </html>

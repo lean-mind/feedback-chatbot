@@ -77,7 +77,7 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 ### 4. Preparado para cambiar de tema
 
 - Los componentes **solo leen** tokens. Nunca declaran valores por tema.
-- Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`. En las páginas de `docs/`, el claro va en `:root[data-theme='light']` y se repite bajo `@media (prefers-color-scheme: light)` para quien no fije tema.
+- Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`. En las páginas de `docs/`, el claro va en `:root[data-theme='light']`, se repite bajo `@media (prefers-color-scheme: light)` para quien no fije tema y bajo `@media print`, que **siempre** imprime en claro aunque se haya elegido el oscuro.
 - Los valores compartidos (`canvas`, `surface`, `accent`…) son los mismos en `tokens.css` y en el bloque de cada página: si cambias uno, cambia todos.
 - Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; texto o icono de acento sobre una superficie → `--sirvi-accent-text`; `hover` de un fondo de acento → `--sirvi-accent-hover`. `--sirvi-accent` es para fondos, bordes y líneas, no para texto (en oscuro sobre `surface` da 4.93:1, justo; `accent-text` da 6.20).
 - **El amarillo no es un color de texto** (1.4:1 sobre blanco). Texto sobre `--sirvi-highlight`: `--sirvi-on-highlight`; texto sobre `--sirvi-highlight-soft`: `--sirvi-text`.
@@ -96,6 +96,7 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 - Los enlaces definen `hover` (`--sirvi-text`) y `focus-visible` (`--sirvi-focus`).
 - Los diagramas SVG pintan con tokens (`fill: var(--sirvi-surface-raised)`), nunca con colores literales.
 - Texto sobre acento: `--sirvi-on-accent`.
+- Cada página lleva un botón «Cambiar a tema claro/oscuro» (`[data-theme-toggle]`) en `.theme-bar`: nace `hidden` y lo muestra un script en línea, así que sin JavaScript no hay un botón muerto y la página sigue el tema del sistema. Guarda la elección en `localStorage` (`sirvi-theme`). En la demo del widget también cambia el atributo `theme` de `<sirvi-feedback>`.
 
 ### 7. Shadow DOM
 

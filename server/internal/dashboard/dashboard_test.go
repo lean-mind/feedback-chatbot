@@ -167,6 +167,41 @@ func TestRenderCourseIdsCannotCollideWithThePagesOwnIds(t *testing.T) {
 	}
 }
 
+func TestRenderHasAThemeSwitchThatNeedsNoServer(t *testing.T) {
+	page := render(t)
+	button := regexp.MustCompile(`<button[^>]*data-theme-toggle[^>]*>`).FindString(page)
+	if button == "" {
+		t.Fatal("the dashboard needs a button to switch between the dark and the light theme")
+	}
+	if !strings.Contains(button, " hidden") {
+		t.Errorf("without JavaScript the button would do nothing, so it starts hidden: %s", button)
+	}
+	if !strings.Contains(page, "Cambiar a tema") {
+		t.Error("the button must say what it does")
+	}
+	scripts := regexp.MustCompile(`(?s)<script[^>]*>`).FindAllString(page, -1)
+	for _, tag := range scripts {
+		if strings.Contains(tag, "src=") {
+			t.Errorf("only inline scripts are allowed, found %s", tag)
+		}
+	}
+	if len(scripts) == 0 {
+		t.Error("the switch needs a small inline script")
+	}
+}
+
+func TestRenderPrintsInTheLightPaletteEvenIfTheDarkThemeWasChosen(t *testing.T) {
+	page := render(t)
+	_, afterPrint, found := strings.Cut(page, "@media print {")
+	if !found {
+		t.Fatal("no print block")
+	}
+	tokens, _, _ := strings.Cut(afterPrint, "* {")
+	if !strings.Contains(tokens, ":root[data-theme='dark']") {
+		t.Fatal("a reader who chose the dark theme must still get the light palette on paper")
+	}
+}
+
 func TestRenderIsSelfContained(t *testing.T) {
 	page := render(t)
 	if regexp.MustCompile(`(src|href)="(https?:)?//`).MatchString(page) || strings.Contains(page, `rel="stylesheet"`) {

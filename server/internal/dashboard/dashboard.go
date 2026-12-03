@@ -1,5 +1,6 @@
 // Package dashboard renders the insights as one self-contained HTML page: styles inline, no
-// scripts, no external resources, so it opens with a double click and can be sent by email.
+// external resources and only a tiny inline script for the theme button, so it opens with a
+// double click and can be sent by email.
 package dashboard
 
 import (
