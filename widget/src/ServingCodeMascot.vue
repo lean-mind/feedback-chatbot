@@ -5,7 +5,7 @@ const { framed = true } = defineProps<{ framed?: boolean }>()
 <template>
   <!--
     Sirviendo Código mascot: the official robot waiter made of graph nodes that serves code (</>),
-    taken from the brand logo (logo sirviendo codigo.svg). It is one drawing painted with
+    taken from the official brand logo (the icon of the Sirviendo Código wordmark). It is one drawing painted with
     currentColor; the eyes and the </> glyph are holes in it, so they show whatever is behind.
     The first path is the robot, the second one the ring around it.
   -->
