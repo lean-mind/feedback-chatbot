@@ -91,6 +91,7 @@ type Plan struct {
 	ServerPort   int
 	DemoPort     int
 	FakeModelURL string // empty when a real key is used
+	ServerOnly   bool   // no widget demo: other local webs call the server, so any origin is allowed
 }
 
 // ServerEnv builds the environment of the server. Values the person already gave (user) are kept;
@@ -108,8 +109,13 @@ func ServerEnv(plan Plan, user map[string]string) map[string]string {
 	setDefault("PORT", strconv.Itoa(plan.ServerPort))
 	// The development token is public: keep the server reachable from this machine only.
 	setDefault("HOST", "127.0.0.1")
-	demo := strconv.Itoa(plan.DemoPort)
-	setDefault("ALLOWED_ORIGINS", "http://127.0.0.1:"+demo+",http://localhost:"+demo)
+	if plan.ServerOnly {
+		// Safe because HOST is loopback: only webs opened on this machine can reach the server.
+		setDefault("ALLOWED_ORIGINS", "*")
+	} else {
+		demo := strconv.Itoa(plan.DemoPort)
+		setDefault("ALLOWED_ORIGINS", "http://127.0.0.1:"+demo+",http://localhost:"+demo)
+	}
 	setDefault("ADMIN_TOKEN", "dev-token")
 	setDefault("DATA_DIR", filepath.Join(plan.Root, "server", ".data"))
 	setDefault("WIDGET_DIR", filepath.Join(plan.Root, "widget", "dist"))

@@ -7,7 +7,7 @@
 # Extra options go in ARGS: make seed ARGS="-data .data/demo". Same as `npm run seed -- -data ...`.
 # Colours are only used on a terminal, and never when NO_COLOR is set.
 .DEFAULT_GOAL := help
-.PHONY: help setup dev check check-race seed export dashboard synthesize
+.PHONY: help setup dev server check check-race seed export dashboard synthesize
 
 ##@ 🚀 Start here
 setup: ## Install the widget and choose a fake or a real model (run it once)
@@ -15,6 +15,9 @@ setup: ## Install the widget and choose a fake or a real model (run it once)
 
 dev: ## Start server + widget demo (fake model unless there is a key). Ctrl+C stops all
 	npm run dev
+
+server: ## Start only the server and the widget bundle, to try the chatbot from another web (any origin allowed)
+	npm run server
 
 ##@ 🧪 Quality
 check: ## go vet, go test, and the widget format, types and tests

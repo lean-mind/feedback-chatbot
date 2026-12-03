@@ -8,6 +8,7 @@
   "scripts": {
     "setup": "npm --prefix widget ci && go -C server run ./cmd/dev setup",
     "dev": "go -C server run ./cmd/dev",
+    "server": "go -C server run ./cmd/dev server",
     "check": "go -C server vet ./... && go -C server test ./... && npm --prefix widget run format:check && npm --prefix widget run typecheck && npm --prefix widget test",
     "check:race": "go -C server test -race ./...",
     "seed": "go -C server run ./cmd/seed",

@@ -28,6 +28,8 @@ func main() {
 		switch os.Args[1] {
 		case "setup":
 			command = setup
+		case "server":
+			command = runServer
 		case "synthesize":
 			command = synthesize
 		case "export":
@@ -106,7 +108,14 @@ func setup() error {
 	return devenv.ConfigureModel(os.Stdin, os.Stdout, root)
 }
 
-func run() error {
+func run() error { return develop(false) }
+
+// runServer starts only the server (and the widget bundle it serves, at /widget/sirvi-feedback.js),
+// to try the chatbot from another web on this machine. Any origin is allowed unless ALLOWED_ORIGINS
+// is set, and the server listens on loopback only.
+func runServer() error { return develop(true) }
+
+func develop(serverOnly bool) error {
 	workDir, err := os.Getwd()
 	if err != nil {
 		return err
@@ -124,9 +133,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	demoPort, err := devenv.FreePort(5180)
-	if err != nil {
-		return err
+	demoPort := 0
+	if !serverOnly {
+		if demoPort, err = devenv.FreePort(5180); err != nil {
+			return err
+		}
 	}
 
 	userEnv := devenv.LoadDotEnv(root, lookupEnv)
@@ -135,7 +146,7 @@ func run() error {
 			userEnv[key] = value
 		}
 	}
-	plan := devenv.Plan{Root: root, ServerPort: serverPort, DemoPort: demoPort}
+	plan := devenv.Plan{Root: root, ServerPort: serverPort, DemoPort: demoPort, ServerOnly: serverOnly}
 	if userEnv["LLM_API_KEY"] == "" {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
 		if err != nil {
@@ -169,7 +180,11 @@ func run() error {
 
 	port := serverEnv["PORT"]
 	demoURL := fmt.Sprintf("http://127.0.0.1:%d", demoPort)
-	fmt.Printf("\n  Widget demo   %s\n  Server        http://127.0.0.1:%s/healthz\n  Admin token   %s  (header: Authorization: Bearer <token>)\n", demoURL, port, serverEnv["ADMIN_TOKEN"])
+	if serverOnly {
+		fmt.Printf("\n  Server        http://127.0.0.1:%s/healthz\n  Widget        http://127.0.0.1:%s/widget/sirvi-feedback.js\n  Chat          http://127.0.0.1:%s/api/feedback/chat\n  Origins       %s\n  Admin token   %s  (header: Authorization: Bearer <token>)\n", port, port, port, serverEnv["ALLOWED_ORIGINS"], serverEnv["ADMIN_TOKEN"])
+	} else {
+		fmt.Printf("\n  Widget demo   %s\n  Server        http://127.0.0.1:%s/healthz\n  Admin token   %s  (header: Authorization: Bearer <token>)\n", demoURL, port, serverEnv["ADMIN_TOKEN"])
+	}
 	fmt.Printf("  Data          %s\n", serverEnv["DATA_DIR"])
 	if plan.FakeModelURL != "" {
 		fmt.Println("  Model         fake (set LLM_API_KEY in .env to use a real one)")
@@ -192,8 +207,10 @@ func run() error {
 		}()
 	}
 	start("server", filepath.Join(root, "server"), serverEnv, binary)
-	start("widget demo", filepath.Join(root, "widget"), viteEnv, "node", vite,
-		"--port", fmt.Sprint(demoPort), "--strictPort", "--bypass-lock")
+	if !serverOnly {
+		start("widget demo", filepath.Join(root, "widget"), viteEnv, "node", vite,
+			"--port", fmt.Sprint(demoPort), "--strictPort", "--bypass-lock")
+	}
 
 	<-ctx.Done()
 	wg.Wait()

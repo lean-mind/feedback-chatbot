@@ -44,6 +44,7 @@ Nunca subas la key a Git (`.env` está ignorado) ni la pongas en el widget o en 
 |---------|-------------|
 | `npm run setup` | Instala dependencias y pregunta por el modelo (falso o API key) |
 | `npm run dev` | Servidor + demo del widget (+ modelo falso si no hay `LLM_API_KEY`) |
+| `npm run server` | Solo el servidor y el bundle del widget, para probar el chatbot desde otra web en tu máquina (ver abajo) |
 | `npm run check` | `go vet`, `go test`, formato, tipos y tests del widget |
 | `npm run check:race` | `go test -race` (en Windows necesita un compilador de C) |
 | `npm run seed` | Datos inventados de 3 cursos en `server/.data` (se niega si ya hay datos) |
@@ -82,6 +83,15 @@ Funciona con cualquier agente que lea skills (Claude Code, Codex, Copilot, Curso
 3. Abre tu agente en el repo del curso y pídele, por ejemplo: «Instala el chatbot de feedback en este curso».
 
 Si tu agente no lee skills, pega en él el texto del final de [`docs/integracion.html`](docs/integracion.html). Al terminar te dirá qué cambió y qué comprobó. Falta un paso fuera de la web: añadir su origen a `ALLOWED_ORIGINS` en el servidor y redesplegar, o el chat responde `403 origin-not-allowed`.
+
+### Probarlo en la web de un curso, en local
+
+Levanta solo el backend con `npm run server` (o `make server`). Imprime las URLs que necesitas, por ejemplo con el puerto 8080:
+
+- Script del widget: `http://127.0.0.1:8080/widget/sirvi-feedback.js`
+- `endpoint` del chat: `http://127.0.0.1:8080/api/feedback/chat`
+
+Usa esas URLs como «URL del servidor» al instalar el chatbot en la otra web. En este modo el servidor acepta cualquier origen (`ALLOWED_ORIGINS=*`) y solo escucha en `127.0.0.1`, así que nadie fuera de tu máquina puede llamarlo. Si prefieres limitarlo, fija `ALLOWED_ORIGINS` en el `.env`. Sin `LLM_API_KEY` responde el modelo falso.
 
 ### A mano
 

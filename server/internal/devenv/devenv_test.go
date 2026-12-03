@@ -277,3 +277,17 @@ func TestRequireRealModel(t *testing.T) {
 		}
 	}
 }
+
+func TestServerOnlyAllowsAnyOriginUnlessAsked(t *testing.T) {
+	plan := Plan{ServerPort: 8081, Root: "/repo", ServerOnly: true}
+
+	if got := ServerEnv(plan, nil)["ALLOWED_ORIGINS"]; got != "*" {
+		t.Errorf("ALLOWED_ORIGINS = %q, want * so any local course web can reach the server", got)
+	}
+	if got := ServerEnv(plan, nil)["HOST"]; got != "127.0.0.1" {
+		t.Errorf("HOST = %q, want loopback only even without the demo", got)
+	}
+	if got := ServerEnv(plan, map[string]string{"ALLOWED_ORIGINS": "http://localhost:5173"})["ALLOWED_ORIGINS"]; got != "http://localhost:5173" {
+		t.Errorf("explicit origins must win, got %q", got)
+	}
+}
