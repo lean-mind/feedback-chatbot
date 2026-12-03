@@ -51,7 +51,7 @@ Reglas:
 
    **Publicar la síntesis**: el puerto es `insights.Publisher`; hay dos adaptadores, `dashboard.Publisher` y `notion.CoursePublisher` (el paquete `notion` ya no guarda informes: Notion solo recibe la síntesis) (una subpágina «Feedback» en la página de cada curso), y `composition.OpenPublisher` elige uno. Un publicador nuevo implementa el puerto, se registra en `OpenPublisher` y en `cmd/synthesize`, y comprueba su destino al abrirse, antes de que se llame al modelo.
 
-   **Añadir un adaptador de almacén**: paquete propio en `internal/storage/<nombre>` solo con la librería estándar; su test llama a `storagetest.RunReportStore` / `RunEventStore`; se registra en `config` (`reportStores`, `eventStores`) y en el `switch` de `composition`; y se documenta en el README (tabla «Dónde se guardan los datos»).
+   **Añadir un adaptador de almacén**: paquete propio en `internal/storage/<nombre>` solo con la librería estándar; su test llama a `storagetest.RunReportStore` / `RunEventStore`; se registra en `config` (`reportStores`, `eventStores`) y en el `switch` de `composition`; y se documenta en `docs/almacenamiento-y-notion.md`.
 
 5. **El tiempo se inyecta** (`now func() time.Time`) para que los tests no dependan del reloj.
 
@@ -59,7 +59,7 @@ Reglas:
 
 - Los errores del dominio son valores centinela (`ErrInvalidConversation`, `ErrModelUnavailable`, `ErrInvalidModelOutput`, `ErrInvalidEvent`). Envuélvelos con `fmt.Errorf("%w: …", ErrX)` y compáralos con `errors.Is`.
 - **Solo `httpapi` traduce errores a HTTP**, con `writeError(w, status, code)`. Códigos actuales: `invalid-request` (400), `unauthorized` (401), `origin-not-allowed` (403), `request-too-large` (413), `rate-limited` (429), `upstream` y `invalid-model-output` (502), `internal` (500).
-- Un error nuevo del dominio exige: valor centinela, rama en el `switch` del handler, test y fila en el README (`Errores del chat`).
+- Un error nuevo del dominio exige: valor centinela, rama en el `switch` del handler, test y fila en `docs/api.md` (`Errores del chat`).
 - No devuelvas al cliente el texto de un error interno ni de un proveedor: se registra con `slog` y se responde con el código.
 - Un fallo de registrar un evento de uso **nunca** rompe el turno del alumno: se registra en el log y se sigue.
 
@@ -72,7 +72,7 @@ Reglas:
 - Las celdas CSV que empiezan por `=`, `+`, `-` o `@` llevan un `'` delante (`safeRow`). Cualquier exportación nueva usa ese camino.
 - Los ficheros de datos se crean con permisos `0640`. Los datos y los `*.csv` nunca van a git.
 - La API key y el token nunca van a los logs.
-- El texto de las conversaciones (mensajes del alumno, respuestas del modelo) es dato personal: por defecto no va a los logs. Si hace falta para depurar, va detrás de una variable de entorno explícita, leída en `internal/config`, **desactivada por defecto**, documentada en el README y que avise con `slog.Warn` al arrancar si está activa. No registres el `learnerId` junto al texto.
+- El texto de las conversaciones (mensajes del alumno, respuestas del modelo) es dato personal: por defecto no va a los logs. Si hace falta para depurar, va detrás de una variable de entorno explícita, leída en `internal/config`, **desactivada por defecto**, documentada en `docs/configuracion.md` y que avise con `slog.Warn` al arrancar si está activa. No registres el `learnerId` junto al texto.
 - La IP del cliente solo sale de `X-Forwarded-For` con `TRUST_PROXY=true`.
 
 ## Tests
@@ -80,7 +80,7 @@ Reglas:
 - **Test primero**: observa el fallo antes de escribir el código.
 - Mismo paquete que el código (`package feedback`), ficheros `*_test.go` junto al código.
 - Dobles de los puertos escritos a mano, sin librerías de mocks. Prueba por la interfaz pública: el `Service` con puertos falsos, el handler con `httptest`.
-- Cada regla del dominio tiene su test, incluidos los casos límite que nombra el README (30 mensajes, 2000 caracteres, curso con caracteres de ruta…).
+- Cada regla del dominio tiene su test, incluidos los casos límite que nombra la documentación (30 mensajes, 2000 caracteres, curso con caracteres de ruta…).
 - Todo lo que toque ficheros usa `t.TempDir()`.
 - Los tests no llaman a la red ni necesitan una API key.
 
@@ -88,7 +88,7 @@ Reglas:
 
 Añadir o cambiar un endpoint, una variable de entorno, un campo del informe o un evento obliga a actualizar, en el mismo cambio:
 
-1. La tabla de la API o de configuración del `README.md`.
+1. La tabla de `docs/api.md` o de `docs/configuracion.md`.
 2. `docs/index.html` (y `docs/guia-conectar-modelo.html` si afecta a la conexión del modelo).
 3. El widget, si el contrato del chat o de los eventos cambia: los ids y campos obligatorios los usa `widget/src/feedback-client.ts`.
 
