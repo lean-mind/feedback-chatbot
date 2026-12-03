@@ -27,10 +27,9 @@ type Config struct {
 }
 
 func Load(getenv func(string) string) (Config, error) {
-	model, err := LoadModel(getenv)
-	if err != nil {
-		return Config{}, err
-	}
+	// Collect every problem so a first-time setup is fixed in one go, not one error per restart.
+	model, modelErr := LoadModel(getenv)
+	problems := []error{modelErr}
 	cfg := Config{
 		Port:           withDefault(getenv("PORT"), "8080"),
 		Provider:       model.Provider,
@@ -43,12 +42,16 @@ func Load(getenv func(string) string) (Config, error) {
 		TrustProxy:     getenv("TRUST_PROXY") == "true",
 	}
 	if len(cfg.AllowedOrigins) == 0 {
-		return Config{}, errors.New(`ALLOWED_ORIGINS is required (comma-separated origins, or "*")`)
+		problems = append(problems, errors.New(`ALLOWED_ORIGINS is required (comma-separated origins, or "*")`))
 	}
+	var err error
 	if cfg.RateLimitPerMinute, err = rateLimit(getenv, "RATE_LIMIT_PER_MINUTE", "20"); err != nil {
-		return Config{}, err
+		problems = append(problems, err)
 	}
 	if cfg.EventRateLimitPerMinute, err = rateLimit(getenv, "EVENT_RATE_LIMIT_PER_MINUTE", "60"); err != nil {
+		problems = append(problems, err)
+	}
+	if err := errors.Join(problems...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil
@@ -64,17 +67,21 @@ type Model struct {
 
 // LoadModel reads only the LLM_* variables, for commands that call the model but serve nothing.
 func LoadModel(getenv func(string) string) (Model, error) {
+	var problems []error
 	providerName := withDefault(getenv("LLM_PROVIDER"), llm.DeepSeek.Name)
 	provider, ok := llm.ProviderByName(providerName)
 	if !ok {
-		return Model{}, fmt.Errorf("LLM_PROVIDER %q is not supported (use deepseek or openrouter)", providerName)
+		problems = append(problems, fmt.Errorf("LLM_PROVIDER %q is not supported (use deepseek or openrouter)", providerName))
 	}
 	if baseURL := strings.TrimSpace(getenv("LLM_BASE_URL")); baseURL != "" {
 		provider.BaseURL = strings.TrimRight(baseURL, "/")
 	}
 	model := Model{Provider: provider, APIKey: strings.TrimSpace(getenv("LLM_API_KEY")), Name: strings.TrimSpace(getenv("LLM_MODEL"))}
 	if model.APIKey == "" {
-		return Model{}, errors.New("LLM_API_KEY is required")
+		problems = append(problems, errors.New("LLM_API_KEY is required"))
+	}
+	if err := errors.Join(problems...); err != nil {
+		return Model{}, err
 	}
 	return model, nil
 }

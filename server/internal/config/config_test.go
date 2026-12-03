@@ -2,6 +2,7 @@ package config
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -84,5 +85,19 @@ func TestLoadModelOnlyNeedsTheModelSettings(t *testing.T) {
 	}
 	if _, err := LoadModel(func(string) string { return "" }); err == nil {
 		t.Fatal("want an error without LLM_API_KEY")
+	}
+}
+
+func TestLoadReportsEveryProblemAtOnce(t *testing.T) {
+	_, err := Load(func(name string) string {
+		return map[string]string{"LLM_PROVIDER": "nope", "RATE_LIMIT_PER_MINUTE": "-1"}[name]
+	})
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	for _, want := range []string{"LLM_PROVIDER", "LLM_API_KEY", "ALLOWED_ORIGINS", "RATE_LIMIT_PER_MINUTE"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error should mention %s, got:\n%v", want, err)
+		}
 	}
 }
