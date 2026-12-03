@@ -30,6 +30,13 @@ type Report struct {
 	Summary         string    `json:"summary"`
 }
 
+// HasContent says whether the report holds anything to act on: at least one idea or a rating.
+// Sentiment, experience level and summary alone are not feedback.
+func (r Report) HasContent() bool {
+	return r.Satisfaction != nil || len(r.Expectations)+len(r.Concerns)+len(r.Highlights)+
+		len(r.PainPoints)+len(r.Suggestions) > 0
+}
+
 // Turn is Sirvi's answer to the latest student message.
 type Turn struct {
 	Reply                string  `json:"reply"`

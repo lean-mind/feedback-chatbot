@@ -314,7 +314,7 @@ func TestServiceReply(t *testing.T) {
 	now := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
 
 	t.Run("stores the feedback with a timestamp", func(t *testing.T) {
-		model := &fakeModel{reply: `{"reply":"Gracias","feedback":{"summary":"Bien"}}`}
+		model := &fakeModel{reply: `{"reply":"Gracias","feedback":{"highlights":["Ejemplos claros"],"summary":"Bien"}}`}
 		store := &fakeStore{}
 		service := NewService(model, store, &fakeEvents{}, func() time.Time { return now })
 
@@ -330,6 +330,34 @@ func TestServiceReply(t *testing.T) {
 		}
 		if !strings.Contains(model.system, "Modelos") || len(model.messages) != 3 {
 			t.Fatalf("model got system=%q messages=%v", model.system, model.messages)
+		}
+	})
+
+	t.Run("drops a report with no ideas and no rating, and does not tell the student it was saved", func(t *testing.T) {
+		model := &fakeModel{reply: `{"reply":"¡Hasta luego!","conversationComplete":true,"feedback":{"sentiment":"positive","experienceLevel":"beginner","summary":"Sin comentarios."}}`}
+		store := &fakeStore{}
+
+		turn, err := NewService(model, store, &fakeEvents{}, func() time.Time { return now }).Reply(context.Background(), validConversation())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(store.saved) != 0 {
+			t.Fatalf("an empty report must not be stored: %+v", store.saved)
+		}
+		if turn.Feedback != nil {
+			t.Fatalf("the widget shows 'Feedback registrado' when feedback is set: %+v", turn.Feedback)
+		}
+		if turn.Reply != "¡Hasta luego!" || !turn.ConversationComplete {
+			t.Fatalf("the conversation itself is unaffected: %+v", turn)
+		}
+	})
+
+	t.Run("keeps a report that only has a rating", func(t *testing.T) {
+		model := &fakeModel{reply: `{"reply":"Gracias","feedback":{"satisfaction":4,"summary":"Un 4."}}`}
+		store := &fakeStore{}
+		turn, err := NewService(model, store, &fakeEvents{}, time.Now).Reply(context.Background(), validConversation())
+		if err != nil || len(store.saved) != 1 || turn.Feedback == nil {
+			t.Fatalf("a rating alone is feedback: saved=%d turn=%+v err=%v", len(store.saved), turn.Feedback, err)
 		}
 	})
 

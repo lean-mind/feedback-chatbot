@@ -45,6 +45,11 @@ func (s *Service) Reply(ctx context.Context, conversation Conversation) (Turn, e
 	if err != nil {
 		return Turn{}, err
 	}
+	// A report with no ideas and no rating (a chat of emojis, a bare goodbye) says nothing: it is
+	// not stored and the student is not told it was.
+	if turn.Feedback != nil && !turn.Feedback.HasContent() {
+		turn.Feedback = nil
+	}
 	if turn.Feedback != nil {
 		turn.Feedback.ReceivedAt = s.now().UTC()
 		if err := s.store.Save(ctx, *turn.Feedback); err != nil {
