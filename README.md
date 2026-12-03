@@ -69,7 +69,15 @@ El repositorio no depende de ninguna web de curso: cada curso carga el bundle co
 
 Funciona con cualquier agente que lea skills (Claude Code, Codex, Copilot, Cursor…). La skill lee el repositorio del curso, rellena los parámetros y propone dónde conectar los disparadores de Sirvi (inicio del curso, módulo terminado, enlace «Dar feedback»), preguntándote con opciones lo que no pueda decidir solo.
 
-1. Copia [`.agents/skills/integrate-feedback-widget/SKILL.md`](.agents/skills/integrate-feedback-widget/SKILL.md) al repositorio **del curso**, en la carpeta de skills de tu agente (`.claude/skills/integrate-feedback-widget/`, `.agents/skills/integrate-feedback-widget/`, `.github/skills/integrate-feedback-widget/`…).
+1. Desde la raíz del repositorio **del curso**, instálala con un comando:
+
+   ```bash
+   npx skills add lean-mind/feedback-chatbot --skill integrate-feedback-widget
+   ```
+
+   Elige tu agente (o pásalo con `-a claude-code`, `-a codex`, `-a cursor`, `-a github-copilot`…) y la deja en la carpeta de skills que ese agente lee. Con `-g` se instala para todos tus proyectos. Necesita Node 22.20 o superior.
+
+   Sin Node, o si prefieres a mano: copia [`.agents/skills/integrate-feedback-widget/SKILL.md`](.agents/skills/integrate-feedback-widget/SKILL.md) a la carpeta de skills de tu agente en el repo del curso (`.claude/skills/integrate-feedback-widget/`, `.agents/skills/integrate-feedback-widget/`…).
 2. Ten a mano la **URL del servidor** donde está desplegado el chatbot.
 3. Abre tu agente en el repo del curso y pídele, por ejemplo: «Instala el chatbot de feedback en este curso».
 
