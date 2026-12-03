@@ -12,7 +12,21 @@ npx skills add lean-mind/feedback-chatbot --skill integrate-feedback-widget
 
 Elige tu agente (Claude Code, Codex, Cursor, Copilot…) o pásalo con `-a claude-code`, `-a codex`… Con `-g` se instala para todos tus proyectos. Necesita Node 22.20 o superior.
 
-Después abre tu agente en el repo del curso y pídele: **«Instala el chatbot de feedback en este curso»**. Lee el proyecto, rellena los parámetros, propone dónde conectar los disparadores (inicio del curso, módulo terminado, enlace «Dar feedback») y te pregunta con opciones lo que no pueda decidir solo. Ten a mano la **URL del servidor** donde está desplegado el chatbot.
+Después abre tu agente en el repo del curso y pega este prompt, cambiando la URL por la de tu servidor:
+
+```text
+Usa la skill integrate-feedback-widget para instalar el chatbot de feedback Sirvi en este curso.
+
+URL del servidor: https://udjgxxcoz4zmcnkif9ax1qdp.sandbox.leanmind.es
+
+Antes de tocar nada, lee el proyecto: de qué curso va, cuáles son sus módulos y cuál es el fichero que se carga en todas las páginas. Deduce el course-id y el nombre del curso y confírmalos conmigo.
+
+Conecta el evento de «módulo terminado» (window.SirviFeedback.moduleCompleted) para que Sirvi pida feedback cuando el alumno termina un módulo, incluido el último. El inicio del curso ya queda activo con la etiqueta. Propón también un enlace «Dar feedback» y pregúntame con opciones dónde ponerlo.
+
+No cambies nada que no sea la integración. Al terminar, dime qué ficheros has tocado, qué has comprobado y qué me falta hacer a mí.
+```
+
+El agente lee el proyecto, rellena los parámetros, conecta los disparadores y te pregunta con opciones lo que no pueda decidir solo.
 
 > **Falta un paso fuera de la web del curso:** añadir su origen a `ALLOWED_ORIGINS` en el servidor y redesplegar. Sin eso el chat responde `403 origin-not-allowed`.
 
