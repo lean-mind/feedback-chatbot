@@ -133,6 +133,40 @@ func TestRenderSurvivesHugeUnbrokenNamesAndPrints(t *testing.T) {
 	}
 }
 
+// The title id ends in _titulo: course ids only use a-z, 0-9 and "-", so "curso-<id>_titulo" can
+// never equal "curso-<another id>", which a "-title" suffix could (ids "ranking" and "ranking-title").
+func TestRenderCourseIdsCannotCollideWithThePagesOwnIds(t *testing.T) {
+	data := insights.Insights{
+		GeneratedAt: time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC),
+		Courses: []insights.Course{
+			{CourseID: "ranking", CourseName: "Curso ranking", Reports: 1, Ratings: 1, AverageSatisfaction: avg(4), FewRatings: true},
+			{CourseID: "ranking-title", CourseName: "Curso título", Reports: 1},
+		},
+	}
+	var out bytes.Buffer
+	if err := Render(&out, data); err != nil {
+		t.Fatal(err)
+	}
+	page := out.String()
+
+	ids := regexp.MustCompile(`\sid="([^"]+)"`).FindAllStringSubmatch(page, -1)
+	seen := map[string]bool{}
+	for _, m := range ids {
+		if seen[m[1]] {
+			t.Errorf("id %q appears twice: links and aria-labelledby would point at the wrong element", m[1])
+		}
+		seen[m[1]] = true
+	}
+	for _, want := range []string{`id="curso-ranking"`, `href="#curso-ranking"`, `aria-labelledby="curso-ranking_titulo"`, `id="curso-ranking_titulo"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("course ids must be prefixed: page lacks %s", want)
+		}
+	}
+	if !strings.Contains(page, `id="ranking"`) || !strings.Contains(page, `id="ranking-title"`) {
+		t.Error("the page's own ranking ids must stay as they are")
+	}
+}
+
 func TestRenderIsSelfContained(t *testing.T) {
 	page := render(t)
 	if regexp.MustCompile(`(src|href)="(https?:)?//`).MatchString(page) || strings.Contains(page, `rel="stylesheet"`) {

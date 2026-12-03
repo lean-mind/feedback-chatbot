@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"time"
 )
 
@@ -60,6 +61,20 @@ func (s *Service) Reply(ctx context.Context, conversation Conversation) (Turn, e
 	return turn, nil
 }
 
+// ratingScale matches how Sirvi words the question ("del 1 al 5", "de 1 a 5", "1-5").
+var ratingScale = regexp.MustCompile(`\b1\s*(?:al?|[-–—])\s*5\b`)
+
+// ratingAlreadyAsked says whether one of Sirvi's own messages already asked for the rating.
+// The student's messages do not count: they may mention the scale when answering.
+func ratingAlreadyAsked(messages []Message) bool {
+	for _, message := range messages {
+		if message.Role == "assistant" && ratingScale.MatchString(message.Content) {
+			return true
+		}
+	}
+	return false
+}
+
 // recordConversationEvents keeps the funnel without trusting the browser. A failure here never
 // fails the student's turn: it is only logged.
 func (s *Service) recordConversationEvents(ctx context.Context, conversation Conversation, turn Turn) {
@@ -103,7 +118,14 @@ func studentMessages(messages []Message) int {
 }
 
 func (s *Service) askModel(ctx context.Context, conversation Conversation) (Turn, error) {
-	raw, err := s.model.Complete(ctx, SystemPrompt(conversation.Context), modelMessages(conversation.Messages))
+	system := SystemPrompt(conversation.Context)
+	// The model does not reliably remember that it already asked: the history is the source of
+	// truth, so a reminder is added every turn once the question is in it.
+	if conversation.Context.Moment == ModuleCompleted && ratingAlreadyAsked(conversation.Messages) {
+		system += "\n- You have already asked for the rating in this conversation: do not ask again. " +
+			"If the student did not give it, thank them and say goodbye."
+	}
+	raw, err := s.model.Complete(ctx, system, modelMessages(conversation.Messages))
 	if errors.Is(err, ErrInvalidModelOutput) {
 		return Turn{}, err
 	}

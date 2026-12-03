@@ -266,6 +266,103 @@ func TestSystemPromptKeepsReportsFaithfulAndAnonymous(t *testing.T) {
 	}
 }
 
+func TestSystemPromptAsksForTheRatingOnlyOnceAndReadsWords(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	for _, want := range []string{
+		"Ask for the rating at most once",
+		"do not ask again",
+		"If they rate in words",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("module prompt does not say %q", want)
+		}
+	}
+}
+
+func TestSystemPromptKeepsAModuleReportAboutThatModule(t *testing.T) {
+	ctx := validConversation().Context
+	if prompt := SystemPrompt(ctx); !strings.Contains(prompt, `Only report feedback about the module "Modelos"`) {
+		t.Errorf("module prompt must keep other modules out of the report:\n%s", prompt)
+	}
+	ctx.Moment, ctx.ModuleID, ctx.ModuleName = CourseStart, "", ""
+	if prompt := SystemPrompt(ctx); strings.Contains(prompt, "Only report feedback about the module") {
+		t.Error("only a module conversation is limited to its module")
+	}
+}
+
+func TestSystemPromptDoesNotInventExperienceOrHideContradictions(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	for _, want := range []string{
+		`Use "unknown" unless the student told you their experience`,
+		"report both sides",
+		`"feedback" must be null when the student said nothing about the course`,
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("prompt does not say %q", want)
+		}
+	}
+}
+
+func TestRatingAlreadyAsked(t *testing.T) {
+	assistant := func(text string) Message { return Message{Role: "assistant", Content: text} }
+	user := func(text string) Message { return Message{Role: "user", Content: text} }
+	tests := []struct {
+		name     string
+		messages []Message
+		want     bool
+	}{
+		{"only the greeting", []Message{assistant("¡Enhorabuena por terminar «Modelos»! ¿Qué es lo que mejor te ha funcionado?")}, false},
+		{"asked with the scale", []Message{assistant("hola"), user("bien"), assistant("¿Qué nota le darías al módulo, del 1 al 5?")}, true},
+		{"asked as 1 a 5", []Message{assistant("¿Qué nota le pondrías, de 1 a 5?")}, true},
+		{"asked as 1-5", []Message{assistant("Puntúa el módulo (1-5)")}, true},
+		{"the student mentions the scale", []Message{assistant("hola"), user("le doy un 4 del 1 al 5")}, false},
+	}
+	for _, tt := range tests {
+		if got := ratingAlreadyAsked(tt.messages); got != tt.want {
+			t.Errorf("%s: ratingAlreadyAsked = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestServiceTellsTheModelWhenTheRatingWasAlreadyAsked(t *testing.T) {
+	ask := func(history []Message) string {
+		model := &fakeModel{reply: `{"reply":"Vale"}`}
+		conversation := validConversation()
+		conversation.Messages = history
+		if _, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), conversation); err != nil {
+			t.Fatal(err)
+		}
+		return model.system
+	}
+	first := ask([]Message{{Role: "assistant", Content: "¿Qué tal?"}, {Role: "user", Content: "bien"}})
+	if strings.Contains(first, "already asked") {
+		t.Error("before the question there is nothing to remind")
+	}
+	after := ask([]Message{{Role: "assistant", Content: "¿Qué tal?"}, {Role: "user", Content: "bien"},
+		{Role: "assistant", Content: "¿Qué nota le das al módulo, del 1 al 5?"}, {Role: "user", Content: "Eso es todo"}})
+	if !strings.Contains(after, "You have already asked for the rating") {
+		t.Errorf("the model must be told not to ask again:\n%s", after)
+	}
+
+	course := validConversation().Context
+	course.Moment, course.ModuleID, course.ModuleName = CourseStart, "", ""
+	model := &fakeModel{reply: `{"reply":"Vale"}`}
+	conversation := Conversation{Context: course, Messages: []Message{{Role: "assistant", Content: "Del 1 al 5, ¿cómo vas?"}, {Role: "user", Content: "bien"}}}
+	if _, err := NewService(model, &fakeStore{}, &fakeEvents{}, time.Now).Reply(context.Background(), conversation); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(model.system, "already asked") {
+		t.Error("the reminder only applies to module conversations")
+	}
+}
+
+func TestSystemPromptReadsAWordRatingEvenIfUnprompted(t *testing.T) {
+	prompt := SystemPrompt(validConversation().Context)
+	if !strings.Contains(prompt, "even if nobody asked") || !strings.Contains(prompt, "notable") {
+		t.Errorf("prompt must treat words like notable as a rating:\n%s", prompt)
+	}
+}
+
 func TestTopicsIncludeMedia(t *testing.T) {
 	if !slices.Contains(Topics, TopicMedia) || TopicMedia != "media" {
 		t.Fatalf("Topics = %v, want a %q topic for audio, video and materials", Topics, "media")

@@ -26,7 +26,11 @@ func SystemPrompt(ctx Context) string {
 			"whole, with that exact scale in the question. Do not say goodbye, and never set "+
 			"conversationComplete to true, until you have asked for that rating once (or the student "+
 			"has already given it or refused it). If the student says there is nothing more to add, "+
-			"ask for the rating instead of closing.", module),
+			"ask for the rating instead of closing. Ask for the rating at most once: if the student "+
+			"does not answer it or refuses, do not ask again, thank them and close. If they rate in "+
+			"words, turn it into the closest number from 1 (very bad) to 5 (excellent) and tell them "+
+			"which number you noted (a word like «notable», «sobresaliente» or «suspenso» is a rating even if nobody asked for one). Only report feedback about the module %q: if they talk about "+
+			"other modules, answer politely but keep it out of the report.", module, module),
 		OpenConversation: "The student opened the chat on their own. Find out what they want to " +
 			"share about the course and dig into it.",
 	}
@@ -71,7 +75,12 @@ func SystemPrompt(ctx Context) string {
 		"- Do not copy personal data into the report: no names of people (students or instructors), " +
 			`companies, cities, emails or phone numbers. Paraphrase generically ("una profesora", "su empresa").`,
 		`- "topic": the closest of ` + topicList() + `.`,
-		`- "experienceLevel": one of "beginner", "intermediate", "advanced", "unknown".`,
+		`- "experienceLevel": one of "beginner", "intermediate", "advanced", "unknown". Use ` +
+			`"unknown" unless the student told you their experience: a bare "nada más" says nothing about it.`,
+		"- If the student says contradictory things (for example, they loved and hated the videos), " +
+			"report both sides, not only the negative one.",
+		`- "feedback" must be null when the student said nothing about the course ` +
+			"(only emojis, punctuation or greetings).",
 		`- "sentiment": one of "positive", "neutral", "negative", "mixed".`,
 		`- "satisfaction": the student's 1 to 5 rating of the module or course as a whole, or null if ` +
 			"they did not give one. A number answering a question about a single aspect (for example the " +

@@ -140,6 +140,12 @@ cada conversación**, para que una charla larga no cuente varias veces. Campos: 
 (`expectations`, `concerns`, `highlights`, `painPoints`, `suggestions`) de elementos
 `{ "text", "topic" }`.
 
+Un informe **sin ideas y sin nota** (un chat de emojis, un simple adiós) no se guarda, y el
+alumno no ve el «Feedback registrado». En una conversación de módulo, Sirvi pide la nota del
+1 al 5 **una sola vez**: el servidor le recuerda en cada turno que ya la pidió, y una nota en
+palabras («notable») se convierte en número. El informe de un módulo solo recoge ese módulo, y
+`experienceLevel` es `unknown` salvo que el alumno diga su experiencia.
+
 Si una línea de `reports.jsonl` o `events.jsonl` no se puede leer (un corte de luz a mitad de
 escritura, una edición a mano), el servidor y los comandos la **saltan** y avisan en el log con el
 fichero y el número de línea, nunca con su contenido, que es texto de alumnos. El resto de datos
@@ -222,20 +228,20 @@ sola instancia. Después:
 
 ## Configuración
 
-| Variable                      | Por defecto                                                | Descripción                                                                                                                         |
-| ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `LLM_API_KEY`                 | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                  |
-| `ALLOWED_ORIGINS`             | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web. |
-| `LLM_PROVIDER`                | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                        |
-| `LLM_MODEL`                   | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                 |
-| `LLM_BASE_URL`                | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                        |
-| `ADMIN_TOKEN`                 | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                            |
-| `EVENT_RATE_LIMIT_PER_MINUTE` | `60`                                                       | Eventos de uso por IP y minuto, aparte del límite del chat. `0` lo desactiva.                                                       |
-| `RATE_LIMIT_PER_MINUTE`       | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                               |
-| `TRUST_PROXY`                 | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                  |
-| `DATA_DIR`                    | `/data`                                                    | Dónde se escriben `reports.jsonl` y `events.jsonl`. Monta aquí un volumen persistente.                                              |
-| `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                         |
-| `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                  |
+| Variable                      | Por defecto                                                | Descripción                                                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LLM_API_KEY`                 | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                                |
+| `ALLOWED_ORIGINS`             | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web.               |
+| `LLM_PROVIDER`                | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                                      |
+| `LLM_MODEL`                   | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                               |
+| `LLM_BASE_URL`                | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                                      |
+| `ADMIN_TOKEN`                 | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                                          |
+| `EVENT_RATE_LIMIT_PER_MINUTE` | `60`                                                       | Eventos de uso por IP y minuto, aparte del límite del chat. `0` lo desactiva.                                                                     |
+| `RATE_LIMIT_PER_MINUTE`       | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                                             |
+| `TRUST_PROXY`                 | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                                |
+| `DATA_DIR`                    | `/data`                                                    | Dónde se escriben `reports.jsonl` y `events.jsonl`. Monta aquí un volumen persistente. Si no se puede escribir, el servidor no arranca y lo dice. |
+| `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                                       |
+| `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                                |
 
 ### Proveedor del modelo
 

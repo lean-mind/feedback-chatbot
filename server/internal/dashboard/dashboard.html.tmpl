@@ -439,7 +439,7 @@
               {{range $i, $c := .Courses}}
               <tr>
                 <td class="number position">{{inc $i}}</td>
-                <td class="course"><a href="#{{$c.CourseID}}">{{$c.CourseName}}</a></td>
+                <td class="course"><a href="#curso-{{$c.CourseID}}">{{$c.CourseName}}</a></td>
                 <td data-label="Valoración media">
                   {{if $c.AverageSatisfaction}}
                   <div class="score">
@@ -464,9 +464,9 @@
       </section>
 
       {{range .Courses}}
-      <article id="{{.CourseID}}" aria-labelledby="{{.CourseID}}-title">
+      <article id="curso-{{.CourseID}}" aria-labelledby="curso-{{.CourseID}}_titulo">
         <div class="course-head">
-          <h2 id="{{.CourseID}}-title">{{.CourseName}}</h2>
+          <h2 id="curso-{{.CourseID}}_titulo">{{.CourseName}}</h2>
           <p class="muted">
             {{if .AverageSatisfaction}}<strong>{{score .AverageSatisfaction}} / 5</strong> · {{.Ratings}} {{plural .Ratings "valoración" "valoraciones"}} · {{else}}Sin valoraciones · {{end}}{{.Reports}} {{plural .Reports "conversación" "conversaciones"}}
           </p>
