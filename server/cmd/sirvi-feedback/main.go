@@ -52,6 +52,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	if err := storage.CheckWritable(cfg.DataDir); err != nil {
+		return err
+	}
 	store, err := storage.NewJSONLStore(filepath.Join(cfg.DataDir, "reports.jsonl"))
 	if err != nil {
 		return err

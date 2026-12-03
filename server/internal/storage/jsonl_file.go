@@ -115,3 +115,27 @@ func errorKind(err error) string {
 		return "unreadable"
 	}
 }
+
+// CheckWritable proves at startup that the data folder exists (it is created if missing) and that
+// files can be written in it. Without this, a read-only volume lets the server start and then
+// answer 500 to every student, which nobody notices until the feedback is already lost.
+func CheckWritable(dir string) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return fmt.Errorf("data folder %q cannot be created: %w", dir, err)
+	}
+	probe, err := os.CreateTemp(dir, ".write-check-*")
+	if err != nil {
+		return fmt.Errorf("data folder %q is not writable (is the volume mounted read-only or owned by another user?): %w", dir, err)
+	}
+	name := probe.Name()
+	if _, err := probe.Write([]byte("ok")); err != nil {
+		_ = probe.Close()
+		_ = os.Remove(name)
+		return fmt.Errorf("data folder %q is not writable: %w", dir, err)
+	}
+	if err := probe.Close(); err != nil {
+		_ = os.Remove(name)
+		return fmt.Errorf("data folder %q is not writable: %w", dir, err)
+	}
+	return os.Remove(name)
+}

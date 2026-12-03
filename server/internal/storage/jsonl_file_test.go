@@ -154,3 +154,35 @@ func TestEventsLogSharesTheSameResilience(t *testing.T) {
 		t.Fatalf("events = %d, err = %v; want the 2 readable events", len(events), err)
 	}
 }
+
+func TestCheckWritableAcceptsAFolderItCanWriteTo(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "new", "data") // missing: it is created, as the stores do
+	if err := CheckWritable(dir); err != nil {
+		t.Fatalf("a folder that can be created and written must pass: %v", err)
+	}
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 0 {
+		t.Fatalf("the probe must clean up after itself, found %d entries", len(entries))
+	}
+}
+
+func TestCheckWritableExplainsAReadOnlyFolder(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+	if _, err := os.Create(filepath.Join(dir, "probe")); err == nil {
+		t.Skip("this user can write to read-only folders (root?), the scenario cannot be reproduced")
+	}
+
+	err := CheckWritable(dir)
+	if err == nil {
+		t.Fatal("a read-only data folder must be reported at startup, not as a 500 for every student")
+	}
+	for _, want := range []string{dir, "writable", "volume"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q does not mention %q", err, want)
+		}
+	}
+}
