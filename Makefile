@@ -4,6 +4,7 @@
 # `make` alone prints this list. It documents itself:
 #   `##@ Title`        starts a group in the list
 #   `target: ## text`  describes a command (its name is lowercase letters and dashes)
+# Extra options go in ARGS: make seed ARGS="-data .data/demo". Same as `npm run seed -- -data ...`.
 # Colours are only used on a terminal, and never when NO_COLOR is set.
 .DEFAULT_GOAL := help
 .PHONY: help setup dev check check-race seed export synthesize
@@ -24,13 +25,13 @@ check-race: ## go test -race, the race detector
 
 ##@ 📊 Sample data and dashboard
 seed: ## Fill server/.data with made-up feedback of 3 courses (never over real data)
-	npm run seed
+	npm run seed -- $(ARGS)
 
 export: ## Write the reports and events as CSV files
-	npm run export
+	npm run export -- $(ARGS)
 
 synthesize: ## Write insights.json and dashboard.html (needs a real model)
-	npm run synthesize
+	npm run synthesize -- $(ARGS)
 
 ##@ 💡 Help
 help: ## Show this list
