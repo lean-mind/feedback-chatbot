@@ -65,6 +65,20 @@ El repositorio no depende de ninguna web de curso: cada curso carga el bundle co
 
 ## Integrar el widget en un curso
 
+### Recomendado: que te ayude un agente
+
+Hay un agente de Claude Code que lee el repositorio del curso, rellena los parámetros y propone dónde conectar los disparadores de Sirvi (inicio del curso, módulo terminado, enlace «Dar feedback»), preguntándote con opciones lo que no pueda decidir solo.
+
+1. Copia estos dos ficheros de este repo al repositorio **del curso**, conservando las rutas:
+   - [`.claude/agents/integrate-feedback-widget.md`](.claude/agents/integrate-feedback-widget.md)
+   - [`.agents/skills/integrate-feedback-widget/SKILL.md`](.agents/skills/integrate-feedback-widget/SKILL.md) → cópiala a `.claude/skills/integrate-feedback-widget/SKILL.md`
+2. Ten a mano la **URL del servidor** donde está desplegado el chatbot.
+3. Abre Claude Code en el repo del curso y pídele, por ejemplo: «Instala el chatbot de feedback en este curso».
+
+Al terminar te dirá qué cambió y qué comprobó. Falta un paso fuera de la web: añadir su origen a `ALLOWED_ORIGINS` en el servidor y redesplegar, o el chat responde `403 origin-not-allowed`.
+
+### A mano
+
 ```html
 <script src="https://feedback.example.com/widget/sirvi-feedback.js" defer></script>
 <sirvi-feedback
