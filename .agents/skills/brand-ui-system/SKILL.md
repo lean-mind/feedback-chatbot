@@ -23,11 +23,12 @@ No es para el frontend del curso.
 ## Identidad en una vista
 
 - **Tema oscuro por defecto.** El claro se activa con el atributo `theme="light"` en `<sirvi-feedback>` (`:host([theme='light'])`).
-- **Paleta oficial de AI Dev Labs**, la misma que el frontend del curso, con prefijo `--sirvi-`.
-- **Violeta/índigo** (`--sirvi-accent`) = marca y acción: botón de enviar, indicador de novedad, bordes al pasar el ratón.
-- **Sans-serif** vía `--sirvi-font` (Inter con fallbacks del sistema). No hay tipografía monoespaciada.
+- **Paleta oficial de AI Dev Labs** (brandboard LeanMind), la de la skill `brand-ui-system` del curso, con prefijo `--sirvi-`. Si esa skill cambia, esta se actualiza a lo que diga ella (ver `references/tokens.md`).
+- **Turquesa** (`--sirvi-accent`: `#3AB2C1` en oscuro, `#06707E` en claro) = marca y acción: botón de enviar, indicador de novedad, bordes al pasar el ratón. Superficies de carbón (oscuro) y crema (claro).
+- **Amarillo** (`--sirvi-highlight`) = didáctico: indicador lateral de avisos. **Verde esmeralda** (`--sirvi-success`) = éxito; no es de marca.
+- **Sans-serif** vía `--sirvi-font`: `'Helvetica Neue', Helvetica, Arial` con fallbacks del sistema. No se usa Inter. No hay tipografía monoespaciada.
 - La mascota usa su propio par de tokens (`--sirvi-mascot-bg`, `--sirvi-mascot-fg`) y se pinta con `currentColor` y `--mascot-detail`.
-- Las páginas anfitrionas pueden sobrescribir cualquier token en el elemento: `sirvi-feedback { --sirvi-accent: #5046e5; }`. Por eso los componentes **nunca** asumen un valor concreto.
+- Las páginas anfitrionas pueden sobrescribir cualquier token en el elemento: `sirvi-feedback { --sirvi-accent: #7c3aed; }`. Por eso los componentes **nunca** asumen un valor concreto.
 
 ## Reglas obligatorias
 
@@ -38,7 +39,7 @@ En `.vue` y en `SirviFeedback.css` **no escribas** `#hex`, `rgb()`, `rgba()`, `h
 ```css
 /* Mal */
 .send {
-  background: #c08aff;
+  background: #3ab2c1;
   color: white;
 }
 /* Bien */
@@ -78,14 +79,15 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 - Los componentes **solo leen** tokens. Nunca declaran valores por tema.
 - Cada token tiene valor oscuro en `:host` y claro en `:host([theme='light'])`. En las páginas de `docs/`, el claro va en `:root[data-theme='light']` y se repite bajo `@media (prefers-color-scheme: light)` para quien no fije tema.
 - Los valores compartidos (`canvas`, `surface`, `accent`…) son los mismos en `tokens.css` y en el bloque de cada página: si cambias uno, cambia todos.
-- Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; texto o icono de acento sobre una superficie → `--sirvi-accent-text`; `hover` de un fondo de acento → `--sirvi-accent-hover`. **No uses `--sirvi-accent` como color de texto**: en oscuro solo da 3.83:1.
+- Elige el token por rol: texto sobre acento → `--sirvi-on-accent`; texto o icono de acento sobre una superficie → `--sirvi-accent-text`; `hover` de un fondo de acento → `--sirvi-accent-hover`. `--sirvi-accent` es para fondos, bordes y líneas, no para texto (en oscuro sobre `surface` da 4.93:1, justo; `accent-text` da 6.20).
+- **El amarillo no es un color de texto** (1.4:1 sobre blanco). Texto sobre `--sirvi-highlight`: `--sirvi-on-highlight`; texto sobre `--sirvi-highlight-soft`: `--sirvi-text`.
 - Si un componente solo se ve bien en un tema, falta un token o está mal elegido.
 
 ### 5. Contraste WCAG AA
 
 - Texto normal: **4.5:1**. Texto grande (≥18.66px en negrita o ≥24px) e iconos informativos: **3:1**.
 - Los pares de `references/tokens.md` ya cumplen AA. Respeta los pares indicados y no mezcles tokens a ojo.
-- `--sirvi-border` es solo decorativo (ratio ≈1.3:1): **no** lo uses como único indicador del borde de un control. Si un input o botón necesita borde visible, falta un token de borde fuerte (≥3:1); créalo según la regla 2.
+- `--sirvi-border` es solo decorativo (ratio ≈1.2:1): **no** lo uses como único indicador del borde de un control. El borde de un input o de un botón secundario usa `--sirvi-border-strong` (≥3:1).
 - No comuniques estado solo con color: añade icono, texto o `aria-*`.
 
 ### 6. Páginas de `docs/`
