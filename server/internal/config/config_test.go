@@ -244,12 +244,36 @@ func TestNotionSettingsAreIgnoredWhenNotionIsNotChosen(t *testing.T) {
 func TestLoadNotionCanBeReadOnItsOwnForAnExportDestination(t *testing.T) {
 	settings, err := LoadNotion(func(key string) string {
 		return map[string]string{"NOTION_TOKEN": "secret_x", "NOTION_REPORTS_DATABASE_ID": "0123456789ABCDEF0123456789abcdef"}[key]
-	})
+	}, NotionNeeds{Reports: true})
 	if err != nil || settings.Token != "secret_x" || settings.ReportsDatabase != "0123456789abcdef0123456789abcdef" {
 		t.Fatalf("settings = %+v, err = %v", settings, err)
 	}
-	_, err = LoadNotion(func(string) string { return "" })
+	_, err = LoadNotion(func(string) string { return "" }, NotionNeeds{Reports: true})
 	if err == nil || !strings.Contains(err.Error(), "NOTION_TOKEN") || !strings.Contains(err.Error(), "NOTION_REPORTS_DATABASE_ID") {
 		t.Fatalf("a missing setup must list every missing variable, got %v", err)
+	}
+}
+
+func TestLoadNotionReadsTheCoursesDatabaseOnlyWhenThePublisherNeedsIt(t *testing.T) {
+	env := map[string]string{"NOTION_TOKEN": "secret_x", "NOTION_COURSES_DATABASE_ID": "FEDCBA98-7654-3210-FEDC-BA9876543210"}
+	get := func(key string) string { return env[key] }
+
+	settings, err := LoadNotion(get, NotionNeeds{Courses: true})
+	if err != nil || settings.CoursesDatabase != "fedcba9876543210fedcba9876543210" {
+		t.Fatalf("settings = %+v, err = %v", settings, err)
+	}
+	if _, err := LoadNotion(get, NotionNeeds{Reports: true}); err == nil || !strings.Contains(err.Error(), "NOTION_REPORTS_DATABASE_ID") {
+		t.Fatalf("the reports database is not set and this use needs it, got %v", err)
+	}
+	if _, err := LoadNotion(func(key string) string { return map[string]string{"NOTION_TOKEN": "x"}[key] }, NotionNeeds{Courses: true}); err == nil ||
+		!strings.Contains(err.Error(), "NOTION_COURSES_DATABASE_ID") {
+		t.Fatalf("a missing courses database must be named, got %v", err)
+	}
+}
+
+func TestPublishingToNotionDoesNotNeedTheReportsDatabase(t *testing.T) {
+	env := map[string]string{"NOTION_TOKEN": "x", "NOTION_COURSES_DATABASE_ID": strings.Repeat("a", 32)}
+	if _, err := LoadNotion(func(key string) string { return env[key] }, NotionNeeds{Courses: true}); err != nil {
+		t.Fatalf("publishing only needs the token and the courses database: %v", err)
 	}
 }

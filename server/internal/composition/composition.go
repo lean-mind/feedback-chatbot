@@ -12,7 +12,9 @@ import (
 	"time"
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
+	"github.com/lean-mind/feedback-chatbot/server/internal/dashboard"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/insights"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage/csvfile"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage/notion"
@@ -99,5 +101,31 @@ func OpenDestination(kind, dir string, notionSettings config.Notion) (Stores, er
 		return Stores{Reports: reports}, nil
 	default:
 		return Stores{}, fmt.Errorf("export destination %q is not available", kind)
+	}
+}
+
+// OpenPublisher builds the place the synthesized insights go: "dashboard" writes insights.json and
+// dashboard.html into dir; "notion" keeps a Feedback subpage inside each course page of the Notion
+// courses database, which is checked right away so a wrong setup stops the command before the
+// model is asked anything.
+func OpenPublisher(kind, dir string, notionSettings config.Notion) (insights.Publisher, error) {
+	switch kind {
+	case "dashboard":
+		return dashboard.NewPublisher(dir), nil
+	case "notion":
+		publisher, err := notion.NewCoursePublisher(notion.Options{
+			Token: notionSettings.Token, DatabaseID: notionSettings.CoursesDatabase, BaseURL: notionSettings.BaseURL,
+		})
+		if err != nil {
+			return nil, err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		if err := publisher.Check(ctx); err != nil {
+			return nil, err
+		}
+		return publisher, nil
+	default:
+		return nil, fmt.Errorf("publisher %q is not available", kind)
 	}
 }

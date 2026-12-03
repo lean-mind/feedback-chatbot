@@ -136,7 +136,7 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 		fmt.Fprintf(out, "%s  (%d reports, %d events)\n", folder, counts.Reports, counts.Events)
 		return nil
 	default: // notion
-		settings, err := config.LoadNotion(getenv)
+		settings, err := config.LoadNotion(getenv, config.NotionNeeds{Reports: true})
 		if err != nil {
 			return err
 		}
