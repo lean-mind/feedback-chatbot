@@ -18,11 +18,11 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/lean-mind/feedback-chatbot/server/internal/composition"
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/dashboard"
 	"github.com/lean-mind/feedback-chatbot/server/internal/insights"
 	"github.com/lean-mind/feedback-chatbot/server/internal/llm"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
 )
 
 const (
@@ -71,7 +71,7 @@ func run() (int, error) {
 	if dataDefault == "" {
 		dataDefault = ".data"
 	}
-	dataDir := flag.String("data", dataDefault, "directory with reports.jsonl and events.jsonl (default $DATA_DIR or .data)")
+	dataDir := flag.String("data", dataDefault, "data folder, for the adapters that keep files there (default $DATA_DIR or .data)")
 	outDir := flag.String("out", "", "where to write insights.json and dashboard.html (default <data>/exports, which git ignores)")
 	flag.Parse()
 	if *outDir == "" {
@@ -85,21 +85,22 @@ func run() (int, error) {
 	if err := requireDataDir(*dataDir); err != nil {
 		return exitFailed, err
 	}
-	reportStore, err := storage.NewJSONLStore(filepath.Join(*dataDir, "reports.jsonl"))
+	where, err := config.LoadStorage(os.Getenv)
 	if err != nil {
 		return exitFailed, err
 	}
-	eventLog, err := storage.NewJSONLEventLog(filepath.Join(*dataDir, "events.jsonl"))
+	where.DataDir = *dataDir
+	stores, err := composition.Open(where)
 	if err != nil {
 		return exitFailed, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	reports, err := reportStore.List(ctx, "")
+	reports, err := stores.Reports.List(ctx, "")
 	if err != nil {
 		return exitFailed, err
 	}
-	events, err := eventLog.ListEvents(ctx, "")
+	events, err := stores.Events.ListEvents(ctx, "")
 	if err != nil {
 		return exitFailed, err
 	}

@@ -9,11 +9,11 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/lean-mind/feedback-chatbot/server/internal/composition"
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 	"github.com/lean-mind/feedback-chatbot/server/internal/httpapi"
@@ -57,19 +57,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := storage.CheckWritable(cfg.DataDir); err != nil {
-		return err
+	if composition.UsesFiles(cfg.Storage) {
+		if err := storage.CheckWritable(cfg.DataDir); err != nil {
+			return err
+		}
 	}
-	store, err := storage.NewJSONLStore(filepath.Join(cfg.DataDir, "reports.jsonl"))
-	if err != nil {
-		return err
-	}
-	events, err := storage.NewJSONLEventLog(filepath.Join(cfg.DataDir, "events.jsonl"))
+	stores, err := composition.Open(cfg.Storage)
 	if err != nil {
 		return err
 	}
 	model := llm.New(cfg.Provider, cfg.APIKey, cfg.Model)
-	service := feedback.NewService(model, store, events, time.Now)
+	service := feedback.NewService(model, stores.Reports, stores.Events, time.Now)
 	server := &http.Server{
 		Addr: net.JoinHostPort(cfg.Host, cfg.Port),
 		Handler: httpapi.NewHandler(service, httpapi.Options{

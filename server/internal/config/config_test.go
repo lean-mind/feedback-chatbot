@@ -116,3 +116,57 @@ func TestLoadHostDefaultsToAllInterfaces(t *testing.T) {
 		t.Fatalf("Host = %q, want 127.0.0.1", cfg.Host)
 	}
 }
+
+func TestLoadStorageDefaultsToJSONLeverywhere(t *testing.T) {
+	storage, err := LoadStorage(func(string) string { return "" })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if storage.Reports != "jsonl" || storage.Events != "jsonl" || storage.DataDir != "/data" {
+		t.Fatalf("defaults must keep existing deployments working: %+v", storage)
+	}
+}
+
+func TestLoadStorageReadsTheChosenAdapters(t *testing.T) {
+	env := map[string]string{"REPORTS_STORE": "  JSONL ", "EVENTS_STORE": "jsonl", "DATA_DIR": "/srv/data"}
+	storage, err := LoadStorage(func(key string) string { return env[key] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if storage.Reports != "jsonl" || storage.DataDir != "/srv/data" {
+		t.Fatalf("storage = %+v", storage)
+	}
+}
+
+func TestLoadStorageRejectsUnknownAdaptersAndSaysWhichExist(t *testing.T) {
+	env := map[string]string{"REPORTS_STORE": "postgres", "EVENTS_STORE": "mongo"}
+	_, err := LoadStorage(func(key string) string { return env[key] })
+	if err == nil {
+		t.Fatal("unknown adapters must be rejected")
+	}
+	for _, want := range []string{"REPORTS_STORE", "postgres", "EVENTS_STORE", "mongo", "jsonl"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error should mention %q, got:\n%v", want, err)
+		}
+	}
+}
+
+func TestLoadReportsStorageProblemsWithTheOthers(t *testing.T) {
+	_, err := Load(func(name string) string {
+		return map[string]string{"REPORTS_STORE": "nope"}[name]
+	})
+	if err == nil || !strings.Contains(err.Error(), "REPORTS_STORE") || !strings.Contains(err.Error(), "LLM_API_KEY") {
+		t.Fatalf("storage problems must be listed with the rest, got: %v", err)
+	}
+}
+
+func TestLoadExposesTheStorageSettings(t *testing.T) {
+	env := map[string]string{"LLM_API_KEY": "k", "ALLOWED_ORIGINS": "*", "DATA_DIR": "/srv/data"}
+	cfg, err := Load(func(key string) string { return env[key] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Storage.Reports != "jsonl" || cfg.Storage.DataDir != "/srv/data" || cfg.DataDir != "/srv/data" {
+		t.Fatalf("cfg.Storage = %+v, DataDir = %q", cfg.Storage, cfg.DataDir)
+	}
+}

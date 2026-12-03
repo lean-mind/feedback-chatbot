@@ -12,8 +12,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/lean-mind/feedback-chatbot/server/internal/composition"
+	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/export"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
 )
 
 func main() {
@@ -28,7 +29,7 @@ func run() error {
 	if dataDefault == "" {
 		dataDefault = ".data"
 	}
-	dataDir := flag.String("data", dataDefault, "directory with reports.jsonl and events.jsonl (default $DATA_DIR or .data)")
+	dataDir := flag.String("data", dataDefault, "data folder, for the adapters that keep files there (default $DATA_DIR or .data)")
 	outDir := flag.String("out", "", "where to write the CSV files (default <data>/exports, which git ignores)")
 	course := flag.String("course", "", "export only this course id")
 	flag.Parse()
@@ -36,15 +37,16 @@ func run() error {
 		*outDir = filepath.Join(*dataDir, "exports")
 	}
 
-	reports, err := storage.NewJSONLStore(filepath.Join(*dataDir, "reports.jsonl"))
+	where, err := config.LoadStorage(os.Getenv)
 	if err != nil {
 		return err
 	}
-	events, err := storage.NewJSONLEventLog(filepath.Join(*dataDir, "events.jsonl"))
+	where.DataDir = *dataDir
+	stores, err := composition.Open(where)
 	if err != nil {
 		return err
 	}
-	result, err := export.WriteFiles(context.Background(), reports, events, *outDir, *course)
+	result, err := export.WriteFiles(context.Background(), stores.Reports, stores.Events, *outDir, *course)
 	if err != nil {
 		return err
 	}

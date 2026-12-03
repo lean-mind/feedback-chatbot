@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,12 +27,15 @@ type Config struct {
 	// EventRateLimitPerMinute caps usage events per IP, apart from the chat limit.
 	EventRateLimitPerMinute int
 	TrustProxy              bool
+	// Storage says where reports and events are kept; DataDir above is the same folder.
+	Storage Storage
 }
 
 func Load(getenv func(string) string) (Config, error) {
 	// Collect every problem so a first-time setup is fixed in one go, not one error per restart.
 	model, modelErr := LoadModel(getenv)
-	problems := []error{modelErr}
+	storage, storageErr := LoadStorage(getenv)
+	problems := []error{modelErr, storageErr}
 	cfg := Config{
 		Host:           strings.TrimSpace(getenv("HOST")),
 		Port:           withDefault(getenv("PORT"), "8080"),
@@ -40,7 +44,8 @@ func Load(getenv func(string) string) (Config, error) {
 		Model:          model.Name,
 		AllowedOrigins: splitList(getenv("ALLOWED_ORIGINS")),
 		AdminToken:     strings.TrimSpace(getenv("ADMIN_TOKEN")),
-		DataDir:        withDefault(getenv("DATA_DIR"), "/data"),
+		DataDir:        storage.DataDir,
+		Storage:        storage,
 		WidgetDir:      getenv("WIDGET_DIR"),
 		TrustProxy:     getenv("TRUST_PROXY") == "true",
 	}
@@ -87,6 +92,40 @@ func LoadModel(getenv func(string) string) (Model, error) {
 		return Model{}, err
 	}
 	return model, nil
+}
+
+// Storage names the adapter that keeps each kind of data. The default, JSON Lines files in
+// DataDir, is what every deployment used before the adapter could be chosen.
+type Storage struct {
+	DataDir string
+	Reports string
+	Events  string
+}
+
+// Adapters each port can use. Add the name here when an adapter is wired in internal/composition.
+var (
+	reportStores = []string{"jsonl"}
+	eventStores  = []string{"jsonl"}
+)
+
+// LoadStorage reads the storage settings, for the server and for the commands that read the data.
+func LoadStorage(getenv func(string) string) (Storage, error) {
+	storage := Storage{
+		DataDir: withDefault(getenv("DATA_DIR"), "/data"),
+		Reports: strings.ToLower(withDefault(getenv("REPORTS_STORE"), "jsonl")),
+		Events:  strings.ToLower(withDefault(getenv("EVENTS_STORE"), "jsonl")),
+	}
+	var problems []error
+	if !slices.Contains(reportStores, storage.Reports) {
+		problems = append(problems, fmt.Errorf("REPORTS_STORE %q is not supported (use %s)", storage.Reports, strings.Join(reportStores, ", ")))
+	}
+	if !slices.Contains(eventStores, storage.Events) {
+		problems = append(problems, fmt.Errorf("EVENTS_STORE %q is not supported (use %s)", storage.Events, strings.Join(eventStores, ", ")))
+	}
+	if err := errors.Join(problems...); err != nil {
+		return Storage{}, err
+	}
+	return storage, nil
 }
 
 func rateLimit(getenv func(string) string, name, fallback string) (int, error) {
