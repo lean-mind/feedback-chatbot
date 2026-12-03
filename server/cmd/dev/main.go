@@ -66,8 +66,9 @@ func lookupEnv(key string) (string, bool) {
 }
 
 // synthesize runs cmd/synthesize with the settings of the root .env (the shell wins), so the key
-// saved by `npm run setup` is found. It refuses to run without a real key: the dashboard prose
-// must come from a real language model.
+// saved by `npm run setup` and the Notion settings are found, and with the terminal as input so it
+// can ask where to publish. It refuses to run without a real key: the prose must come from a real
+// language model.
 func synthesize() error {
 	workDir, err := os.Getwd()
 	if err != nil {
@@ -83,41 +84,8 @@ func synthesize() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	serverDir := filepath.Join(root, "server")
 	args := append([]string{"run", "./cmd/synthesize"}, os.Args[2:]...)
-	if err := runOnce(ctx, serverDir, settings, "go", args...); err != nil {
-		return err
-	}
-
-	dataDir, _ := lookupEnv("DATA_DIR")
-	if dataDir == "" {
-		dataDir = settings["DATA_DIR"]
-	}
-	page := devenv.DashboardPath(os.Args[2:], dataDir, serverDir)
-	if _, err := os.Stat(page); err != nil {
-		return nil
-	}
-	fmt.Printf("\nDashboard ready: %s\n", page)
-	if cli.IsTerminal(os.Stdout) {
-		if err := openInBrowser(page); err != nil {
-			fmt.Println("Could not open it automatically; open the file above in your browser.")
-		}
-	}
-	return nil
-}
-
-// openInBrowser asks the system to open a file with its default program, without waiting for it.
-func openInBrowser(path string) error {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.Command("open", path)
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
-	default:
-		cmd = exec.Command("xdg-open", path)
-	}
-	return cmd.Start()
+	return runWithStdin(ctx, os.Stdin, filepath.Join(root, "server"), settings, "go", args...)
 }
 
 // setup asks which model to use. Without a terminal (CI, a pipe) there is nobody to ask, so it

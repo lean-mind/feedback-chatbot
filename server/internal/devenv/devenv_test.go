@@ -277,26 +277,3 @@ func TestRequireRealModel(t *testing.T) {
 		}
 	}
 }
-
-func TestDashboardPath(t *testing.T) {
-	server := filepath.Join(string(filepath.Separator), "repo", "server")
-	abs := filepath.Join(string(filepath.Separator), "elsewhere")
-	cases := []struct {
-		name    string
-		args    []string
-		dataEnv string
-		want    string
-	}{
-		{"defaults", nil, "", filepath.Join(server, ".data", "exports", "dashboard.html")},
-		{"DATA_DIR", nil, abs, filepath.Join(abs, "exports", "dashboard.html")},
-		{"-data is relative to the server folder", []string{"-data", ".data/demo"}, "", filepath.Join(server, ".data", "demo", "exports", "dashboard.html")},
-		{"-data wins over DATA_DIR", []string{"--data=" + abs}, "/other", filepath.Join(abs, "exports", "dashboard.html")},
-		{"-out", []string{"-data", ".data/demo", "-out", abs}, "", filepath.Join(abs, "dashboard.html")},
-		{"unknown flags fall back to the defaults", []string{"-nope"}, "", filepath.Join(server, ".data", "exports", "dashboard.html")},
-	}
-	for _, c := range cases {
-		if got := DashboardPath(c.args, c.dataEnv, server); got != c.want {
-			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
-		}
-	}
-}
