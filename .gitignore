@@ -11,3 +11,6 @@
 .agents/skills/*-workspace/
 # Local development settings (see .env.example).
 .env
+
+# Impeccable design tool state.
+.impeccable/
