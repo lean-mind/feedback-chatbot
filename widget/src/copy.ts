@@ -21,13 +21,13 @@ export const copy = {
   feedbackSaved: 'Feedback registrado. ¡Gracias!',
   conversationComplete: 'Conversación terminada. Puedes cerrar el chat.',
   teasers: {
-    'course-start': '¡Hola! ¿Me cuentas qué esperas de este curso?',
+    'course-start': '¡Te damos la bienvenida! ¿Me cuentas qué esperas de este curso?',
     'module-completed': '¡Has terminado «{module}»! ¿Qué tal te ha ido?',
     'open-conversation': '¿Quieres contarme algo sobre el curso?',
   },
   greetings: {
     'course-start':
-      '¡Hola! Soy Sirvi, la mascota de Sirviendo Código. Antes de que empieces me encantaría saber qué esperas de este curso. ¿Qué te gustaría ser capaz de construir al terminarlo?',
+      '¡Te doy la bienvenida al curso! Soy Sirvi, la mascota de Sirviendo Código. Para conocerte mejor, cuéntame qué esperas de este curso y dónde piensas aplicarlo: ¿para ti, para tu empresa u otra cosa?',
     'module-completed':
       '¡Enhorabuena por terminar «{module}»! ¿Qué es lo que mejor te ha funcionado de este módulo?',
     'open-conversation':

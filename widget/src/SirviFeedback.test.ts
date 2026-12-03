@@ -69,7 +69,9 @@ describe('SirviFeedback', () => {
   it('invites a new student to share their expectations', () => {
     render(SirviFeedback, { props: course })
 
-    expect(screen.getByText('¡Hola! ¿Me cuentas qué esperas de este curso?')).toBeTruthy()
+    expect(
+      screen.getByText('¡Te damos la bienvenida! ¿Me cuentas qué esperas de este curso?'),
+    ).toBeTruthy()
     expect(screen.getByTestId('serving-code-mascot')).toBeTruthy()
   })
 
@@ -78,7 +80,7 @@ describe('SirviFeedback', () => {
     await fireEvent.click(screen.getByRole('button', { name: openLabel }))
 
     expect(screen.getByRole('dialog', { name: 'Chat de feedback del curso' })).toBeTruthy()
-    expect(screen.getByText(/qué esperas de este curso\. ¿Qué te gustaría/)).toBeTruthy()
+    expect(screen.getByText(/qué esperas de este curso y dónde piensas aplicarlo/)).toBeTruthy()
   })
 
   it('sends the course context to the configured endpoint and shows the reply', async () => {

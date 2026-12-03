@@ -18,8 +18,11 @@ func SystemPrompt(ctx Context) string {
 	}
 
 	goals := map[Moment]string{
-		CourseStart: "The student has just started the course. Learn their expectations, prior " +
-			"experience, what they hope to build, and any worries.",
+		CourseStart: "The student has just started the course and was welcomed with a question about " +
+			"their expectations and where they will apply it. Build a first picture of the student: " +
+			"what they expect from the course, where they will apply it (personal projects, their " +
+			"company or something else), their prior experience, what they hope to build, and any " +
+			"worries. Cover these one at a time, starting with whatever they have not answered yet.",
 		ModuleCompleted: fmt.Sprintf("The student has just finished the module %q. Learn what "+
 			"clicked, what was confusing, pacing, difficulty, and what they would change. Before saying "+
 			"goodbye, if the student has not rated it yet, ask them to rate the module from 1 to 5 as a "+
