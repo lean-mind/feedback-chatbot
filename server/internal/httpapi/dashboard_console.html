@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Dashboard de feedback</title>
+    <style>
+      /* Same tokens as the widget and the dashboard (LeanMind brandboard). Dark by default. */
+      :root {
+        --sirvi-canvas: #2a2a2b;
+        --sirvi-surface: #343435;
+        --sirvi-border: #515153;
+        --sirvi-border-strong: #8e8e91;
+        --sirvi-text: #fbf9f3;
+        --sirvi-text-muted: #d1d0cf;
+        --sirvi-accent: #3ab2c1;
+        --sirvi-accent-hover: #5cc6d3;
+        --sirvi-on-accent: #1f1f20;
+        --sirvi-focus: #5cc6d3;
+        --sirvi-danger: #ff9b9b;
+        --sirvi-success: #5ed1a0;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --sirvi-canvas: #fbf9f3;
+          --sirvi-surface: #ffffff;
+          --sirvi-border: #d1d0cf;
+          --sirvi-border-strong: #858483;
+          --sirvi-text: #404041;
+          --sirvi-text-muted: #6a6a6c;
+          --sirvi-accent: #06707e;
+          --sirvi-accent-hover: #055963;
+          --sirvi-on-accent: #ffffff;
+          --sirvi-focus: #06707e;
+          --sirvi-danger: #a32020;
+          --sirvi-success: #1b7350;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: var(--sirvi-canvas);
+        color: var(--sirvi-text);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.5;
+      }
+      header {
+        padding: 16px;
+        border-bottom: 1px solid var(--sirvi-border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.125rem;
+      }
+      form,
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+      label {
+        color: var(--sirvi-text-muted);
+        font-size: 0.9375rem;
+      }
+      input,
+      button {
+        font: inherit;
+        min-height: 44px;
+        border-radius: 8px;
+      }
+      input {
+        padding: 0 12px;
+        min-width: 16rem;
+        color: var(--sirvi-text);
+        background: var(--sirvi-surface);
+        border: 1px solid var(--sirvi-border-strong);
+      }
+      button {
+        padding: 0 16px;
+        cursor: pointer;
+        color: var(--sirvi-text);
+        background: transparent;
+        border: 1px solid var(--sirvi-border-strong);
+      }
+      button.primary {
+        color: var(--sirvi-on-accent);
+        background: var(--sirvi-accent);
+        border-color: var(--sirvi-accent);
+        font-weight: 600;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--sirvi-accent-hover);
+      }
+      button.primary:hover:not(:disabled) {
+        background: var(--sirvi-accent-hover);
+      }
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
+      #status {
+        margin: 0;
+        flex: 1 1 16rem;
+        color: var(--sirvi-text-muted);
+      }
+      #status[data-kind='error'] {
+        color: var(--sirvi-danger);
+      }
+      #status[data-kind='ok'] {
+        color: var(--sirvi-success);
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+      iframe {
+        flex: 1;
+        width: 100%;
+        border: 0;
+      }
+      .empty {
+        margin: auto;
+        padding: 24px;
+        max-width: 36rem;
+        text-align: center;
+        color: var(--sirvi-text-muted);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Dashboard de feedback</h1>
+      <form id="login">
+        <label for="token">Token de administración</label>
+        <input id="token" type="password" autocomplete="current-password" required />
+        <button class="primary" type="submit">Entrar</button>
+      </form>
+      <div class="actions" id="panel" hidden>
+        <button class="primary" type="button" id="generate">Generar dashboard nuevo</button>
+        <button type="button" id="logout">Salir</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </header>
+    <main>
+      <p class="empty" id="empty">
+        Introduce el token para ver el último dashboard o generar uno nuevo. El token no se envía en la
+        dirección: va en una cabecera, y se olvida al cerrar la pestaña.
+      </p>
+      <!-- Sandboxed with no allow-same-origin: the dashboard runs in an opaque origin and cannot read the token. -->
+      <iframe id="view" title="Dashboard de feedback" sandbox="allow-scripts" hidden></iframe>
+    </main>
+    <script>
+      ;(function () {
+        var API = '/api/feedback/dashboard'
+        var KEY = 'sirvi-feedback:admin-token'
+        var POLL_MS = 3000
+        var token = ''
+        var timer = null
+
+        var login = document.getElementById('login')
+        var input = document.getElementById('token')
+        var panel = document.getElementById('panel')
+        var generate = document.getElementById('generate')
+        var logout = document.getElementById('logout')
+        var status = document.getElementById('status')
+        var empty = document.getElementById('empty')
+        var view = document.getElementById('view')
+
+        var FAILURES = {
+          'no-feedback': 'Aún no hay feedback que sintetizar.',
+          'synthesis-failed': 'El modelo no respondió. Revisa la clave y el saldo.',
+          internal: 'Error interno del servidor. Mira los logs.',
+        }
+
+        try {
+          token = sessionStorage.getItem(KEY) || ''
+        } catch (e) {}
+
+        function say(text, kind) {
+          status.textContent = text
+          status.dataset.kind = kind || ''
+        }
+
+        function call(method, path) {
+          return fetch(path, {
+            method: method,
+            headers: { Authorization: 'Bearer ' + token },
+            cache: 'no-store',
+          })
+        }
+
+        function signedIn(yes) {
+          login.hidden = yes
+          panel.hidden = !yes
+          if (!yes) {
+            view.hidden = true
+            view.removeAttribute('srcdoc')
+            empty.hidden = false
+          }
+        }
+
+        function signOut(message) {
+          clearTimeout(timer)
+          token = ''
+          try {
+            sessionStorage.removeItem(KEY)
+          } catch (e) {}
+          signedIn(false)
+          say(message || '', message ? 'error' : '')
+          input.value = ''
+          input.focus()
+        }
+
+        function show() {
+          return call('GET', API).then(function (response) {
+            if (!response.ok) return
+            return response.text().then(function (html) {
+              view.srcdoc = html
+              view.hidden = false
+              empty.hidden = true
+            })
+          })
+        }
+
+        function when(iso) {
+          var date = new Date(iso)
+          return isNaN(date) ? '' : ' · generado el ' + date.toLocaleString('es-ES')
+        }
+
+        function check() {
+          clearTimeout(timer)
+          return call('GET', API + '/status')
+            .then(function (response) {
+              if (response.status === 401) {
+                signOut('Token incorrecto.')
+                return null
+              }
+              if (!response.ok) throw new Error('status ' + response.status)
+              return response.json()
+            })
+            .then(function (info) {
+              if (!info) return
+              generate.disabled = info.state === 'running'
+              if (info.state === 'running') {
+                say('Generando el dashboard… tarda unos minutos. Puedes dejar esta pestaña abierta.')
+                timer = setTimeout(check, POLL_MS)
+                return
+              }
+              if (info.state === 'failed') {
+                say((FAILURES[info.error] || 'La última generación falló.') + ' Se conserva el dashboard anterior, si lo hay.', 'error')
+                return show()
+              }
+              if (info.state === 'ready') {
+                say('Listo' + when(info.generatedAt), 'ok')
+                return show()
+              }
+              say('Aún no hay ningún dashboard. Pulsa «Generar dashboard nuevo».')
+            })
+            .catch(function () {
+              say('No se pudo hablar con el servidor.', 'error')
+            })
+        }
+
+        function enter() {
+          signedIn(true)
+          say('Comprobando…')
+          return check()
+        }
+
+        login.addEventListener('submit', function (event) {
+          event.preventDefault()
+          token = input.value.trim()
+          if (!token) return
+          try {
+            sessionStorage.setItem(KEY, token)
+          } catch (e) {}
+          input.value = ''
+          enter()
+        })
+
+        generate.addEventListener('click', function () {
+          generate.disabled = true
+          call('POST', API)
+            .then(function (response) {
+              if (response.status === 401) return signOut('Token incorrecto.')
+              if (!response.ok) throw new Error('status ' + response.status)
+              return check()
+            })
+            .catch(function () {
+              generate.disabled = false
+              say('No se pudo lanzar la generación.', 'error')
+            })
+        })
+
+        logout.addEventListener('click', function () {
+          signOut('')
+        })
+
+        if (token) enter()
+        else input.focus()
+      })()
+    </script>
+  </body>
+</html>

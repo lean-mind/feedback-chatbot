@@ -8,6 +8,7 @@
 | `GET`  | `/api/feedback/reports.csv?courseId=` | Los mismos informes en CSV, una fila por elemento. Mismo token.                                                                                                                                                    |
 | `GET`  | `/api/feedback/events?courseId=`      | Eventos de uso en JSON. Mismo token.                                                                                                                                                                               |
 | `GET`  | `/api/feedback/events.csv?courseId=`  | Eventos de uso en CSV. Mismo token.                                                                                                                                                                                |
+| `GET`  | `/dashboard`                          | **Página para usar el dashboard desde el navegador**: pegas el `ADMIN_TOKEN`, generas, ves el estado y el dashboard. No lleva datos ni exige token (solo existe con `ADMIN_TOKEN`); el token se envía en una cabecera a los endpoints de abajo, nunca en la URL. |
 | `POST` | `/api/feedback/dashboard`             | Genera un dashboard nuevo **en segundo plano** (la síntesis tarda minutos y gasta llamadas al modelo). Responde `202 {"state":"running"}`; si ya hay una en marcha, no lanza otra. Mismo token. |
 | `GET`  | `/api/feedback/dashboard/status`      | `{"state":"none\|running\|ready\|failed","generatedAt"?,"error"?}`. `error` es un código: `no-feedback`, `synthesis-failed` o `internal`. Mismo token. |
 | `GET`  | `/api/feedback/dashboard`             | El último `dashboard.html` generado (`404 no-dashboard` si aún no hay). Mismo token. |
@@ -26,8 +27,11 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o informes.csv \
   "https://feedback.example.com/api/feedback/reports.csv?courseId=agentes-java"
 ```
 
-Generar y bajar el dashboard de un servidor desplegado (necesita `ADMIN_TOKEN`, y el servidor ya
-tiene la key del modelo):
+**Desde el navegador:** abre `https://feedback.example.com/dashboard`, pega el `ADMIN_TOKEN` y
+pulsa «Generar dashboard nuevo». El token se queda solo en esa pestaña (`sessionStorage`) y el
+dashboard se muestra aislado en un marco, que no puede leerlo.
+
+**Con `curl`** (necesita `ADMIN_TOKEN`, y el servidor ya tiene la key del modelo):
 
 ```bash
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://feedback.example.com/api/feedback/dashboard
@@ -36,6 +40,6 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o dashboard.html https://feedback.
 ```
 
 Repite el segundo hasta que `state` sea `ready`. El navegador no puede abrir el tercero
-directamente (el token va en una cabecera): descarga el fichero y ábrelo. Si la síntesis falla, la
+directamente (el token va en una cabecera): usa la página `/dashboard`, o descarga el fichero y ábrelo. Si la síntesis falla, la
 página anterior se conserva. El resultado se guarda en `DATA_DIR/dashboard/` (el volumen
 persistente), así que sobrevive a un redeploy.

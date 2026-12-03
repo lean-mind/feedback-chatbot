@@ -4,6 +4,7 @@ package httpapi
 import (
 	"context"
 	"crypto/subtle"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -25,6 +26,22 @@ const (
 	maxBodyBytes  = 256 * 1024
 	maxEventBytes = 4 * 1024
 )
+
+// dashboardConsole is the page where an administrator signs in with the token to generate and read
+// the dashboard from the browser. It holds no data: everything comes from the API, with the token
+// in a header.
+//
+//go:embed dashboard_console.html
+var dashboardConsole []byte
+
+// consoleSecurityHeaders keep the page, and the token typed in it, from leaking or being framed.
+var consoleSecurityHeaders = map[string]string{
+	"Cache-Control":   "no-store",
+	"Referrer-Policy": "no-referrer",
+	"X-Frame-Options": "DENY",
+	"Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+		"connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+}
 
 var downloadNamePattern = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
 
@@ -95,6 +112,9 @@ func NewHandler(service Service, options Options) http.Handler {
 		mux.HandleFunc("POST /api/feedback/dashboard", h.withAdmin(h.refreshDashboard))
 		mux.HandleFunc("GET /api/feedback/dashboard", h.withAdmin(h.dashboardPage))
 		mux.HandleFunc("GET /api/feedback/dashboard/status", h.withAdmin(h.dashboardStatus))
+		if options.AdminToken != "" {
+			mux.HandleFunc("GET /dashboard", h.dashboardConsolePage)
+		}
 	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -233,6 +253,14 @@ func (h *handler) withAdmin(next http.HandlerFunc) http.HandlerFunc {
 		}
 		next(w, r)
 	}
+}
+
+func (h *handler) dashboardConsolePage(w http.ResponseWriter, _ *http.Request) {
+	for name, value := range consoleSecurityHeaders {
+		w.Header().Set(name, value)
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(dashboardConsole)
 }
 
 func (h *handler) refreshDashboard(w http.ResponseWriter, _ *http.Request) {
