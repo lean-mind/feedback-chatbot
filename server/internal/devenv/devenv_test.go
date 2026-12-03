@@ -247,3 +247,33 @@ func TestConfigureModelStopsWhenInputEnds(t *testing.T) {
 		t.Error("an input that ends in the middle of the questions must be an error, not a loop")
 	}
 }
+
+func lookupOf(values map[string]string) func(string) (string, bool) {
+	return func(key string) (string, bool) { value, ok := values[key]; return value, ok }
+}
+
+// Commands that need the language model (the dashboard synthesis) must never run on the fake one.
+func TestRequireRealModel(t *testing.T) {
+	cases := []struct {
+		name   string
+		shell  map[string]string
+		dotenv map[string]string
+		ok     bool
+	}{
+		{"key in the shell", map[string]string{"LLM_API_KEY": "sk-real"}, nil, true},
+		{"key in .env", nil, map[string]string{"LLM_API_KEY": "sk-real"}, true},
+		{"no key anywhere", nil, nil, false},
+		{"empty key", map[string]string{"LLM_API_KEY": "  "}, nil, false},
+		{"the development fake key", map[string]string{"LLM_API_KEY": FakeAPIKey}, nil, false},
+		{"empty shell key does not hide the .env one", map[string]string{"LLM_API_KEY": ""}, map[string]string{"LLM_API_KEY": "sk-real"}, true},
+	}
+	for _, c := range cases {
+		err := RequireRealModel(lookupOf(c.shell), c.dotenv)
+		if (err == nil) != c.ok {
+			t.Errorf("%s: err = %v, want ok=%v", c.name, err, c.ok)
+		}
+		if err != nil && !strings.Contains(err.Error(), "npm run setup") {
+			t.Errorf("%s: the error must say how to fix it: %v", c.name, err)
+		}
+	}
+}

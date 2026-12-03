@@ -12,6 +12,6 @@
     "check:race": "go -C server test -race ./...",
     "seed": "go -C server run ./cmd/seed",
     "export": "go -C server run ./cmd/export",
-    "synthesize": "go -C server run ./cmd/synthesize"
+    "synthesize": "go -C server run ./cmd/dev synthesize"
   }
 }

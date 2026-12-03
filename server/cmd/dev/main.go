@@ -23,13 +23,47 @@ import (
 
 func main() {
 	command := run
-	if len(os.Args) > 1 && os.Args[1] == "setup" {
-		command = setup
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "setup":
+			command = setup
+		case "synthesize":
+			command = synthesize
+		}
 	}
 	if err := command(); err != nil {
 		fmt.Fprintln(os.Stderr, "dev:", err)
 		os.Exit(1)
 	}
+}
+
+// lookupEnv reads the terminal environment, where an empty variable counts as unset so it cannot
+// hide the value in .env.
+func lookupEnv(key string) (string, bool) {
+	value, set := os.LookupEnv(key)
+	return value, set && value != ""
+}
+
+// synthesize runs cmd/synthesize with the settings of the root .env (the shell wins), so the key
+// saved by `npm run setup` is found. It refuses to run without a real key: the dashboard prose
+// must come from a real language model.
+func synthesize() error {
+	workDir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	root, err := devenv.FindRoot(workDir)
+	if err != nil {
+		return err
+	}
+	settings := devenv.LoadDotEnv(root, lookupEnv)
+	if err := devenv.RequireRealModel(lookupEnv, settings); err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	args := append([]string{"run", "./cmd/synthesize"}, os.Args[2:]...)
+	return runOnce(ctx, filepath.Join(root, "server"), settings, "go", args...)
 }
 
 // setup asks which model to use. Without a terminal (CI, a pipe) there is nobody to ask, so it
@@ -73,7 +107,7 @@ func run() error {
 		return err
 	}
 
-	userEnv := devenv.LoadDotEnv(root, os.LookupEnv)
+	userEnv := devenv.LoadDotEnv(root, lookupEnv)
 	for _, key := range []string{"PORT", "ALLOWED_ORIGINS", "ADMIN_TOKEN", "DATA_DIR", "WIDGET_DIR", "LLM_PROVIDER", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"} {
 		if value, set := os.LookupEnv(key); set && value != "" {
 			userEnv[key] = value

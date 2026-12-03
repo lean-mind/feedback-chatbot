@@ -5,6 +5,7 @@ package devenv
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -113,7 +114,7 @@ func ServerEnv(plan Plan, user map[string]string) map[string]string {
 	setDefault("DATA_DIR", filepath.Join(plan.Root, "server", ".data"))
 	setDefault("WIDGET_DIR", filepath.Join(plan.Root, "widget", "dist"))
 	if env["LLM_API_KEY"] == "" && plan.FakeModelURL != "" {
-		env["LLM_API_KEY"] = "fake-key-for-development"
+		env["LLM_API_KEY"] = FakeAPIKey
 		env["LLM_BASE_URL"] = plan.FakeModelURL
 	}
 	return env
@@ -137,4 +138,21 @@ func FindRoot(dir string) (string, error) {
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
+}
+
+// FakeAPIKey is the placeholder key `npm run dev` gives the server when it runs on the fake model.
+const FakeAPIKey = "fake-key-for-development"
+
+// RequireRealModel fails unless a real API key is configured, in the environment (lookup) or in
+// the .env file (dotenv). The dashboard synthesis writes prose from real feedback, so it must
+// never run on the fake model.
+func RequireRealModel(lookup func(string) (string, bool), dotenv map[string]string) error {
+	key, _ := lookup("LLM_API_KEY")
+	if strings.TrimSpace(key) == "" {
+		key = dotenv["LLM_API_KEY"]
+	}
+	if key = strings.TrimSpace(key); key == "" || key == FakeAPIKey {
+		return errors.New("this command needs a real language model: run `npm run setup` and choose the real model, or set LLM_API_KEY in .env or in your terminal")
+	}
+	return nil
 }
