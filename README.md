@@ -312,7 +312,7 @@ npm run export       # CSV de informes y eventos
 npm run synthesize   # insights.json y dashboard.html
 ```
 
-En Unix también vale `make setup`, `make dev`, `make check` y `make check-race`: son atajos a los mismos scripts de `npm`.
+En Unix, `make` a secas lista los comandos y qué hace cada uno; `make setup`, `make dev`, `make check`… son atajos a los mismos scripts de `npm`.
 
 `npm run dev` ejecuta `server/cmd/dev`: busca puertos libres (desde 8080 y 5180), compila el servidor y
 el widget, arranca todo con valores de desarrollo (`ADMIN_TOKEN=dev-token`, datos en `server/.data`) y
