@@ -11,7 +11,8 @@ COPY widget/ ./
 RUN npm run build
 
 # 2. Static Go binary
-FROM golang:1.27-alpine AS server
+# Same Go version as server/go.mod (CI reads it from there).
+FROM golang:1.25-alpine AS server
 WORKDIR /src
 COPY server/go.mod ./
 RUN go mod download
