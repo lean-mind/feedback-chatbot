@@ -48,7 +48,7 @@ func TestRenderRanksCoursesAndShowsWhatToImprove(t *testing.T) {
 		t.Fatal("courses must appear best rated first, with their names escaped")
 	}
 	for _, want := range []string{
-		`<html lang="es">`, "4,5", "Lo más urgente", `tabindex="0"`, "9 valoraciones", "Bajar el ritmo del lab 3", "Labs prácticos",
+		`<html lang="es"`, "4,5", "Lo más urgente", `tabindex="0"`, "9 valoraciones", "Bajar el ritmo del lab 3", "Labs prácticos",
 		"Ritmo", "Modelos", "Sin valoraciones", "Pocas valoraciones", "No se pudo sintetizar",
 		"2 de diciembre de 2026", `style="width: 90%"`,
 	} {
@@ -278,5 +278,17 @@ func TestRenderUsesTheSingularForOneItem(t *testing.T) {
 	// The plural still applies to every other count.
 	if page := render(t); !strings.Contains(page, "</strong> cursos</li>") || !strings.Contains(page, "9 valoraciones") {
 		t.Error("plural lost for several items")
+	}
+}
+
+// The dashboard is a report people read and print, so it opens light whatever the system prefers;
+// a theme chosen with the button is kept (the inline script in <head> applies it).
+func TestRenderOpensInTheLightThemeUnlessAThemeWasChosen(t *testing.T) {
+	page := render(t)
+	if !regexp.MustCompile(`<html[^>]*data-theme="light"`).MatchString(page) {
+		t.Error(`the page must start with <html data-theme="light"> so it is light even without JavaScript`)
+	}
+	if !strings.Contains(page, "localStorage.getItem('sirvi-theme')") {
+		t.Error("a theme chosen earlier must still override the default")
 	}
 }

@@ -96,6 +96,7 @@ Aplica `hover` solo cuando el elemento no está deshabilitado: `:hover:not(:disa
 - Los enlaces definen `hover` (`--sirvi-text`) y `focus-visible` (`--sirvi-focus`).
 - Los diagramas SVG pintan con tokens (`fill: var(--sirvi-surface-raised)`), nunca con colores literales.
 - Texto sobre acento: `--sirvi-on-accent`.
+- El dashboard (`server/internal/dashboard/dashboard.html.tmpl`) es la excepción: abre en **claro** aunque el sistema sea oscuro (`<html data-theme="light">`), porque es un informe que se lee y se imprime; el botón y la elección guardada en `localStorage` siguen mandando. El bloque de tokens no cambia.
 - Cada página lleva un botón «Cambiar a tema claro/oscuro» (`[data-theme-toggle]`) en `.theme-bar`: nace `hidden` y lo muestra un script en línea, así que sin JavaScript no hay un botón muerto y la página sigue el tema del sistema. Guarda la elección en `localStorage` (`sirvi-theme`). En la demo del widget también cambia el atributo `theme` de `<sirvi-feedback>`.
 
 ### 7. Shadow DOM
