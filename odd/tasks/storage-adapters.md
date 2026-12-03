@@ -16,7 +16,7 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S2 S3 S4 | inline | done | e49e35f: storagetest contract (JSONL passes; mutation check broke dedup and failed it), config.LoadStorage (REPORTS_STORE, EVENTS_STORE), internal/composition, 3 cmds use it; export output byte-identical to main (all and -course) |
-| T2 | S1 S4 S6 | inline | pending | CSV adapter |
+| T2 | S1 S4 S6 | inline | done | 4711bff: internal/storage/csvfile (reports.csv one row per conversation + data JSON column, events.csv), passes the contract, formulas neutralised in readable cells, damaged file quarantined with an untouched copy; real run: server with REPORTS_STORE=csv EVENTS_STORE=csv stored a chat and export read it back |
 | T3 | S1 S4 S5 S6 S8 | inline | pending | Notion adapter |
 | T4 | S7 | inline | pending | docs and skill |
 
@@ -26,3 +26,5 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 - L3 (2026-12-03) Findings: ports `ReportStore`/`EventStore` already live in `internal/feedback`; `export` and `insights` already depend only on ports; the three commands each build `storage.NewJSONL*` by hand. JSONL `List` dedups by `conversationId` (latest wins, first position).
 
 - L4 (2026-12-03) T1 done. Risk: item 3 (new optional env vars REPORTS_STORE and EVENTS_STORE; defaults keep today behavior), none removed.
+
+- L5 (2026-12-03) T2 finding: in CSV an open quote (write cut by a crash) swallows the rows after it, unlike JSONL where one bad line is isolated. Fix: before writing, a damaged file is copied untouched to <name>.damaged-<time> and rewritten with the readable rows. Risk: none new (adapter is opt-in).
