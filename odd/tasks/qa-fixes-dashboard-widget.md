@@ -16,12 +16,12 @@ Objective: fix the high and medium defects the five-agent QA found in the synthe
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S1 | inline | done | ef6be5e · RED→GREEN; real run: bad key exit 1, dashboard sha unchanged, no request_id in insights.json; typo/empty folder exit 1 and nothing created |
-| T2 | S2, S3, S4, S5 | inline | done | c1a08d5 · RED→GREEN; real DeepSeek: positive-only course synthesised with empty improve ('Nada urgente'); 300-char names wrap (no overflow at 1200 and 390 px); print uses light palette under dark scheme; empty folder exit 1; axe 0 |
-| T3 | S6, S7, S8 | inline | done | aef38c5 · 10 RED→GREEN widget tests (31 total); Chrome at 320x256: header and composer inside the viewport, focus in textarea on open, Escape closes and returns focus to launcher, focus kept after Send, axe 0 |
-| T4 | S1–S8 | inline | done | aef38c5 · failing QA scenarios re-run with real DeepSeek and Chrome (see T1-T3); go vet, go test -race, widget typecheck/format/tests pass |
+| ID  | Specs          | Route  | Status | Evidence                                                                                                                                                                                                                               |
+| --- | -------------- | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | S1             | inline | done   | ef6be5e · RED→GREEN; real run: bad key exit 1, dashboard sha unchanged, no request_id in insights.json; typo/empty folder exit 1 and nothing created                                                                                   |
+| T2  | S2, S3, S4, S5 | inline | done   | c1a08d5 · RED→GREEN; real DeepSeek: positive-only course synthesised with empty improve ('Nada urgente'); 300-char names wrap (no overflow at 1200 and 390 px); print uses light palette under dark scheme; empty folder exit 1; axe 0 |
+| T3  | S6, S7, S8     | inline | done   | aef38c5 · 10 RED→GREEN widget tests (31 total); Chrome at 320x256: header and composer inside the viewport, focus in textarea on open, Escape closes and returns focus to launcher, focus kept after Send, axe 0                       |
+| T4  | S1–S8          | inline | done   | aef38c5 · failing QA scenarios re-run with real DeepSeek and Chrome (see T1-T3); go vet, go test -race, widget typecheck/format/tests pass                                                                                             |
 
 ## Log
 

@@ -142,7 +142,7 @@ func execute(ctx context.Context, args []string, t terminal) (int, error) {
 	// The destination is opened before the model is asked: a wrong setup must not cost money.
 	var notionSettings config.Notion
 	if destination == "notion" {
-		if notionSettings, err = config.LoadNotion(t.getenv, config.NotionNeeds{Courses: true}); err != nil {
+		if notionSettings, err = config.LoadNotion(t.getenv); err != nil {
 			return exitFailed, err
 		}
 	}

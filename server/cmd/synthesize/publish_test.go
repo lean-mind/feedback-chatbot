@@ -14,7 +14,6 @@ import (
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/fakellm"
 	"github.com/lean-mind/feedback-chatbot/server/internal/seed"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage/notion"
 )
 
 // model serves the fake language model and counts how many times it was asked.
@@ -118,7 +117,6 @@ func notionServer(t *testing.T, created *atomic.Int32) *httptest.Server {
 		}
 	}))
 	t.Cleanup(server.Close)
-	_ = notion.Columns
 	return server
 }
 

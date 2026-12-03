@@ -5,7 +5,6 @@
 > `sirvi-feedback/server/...` es `server/...`) y los hashes de commit son de ese repositorio,
 > anteriores al `git subtree split`: no existirán aquí. El resto sigue vigente.
 
-
 Objective: turn the Sirvi feedback chatbot PoC into an embeddable Web Component plus a standalone Go server deployable on Coolify (DigitalOcean).
 Branch: `PoC-chatbot-de-feedback` · Delivery: ask-on-risk (forecast > 400 lines; chain strategy asked at close) · Runners: `go test ./...` (feedback-server), `npm test` (frontend).
 
@@ -22,13 +21,13 @@ Branch: `PoC-chatbot-de-feedback` · Delivery: ask-on-risk (forecast > 400 lines
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S4 | inline | done | cc318ab, e465380 · domain/adapter RED observed, httpapi tests written with code · `go test -race ./...` 56 passed |
-| T2 | S1, S2, S3, S6 | inline | done | c6a76fc · `npx vitest run src/sirvi-feedback` 10 passed · standalone bundle smoke test in jsdom OK (32.5 kB gzip) |
-| T4 | S7, S5, S6 | inline | done | 5746545 · server `go test -race` ok · widget typecheck/format/10 tests/build ok · `docker build` from sirvi-feedback/ + smoke (healthz 200, widget 200) · App contract test (mutation-checked) · index.html env substitution checked for empty and absolute URL |
-| T5 | S8 | inline | done | 1f528ae (code) + docs commit · RED observed for llm, retry and config tests · `go test -race ./...` ok · docker smoke reaches api.deepseek.com (401 with fake key, log provider=deepseek model=deepseek-flash) · diagrams re-rendered |
-| T3 | S5 | inline | done | 67a909a · `docker build` OK (9.34 MB) · container smoke: healthz 200, widget 200, preflight 204, foreign origin 403, OpenRouter reached (401 with fake key), /data writable by uid 65532 |
+| ID  | Specs          | Route  | Status | Evidence                                                                                                                                                                                                                                                        |
+| --- | -------------- | ------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | S4             | inline | done   | cc318ab, e465380 · domain/adapter RED observed, httpapi tests written with code · `go test -race ./...` 56 passed                                                                                                                                               |
+| T2  | S1, S2, S3, S6 | inline | done   | c6a76fc · `npx vitest run src/sirvi-feedback` 10 passed · standalone bundle smoke test in jsdom OK (32.5 kB gzip)                                                                                                                                               |
+| T4  | S7, S5, S6     | inline | done   | 5746545 · server `go test -race` ok · widget typecheck/format/10 tests/build ok · `docker build` from sirvi-feedback/ + smoke (healthz 200, widget 200) · App contract test (mutation-checked) · index.html env substitution checked for empty and absolute URL |
+| T5  | S8             | inline | done   | 1f528ae (code) + docs commit · RED observed for llm, retry and config tests · `go test -race ./...` ok · docker smoke reaches api.deepseek.com (401 with fake key, log provider=deepseek model=deepseek-flash) · diagrams re-rendered                           |
+| T3  | S5             | inline | done   | 67a909a · `docker build` OK (9.34 MB) · container smoke: healthz 200, widget 200, preflight 204, foreign origin 403, OpenRouter reached (401 with fake key), /data writable by uid 65532                                                                        |
 
 Route evidence: no writer trigger (units are sequential: T2 depends on T1's API contract); parent works inline.
 

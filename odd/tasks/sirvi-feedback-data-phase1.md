@@ -5,7 +5,6 @@
 > `sirvi-feedback/server/...` es `server/...`) y los hashes de commit son de ese repositorio,
 > anteriores al `git subtree split`: no existirán aquí. El resto sigue vigente.
 
-
 Objective: make the data collected in the first trials analysable and ready to load into Postgres later: one report per conversation, anonymous learner, fixed topics, usage events and CSV export.
 Branch: `PoC-chatbot-de-feedback` · Delivery: ask-on-risk (forecast > 400 lines) · Runners: `go test -race ./...` (server/), `npm test` (widget/).
 
@@ -23,12 +22,12 @@ Branch: `PoC-chatbot-de-feedback` · Delivery: ask-on-risk (forecast > 400 lines
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S2, S3, S4, S6 (reports) | inline | done | RED observed (domain, store, export, endpoint, widget ids) · `go test -race ./...` ok · widget 12 tests ok · widget ids moved into T1 so the commit does not break the PoC |
-| T2 | S1, S5, S6 (events) | inline | done | RED observed (domain events, event log, events CSV, endpoints, config) · `go test -race ./...` ok |
-| T3 | S2, S3, S5 (widget) | inline | done | ids shipped in T1; funnel test RED observed · widget 14 tests ok · docker smoke: event 204, server-only type 400, chat without ids 400, events.csv/reports.csv headers OK |
-| T4 | S7 | inline | done | README + landing updated · prettier ok · HTML parses |
+| ID  | Specs                    | Route  | Status | Evidence                                                                                                                                                                   |
+| --- | ------------------------ | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | S2, S3, S4, S6 (reports) | inline | done   | RED observed (domain, store, export, endpoint, widget ids) · `go test -race ./...` ok · widget 12 tests ok · widget ids moved into T1 so the commit does not break the PoC |
+| T2  | S1, S5, S6 (events)      | inline | done   | RED observed (domain events, event log, events CSV, endpoints, config) · `go test -race ./...` ok                                                                          |
+| T3  | S2, S3, S5 (widget)      | inline | done   | ids shipped in T1; funnel test RED observed · widget 14 tests ok · docker smoke: event 204, server-only type 400, chat without ids 400, events.csv/reports.csv headers OK  |
+| T4  | S7                       | inline | done   | README + landing updated · prettier ok · HTML parses                                                                                                                       |
 
 Route evidence: units share the report/event contract and run in sequence; no writer trigger.
 

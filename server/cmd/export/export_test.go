@@ -2,19 +2,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage/notion"
 )
 
 // seeded makes a data folder with 3 reports and 2 events, the source of every export below.
@@ -81,7 +76,7 @@ func TestOnATerminalItAsksWhereAndThenWhat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Where do you want to export to?", "CSV files", "JSON Lines", "Notion", "What do you want to export?"} {
+	for _, want := range []string{"Where do you want to export to?", "CSV files", "JSON Lines", "What do you want to export?"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the output must contain %q:\n%s", want, out)
 		}
@@ -136,21 +131,6 @@ func TestTheCourseFilterAppliesToEveryDestination(t *testing.T) {
 	}
 }
 
-func TestNotionNeedsItsSettingsAndSaysAllThatAreMissing(t *testing.T) {
-	_, err := runExport(t, "", false, nil, "-data", seeded(t), "-to", "notion")
-	if err == nil || !strings.Contains(err.Error(), "NOTION_TOKEN") || !strings.Contains(err.Error(), "NOTION_REPORTS_DATABASE_ID") {
-		t.Fatalf("want both variables named, got %v", err)
-	}
-}
-
-func TestEventsCannotGoToNotion(t *testing.T) {
-	env := map[string]string{"NOTION_TOKEN": "t", "NOTION_REPORTS_DATABASE_ID": strings.Repeat("a", 32)}
-	_, err := runExport(t, "", false, env, "-data", seeded(t), "-to", "notion", "-what", "events")
-	if err == nil || !strings.Contains(err.Error(), "Notion") {
-		t.Fatalf("events to Notion must be refused with a reason, got %v", err)
-	}
-}
-
 func TestAnUnknownDestinationOrKindIsRefused(t *testing.T) {
 	for _, flags := range [][]string{{"-to", "postgres"}, {"-what", "everything"}} {
 		if _, err := runExport(t, "", false, nil, append([]string{"-data", seeded(t)}, flags...)...); err == nil {
@@ -159,41 +139,19 @@ func TestAnUnknownDestinationOrKindIsRefused(t *testing.T) {
 	}
 }
 
-func TestNotionReceivesEveryReportAndOnlyReports(t *testing.T) {
-	var created atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == http.MethodGet:
-			properties := map[string]any{"Name": map[string]any{"type": "title"}}
-			for name, kind := range notion.Columns() {
-				properties[name] = map[string]any{"type": kind}
-			}
-			_ = json.NewEncoder(w).Encode(map[string]any{"properties": properties})
-		case strings.HasSuffix(r.URL.Path, "/query"):
-			_ = json.NewEncoder(w).Encode(map[string]any{"results": []any{}, "has_more": false})
-		case r.URL.Path == "/v1/pages":
-			created.Add(1)
-			_, _ = w.Write([]byte(`{"object":"page"}`))
-		}
-	}))
-	defer server.Close()
-	env := map[string]string{"NOTION_TOKEN": "t", "NOTION_REPORTS_DATABASE_ID": strings.Repeat("a", 32), "NOTION_API_URL": server.URL}
-
-	out, err := runExport(t, "", false, env, "-data", seeded(t), "-to", "notion")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if created.Load() != 3 {
-		t.Errorf("3 reports must become 3 pages, got %d", created.Load())
-	}
-	if !strings.Contains(out, "3 reports") || !strings.Contains(out, "events are not sent to Notion") {
-		t.Errorf("the output must say what was sent and what was not:\n%s", out)
+func TestExportingReportsToNotionWasRemovedAndTheErrorPointsToThePublisher(t *testing.T) {
+	_, err := runExport(t, "", false, nil, "-data", seeded(t), "-to", "notion")
+	if err == nil || !strings.Contains(err.Error(), "npm run dashboard -- -to notion") {
+		t.Fatalf("want a pointer to the Notion publisher, got %v", err)
 	}
 }
 
-func TestChoosingNotionOnATerminalSkipsTheWhatQuestion(t *testing.T) {
-	_, err := runExport(t, "3\n", true, nil, "-data", seeded(t)) // 3 = Notion, but nothing is configured
-	if err == nil || !strings.Contains(err.Error(), "NOTION_TOKEN") {
-		t.Fatalf("want the missing settings, got %v", err)
+func TestTheQuestionOffersOnlyCSVAndJSONLines(t *testing.T) {
+	out, err := runExport(t, "1\n1\n", true, nil, "-data", seeded(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "Notion") {
+		t.Errorf("Notion is not an export destination any more:\n%s", out)
 	}
 }

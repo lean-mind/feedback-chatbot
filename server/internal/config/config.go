@@ -101,15 +101,11 @@ type Storage struct {
 	DataDir string
 	Reports string
 	Events  string
-	// Notion settings, read only when Reports is "notion". The token is a secret: never log it.
-	NotionToken           string
-	NotionReportsDatabase string
-	NotionBaseURL         string
 }
 
 // Adapters each port can use. Add the name here when an adapter is wired in internal/composition.
 var (
-	reportStores = []string{"jsonl", "csv", "notion"}
+	reportStores = []string{"jsonl", "csv"}
 	eventStores  = []string{"jsonl", "csv"}
 )
 
@@ -122,16 +118,10 @@ func LoadStorage(getenv func(string) string) (Storage, error) {
 	}
 	var problems []error
 	if !slices.Contains(reportStores, storage.Reports) {
-		problems = append(problems, fmt.Errorf("REPORTS_STORE %q is not supported (use %s)", storage.Reports, strings.Join(reportStores, ", ")))
+		problems = append(problems, fmt.Errorf("REPORTS_STORE %q is not supported (use %s)%s", storage.Reports, strings.Join(reportStores, ", "), notionHint(storage.Reports)))
 	}
-	switch {
-	case storage.Events == "notion":
-		problems = append(problems, errors.New("EVENTS_STORE notion is not supported: usage events are many and small, and Notion allows about 3 requests per second (use jsonl or csv for events)"))
-	case !slices.Contains(eventStores, storage.Events):
-		problems = append(problems, fmt.Errorf("EVENTS_STORE %q is not supported (use %s)", storage.Events, strings.Join(eventStores, ", ")))
-	}
-	if storage.Reports == "notion" {
-		storage, problems = loadNotion(getenv, storage, problems)
+	if !slices.Contains(eventStores, storage.Events) {
+		problems = append(problems, fmt.Errorf("EVENTS_STORE %q is not supported (use %s)%s", storage.Events, strings.Join(eventStores, ", "), notionHint(storage.Events)))
 	}
 	if err := errors.Join(problems...); err != nil {
 		return Storage{}, err
@@ -139,36 +129,33 @@ func LoadStorage(getenv func(string) string) (Storage, error) {
 	return storage, nil
 }
 
-var databaseID = regexp.MustCompile(`^[0-9a-f]{32}$`)
-
-// Notion are the settings of the Notion adapters.
+// Notion are the settings of the Notion publisher, which keeps a Feedback page in each course page.
 type Notion struct {
 	Token           string // a secret: never log it
-	ReportsDatabase string // the report store and the export destination
-	CoursesDatabase string // the courses the synthesis is published into
+	CoursesDatabase string
 	BaseURL         string
 }
 
-// NotionNeeds says which databases a use of Notion requires.
-type NotionNeeds struct{ Reports, Courses bool }
+// notionHint tells whoever still asks Notion to keep data that it only publishes the synthesis now.
+func notionHint(value string) string {
+	if value != "notion" {
+		return ""
+	}
+	return ". Notion no longer keeps reports or events: publish the synthesis there with `npm run dashboard -- -to notion`"
+}
 
-// LoadNotion reads the Notion settings and lists every problem at once. A database id ends up in a
+// LoadNotion reads the Notion settings and lists every problem at once. The database id ends up in a
 // URL path, so it is checked to be 32 hex digits (with or without dashes) and kept without dashes.
-func LoadNotion(getenv func(string) string, needs NotionNeeds) (Notion, error) {
+func LoadNotion(getenv func(string) string) (Notion, error) {
 	var problems []error
 	settings := Notion{Token: strings.TrimSpace(getenv("NOTION_TOKEN"))}
 	if settings.Token == "" {
 		problems = append(problems, errors.New("NOTION_TOKEN is required for Notion"))
 	}
-	database := func(name string, needed bool) string {
-		id := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(getenv(name)), "-", ""))
-		if needed && !databaseID.MatchString(id) {
-			problems = append(problems, fmt.Errorf("%s is required for this use of Notion, and must be the 32 hexadecimal digits of the database id (dashes optional)", name))
-		}
-		return id
+	settings.CoursesDatabase = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(getenv("NOTION_COURSES_DATABASE_ID")), "-", ""))
+	if !databaseID.MatchString(settings.CoursesDatabase) {
+		problems = append(problems, errors.New("NOTION_COURSES_DATABASE_ID is required for Notion, and must be the 32 hexadecimal digits of the database id (dashes optional)"))
 	}
-	settings.ReportsDatabase = database("NOTION_REPORTS_DATABASE_ID", needs.Reports)
-	settings.CoursesDatabase = database("NOTION_COURSES_DATABASE_ID", needs.Courses)
 	if base := strings.TrimRight(strings.TrimSpace(getenv("NOTION_API_URL")), "/"); base != "" {
 		// A token is sent to this address: only HTTPS, or a loopback address for tests and proxies.
 		local := strings.HasPrefix(base, "http://127.0.0.1") || strings.HasPrefix(base, "http://localhost")
@@ -183,17 +170,7 @@ func LoadNotion(getenv func(string) string, needs NotionNeeds) (Notion, error) {
 	return settings, nil
 }
 
-// loadNotion fills the Notion fields of the storage settings when Notion keeps the reports.
-func loadNotion(getenv func(string) string, storage Storage, problems []error) (Storage, []error) {
-	settings, err := LoadNotion(getenv, NotionNeeds{Reports: true})
-	if err != nil {
-		// The messages of LoadNotion say "for Notion"; here the cause is the chosen store.
-		problems = append(problems, fmt.Errorf("REPORTS_STORE is notion, but: %w", err))
-		return storage, problems
-	}
-	storage.NotionToken, storage.NotionReportsDatabase, storage.NotionBaseURL = settings.Token, settings.ReportsDatabase, settings.BaseURL
-	return storage, problems
-}
+var databaseID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 func rateLimit(getenv func(string) string, name, fallback string) (int, error) {
 	limit, err := strconv.Atoi(withDefault(getenv(name), fallback))

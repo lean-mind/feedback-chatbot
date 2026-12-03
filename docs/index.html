@@ -892,9 +892,9 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
           los adaptadores los implementan. Cambiar de proveedor de LLM o de almacenamiento es
           escribir otro adaptador, sin tocar el dominio. El almacén se elige por configuración
           (<code>REPORTS_STORE</code> y <code>EVENTS_STORE</code>: <code>jsonl</code>,
-          <code>csv</code> o <code>notion</code> para los informes) y todos pasan la misma prueba de
-          contrato. La síntesis también sale por un puerto (<code>Publisher</code>): el
-          <code>dashboard.html</code> o una página «Feedback» dentro de cada curso en Notion.
+          <code>csv</code>) y todos pasan la misma prueba de contrato. La síntesis también sale por
+          un puerto (<code>Publisher</code>): el <code>dashboard.html</code> o una página «Feedback»
+          dentro de cada curso en Notion.
         </p>
         <figure>
           <svg class="diagram" viewBox="0 0 900 330" role="img" aria-labelledby="d4-title d4-desc">
@@ -939,9 +939,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
             <text class="small" x="790" y="92" text-anchor="middle">implementa LanguageModel</text>
             <rect class="box" x="690" y="180" width="200" height="80" rx="10" />
             <text x="790" y="210" text-anchor="middle">internal/reports</text>
-            <text class="small" x="790" y="232" text-anchor="middle">
-              ReportStore: JSONL · CSV · Notion
-            </text>
+            <text class="small" x="790" y="232" text-anchor="middle">ReportStore: JSONL · CSV</text>
 
             <rect class="box server" x="300" y="270" width="300" height="50" rx="10" />
             <text x="450" y="300" text-anchor="middle">cmd/sirvi-feedback + internal/config</text>
@@ -1006,8 +1004,8 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
                 <td>JSON Lines en un volumen</td>
                 <td>
                   Lo más simple y robusto con una instancia: es el valor por defecto. Se puede
-                  cambiar a CSV o a Notion con una variable de entorno, o escribir otro adaptador
-                  que implemente <code>ReportStore</code> y pase el contrato.
+                  cambiar a CSV con una variable de entorno, o escribir otro adaptador que
+                  implemente <code>ReportStore</code> y pase el contrato.
                 </td>
               </tr>
             </tbody>

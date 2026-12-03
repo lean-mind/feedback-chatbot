@@ -190,13 +190,12 @@ se sigue leyendo, y la siguiente escritura empieza en una línea nueva para no p
 Los eventos del widget no bloquean nada: si fallan (sin red, bloqueador de anuncios), el chat
 sigue funcionando. `conversation-started` solo se registra cuando el modelo responde.
 
-**Exportar sin servidor.** `npm run export` (o `make export`) saca los datos del almacén configurado, sin servidor en marcha ni `ADMIN_TOKEN`. En una terminal **pregunta a dónde** exportar y **qué** exportar; con flags, o sin terminal (un script, la CI), no pregunta nada y hace lo de siempre:
+**Exportar sin servidor.** `npm run export` (o `make export`) saca los datos del almacén configurado, sin servidor en marcha ni `ADMIN_TOKEN`. En una terminal **pregunta a dónde** exportar y **qué** exportar; con flags, o sin terminal (un script, la CI), no pregunta nada y hace lo de siempre. Los informes no se exportan a Notion: para verlos allí, publica la síntesis (ver «Publicar la síntesis en Notion»).
 
-| A dónde (`-to`) | Qué hace                                                                                                              |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `csv`           | Ficheros CSV para una hoja de cálculo, en `.data/exports/` (git los ignora). Es el valor por defecto sin terminal.    |
-| `jsonl`         | Una copia en JSON Lines en `<out>/jsonl`. Se niega si esa carpeta ya tiene datos, para no duplicar eventos.           |
-| `notion`        | Sube los informes a la base de datos de Notion (solo informes). Repetirlo no duplica: cada conversación se actualiza. |
+| A dónde (`-to`) | Qué hace                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `csv`           | Ficheros CSV para una hoja de cálculo, en `.data/exports/` (git los ignora). Es el valor por defecto sin terminal. |
+| `jsonl`         | Una copia en JSON Lines en `<out>/jsonl`. Se niega si esa carpeta ya tiene datos, para no duplicar eventos.        |
 
 | Qué (`-what`) | Exporta                          |
 | ------------- | -------------------------------- |
@@ -209,11 +208,8 @@ npm run export                                   # pregunta a dónde y qué
 npm run export -- -to csv                        # .data/exports/reports.csv y events.csv
 npm run export -- -to csv -course agentes-java   # reports-agentes-java.csv y events-agentes-java.csv
 npm run export -- -to jsonl -what reports        # copia JSON Lines de los informes
-npm run export -- -to notion                     # sube los informes a Notion
 npm run export -- -data /ruta/a/data -out /ruta/salida
 ```
-
-Exportar a Notion es también la forma de **llevar los datos que ya tienes a otro almacén**: cada informe se guarda con el mismo puerto que usa el servidor. Necesita `NOTION_TOKEN` y `NOTION_REPORTS_DATABASE_ID` (en el `.env` o en el terminal; ver «Notion»), y avisa de todas las que falten. Subir muchos informes tarda: Notion admite unas 3 peticiones por segundo, y el comando muestra el progreso.
 
 Cada exportación a CSV sustituye los CSV anteriores. En el servidor desplegado, lo mismo se hace con los endpoints `.csv` y el token (ver API). Los ficheros se crean con permisos `0640` y el módulo ignora cualquier `*.csv`, para que unas opiniones de alumnos no acaben en un commit.
 
@@ -250,18 +246,17 @@ falso de desarrollo. Sin npm: `cd server && LLM_API_KEY=sk-... go run ./cmd/synt
 
 El dominio solo conoce dos puertos, `feedback.ReportStore` (informes) y `feedback.EventStore` (eventos de uso). Qué hay detrás se elige con variables de entorno, sin tocar código:
 
-| Variable        | Valores                  | Por defecto | Qué guarda                                            |
-| --------------- | ------------------------ | ----------- | ----------------------------------------------------- |
-| `REPORTS_STORE` | `jsonl`, `csv`, `notion` | `jsonl`     | Un informe por conversación                           |
-| `EVENTS_STORE`  | `jsonl`, `csv`           | `jsonl`     | Eventos de uso (invitación vista, chat abierto, etc.) |
+| Variable        | Valores        | Por defecto | Qué guarda                                            |
+| --------------- | -------------- | ----------- | ----------------------------------------------------- |
+| `REPORTS_STORE` | `jsonl`, `csv` | `jsonl`     | Un informe por conversación                           |
+| `EVENTS_STORE`  | `jsonl`, `csv` | `jsonl`     | Eventos de uso (invitación vista, chat abierto, etc.) |
 
-| Adaptador | Dónde queda                                 | Para qué                                                                                                                                              |
-| --------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `jsonl`   | `DATA_DIR/reports.jsonl` y `events.jsonl`   | Lo de siempre: lo más robusto, una línea mala no afecta a las demás. Es el valor por defecto.                                                         |
-| `csv`     | `DATA_DIR/reports.csv` y `events.csv`       | Abrir los datos en Excel o en una herramienta de BI. Una fila legible por conversación, más una columna `data` con el informe completo; no la edites. |
-| `notion`  | Una base de datos de Notion (solo informes) | Que el equipo vea y filtre el feedback en Notion. Los eventos no pueden ir a Notion (son muchos y Notion admite unas 3 peticiones por segundo).       |
+| Adaptador | Dónde queda                               | Para qué                                                                                                                                              |
+| --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jsonl`   | `DATA_DIR/reports.jsonl` y `events.jsonl` | Lo de siempre: lo más robusto, una línea mala no afecta a las demás. Es el valor por defecto.                                                         |
+| `csv`     | `DATA_DIR/reports.csv` y `events.csv`     | Abrir los datos en Excel o en una herramienta de BI. Una fila legible por conversación, más una columna `data` con el informe completo; no la edites. |
 
-Cualquier combinación vale: por ejemplo informes en Notion y eventos en `jsonl`. Los adaptadores `jsonl` y `csv` usan `DATA_DIR`, que debe poder escribirse. Quien ya tenía el servidor desplegado no cambia nada: sin estas variables sigue usando `jsonl`.
+Cualquier combinación vale: por ejemplo informes en `csv` y eventos en `jsonl`. Los adaptadores `jsonl` y `csv` usan `DATA_DIR`, que debe poder escribirse. Quien ya tenía el servidor desplegado no cambia nada: sin estas variables sigue usando `jsonl`.
 
 `npm run export`, `npm run dashboard` y el propio servidor leen los datos del adaptador elegido, así que cambiar `REPORTS_STORE` cambia también de dónde salen el dashboard y los CSV exportados. Los datos **no se migran** de un adaptador a otro.
 
@@ -286,35 +281,6 @@ Lo que conviene saber:
 - Al reemplazar el contenido, los bloques anteriores van a la papelera de Notion, de donde se pueden recuperar.
 - Está probado contra un doble de la API de Notion que impone los límites reales, no contra un espacio de trabajo real. Usa `Notion-Version: 2022-06-28`.
 
-### Notion como almacén de informes (opcional)
-
-Opción distinta de la anterior: guardar **cada informe completo** en Notion (`REPORTS_STORE=notion`). El texto de los alumnos y su `learnerId` salen de tu servidor, así que para ver el feedback en Notion se recomienda publicar la síntesis (arriba). Se mantiene para quien quiera los informes crudos allí.
-
-1. Crea una integración en [notion.so/profile/integrations](https://www.notion.so/profile/integrations) y copia su token (`NOTION_TOKEN`). Una integración **solo para esto**, con acceso solo a esa base de datos.
-2. Crea una base de datos (tabla) con estas columnas, con **estos nombres y tipos exactos**. La columna de título (`Name`, por defecto) puede llamarse como quieras: guarda el id de la conversación.
-
-   | Columna                                                                | Tipo   |
-   | ---------------------------------------------------------------------- | ------ |
-   | `Course ID`, `Course`, `Module`, `Summary`, `Data`                     | Text   |
-   | `Expectations`, `Concerns`, `Highlights`, `Pain points`, `Suggestions` | Text   |
-   | `Moment`, `Experience level`, `Sentiment`                              | Select |
-   | `Satisfaction`                                                         | Number |
-   | `Received at`                                                          | Date   |
-
-3. En la base de datos, añade tu integración como conexión (menú `···` → _Connections_).
-4. Copia el id de la base de datos: los 32 caracteres hexadecimales de su URL (`NOTION_REPORTS_DATABASE_ID`; vale con o sin guiones).
-5. Arranca con `REPORTS_STORE=notion`, `NOTION_TOKEN=…` y `NOTION_REPORTS_DATABASE_ID=…`.
-
-Al arrancar, el servidor lee la base de datos y **no arranca** si falta una columna o tiene otro tipo: lista todas las que fallan. La columna `Data` guarda el informe completo en JSON (la lectura se fía de ella, no de las columnas legibles): no la borres ni la edites.
-
-Lo que conviene saber:
-
-- **Privacidad:** el texto de los alumnos y su `learnerId` salen de tu servidor hacia Notion, un tercero. Revisa el contrato de tratamiento de datos de tu organización antes de activarlo.
-- **Latencia y fallos:** guardar el informe se hace dentro de la petición del chat. Con Notion tarda más (unos cientos de milisegundos) y Notion limita las peticiones. El adaptador reintenta con espera cuando Notion responde 429 o 5xx, hasta 4 veces; si aun así falla, el guardado falla como con cualquier otro almacén.
-- **Versión de la API:** usa `Notion-Version: 2022-06-28`. Notion ha publicado `2025-09-03` (bases de datos y _data sources_ separadas) y marca como obsoletos los endpoints por `database_id` en esa versión, pero los mantiene documentados para `2022-06-28`.
-- `NOTION_API_URL` (opcional) cambia la dirección de la API; debe ser `https://` (o `http://127.0.0.1` / `http://localhost` para pruebas). El token se envía a esa dirección.
-- Este adaptador está probado contra un doble de la API de Notion que impone los límites reales (2000 caracteres por texto, 100 elementos por lista, tipos por columna), no contra un espacio de trabajo real.
-
 ### Añadir otro adaptador
 
 1. Implementa `feedback.ReportStore` (y, si procede, `feedback.EventStore`) en `internal/storage/<nombre>`; no importes otros adaptadores.
@@ -335,10 +301,9 @@ Lo que conviene saber:
 | `RATE_LIMIT_PER_MINUTE`       | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                                                      |
 | `TRUST_PROXY`                 | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                                         |
 | `DATA_DIR`                    | `/data`                                                    | Dónde escriben sus ficheros los adaptadores `jsonl` y `csv`. Monta aquí un volumen persistente. Si no se puede escribir, el servidor no arranca y lo dice. |
-| `REPORTS_STORE`               | `jsonl`                                                    | Adaptador de los informes: `jsonl`, `csv` o `notion`. Ver «Dónde se guardan los datos».                                                                    |
+| `REPORTS_STORE`               | `jsonl`                                                    | Adaptador de los informes: `jsonl` o `csv`. Ver «Dónde se guardan los datos».                                                                              |
 | `EVENTS_STORE`                | `jsonl`                                                    | Adaptador de los eventos de uso: `jsonl` o `csv`.                                                                                                          |
-| `NOTION_TOKEN`                | —                                                          | Obligatoria con `REPORTS_STORE=notion`. Token de la integración. Solo en tiempo de ejecución: nunca en el código ni en los logs.                           |
-| `NOTION_REPORTS_DATABASE_ID`  | —                                                          | Obligatoria con `REPORTS_STORE=notion`. Los 32 caracteres hexadecimales del id de la base de datos.                                                        |
+| `NOTION_TOKEN`                | —                                                          | Obligatoria con `npm run dashboard -- -to notion`. Token de la integración. Solo en tiempo de ejecución: nunca en el código ni en los logs.                |
 | `NOTION_COURSES_DATABASE_ID`  | —                                                          | Obligatoria con `npm run dashboard -- -to notion`. Los 32 caracteres hexadecimales del id de la base de datos de cursos, con la columna `Course ID`.       |
 | `NOTION_API_URL`              | `https://api.notion.com`                                   | Solo para pruebas o un proxy. Debe ser `https://` (o `http://127.0.0.1`).                                                                                  |
 | `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                                                |
@@ -429,7 +394,7 @@ internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lec
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
 internal/storage/     adaptador JSON Lines de ReportStore y EventStore (el de por defecto)
 internal/storage/csvfile/   adaptador CSV legible en hojas de cálculo
-internal/storage/notion/    adaptadores de Notion con net/http: almacén de informes y publicador de la síntesis en cada curso
+internal/notion/    publicador de la síntesis en Notion (net/http): una subpágina «Feedback» en la página de cada curso
 internal/storage/storagetest/ el contrato que todo adaptador de almacén debe pasar
 internal/composition/ elige y construye los adaptadores según la configuración
 internal/export/      exportación CSV de informes y eventos

@@ -16,7 +16,10 @@ import (
 	"github.com/lean-mind/feedback-chatbot/server/internal/insights"
 )
 
-const coursesDatabase = "fedcba9876543210fedcba9876543210"
+const (
+	token           = "secret_test_token"
+	coursesDatabase = "fedcba9876543210fedcba9876543210"
+)
 
 var _ insights.Publisher = (*CoursePublisher)(nil)
 
@@ -498,4 +501,14 @@ func TestTheCoursesDatabaseIdIsRequired(t *testing.T) {
 	if _, err := NewCoursePublisher(Options{Token: token}); err == nil {
 		t.Error("a missing courses database id must be refused")
 	}
+}
+
+// plain joins the text of a title or rich text value.
+func plain(value any) string {
+	var out strings.Builder
+	parts, _ := value.([]any)
+	for _, part := range parts {
+		out.WriteString(part.(map[string]any)["text"].(map[string]any)["content"].(string))
+	}
+	return out.String()
 }

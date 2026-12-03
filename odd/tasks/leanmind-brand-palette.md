@@ -12,11 +12,11 @@ Objective: make the `brand-ui-system` skill, and every page that follows it, use
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S1, S2, S4 | inline | done | feat: align the brand-ui-system skill… · references/tokens.md rewritten from the official file, SKILL.md identity and rules (yellow never text, border-strong, font, accent-text) |
-| T2 | S3, S4, S5 | inline | done | 7c3ebe4 · widget tokens, shared block in 5 pages (identical, tested), highlight no longer text, teal box → server box, Helvetica Neue stack, error #ff9b9b/#b91c1c |
-| T3 | S1–S5 | inline | done | 7c3ebe4 · pairs recomputed (match the official table), axe 0 in dark/light/mobile on 4 pages + dashboard + widget demo, screenshots checked, go/widget tests pass |
+| ID  | Specs      | Route  | Status | Evidence                                                                                                                                                                          |
+| --- | ---------- | ------ | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | S1, S2, S4 | inline | done   | feat: align the brand-ui-system skill… · references/tokens.md rewritten from the official file, SKILL.md identity and rules (yellow never text, border-strong, font, accent-text) |
+| T2  | S3, S4, S5 | inline | done   | 7c3ebe4 · widget tokens, shared block in 5 pages (identical, tested), highlight no longer text, teal box → server box, Helvetica Neue stack, error #ff9b9b/#b91c1c                |
+| T3  | S1–S5      | inline | done   | 7c3ebe4 · pairs recomputed (match the official table), axe 0 in dark/light/mobile on 4 pages + dashboard + widget demo, screenshots checked, go/widget tests pass                 |
 
 ## Log
 

@@ -13,13 +13,13 @@ Objective: fix the medium findings of the second QA that can give false or lost 
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S4 | inline | done | feat(server): refuse to start… · RED→GREEN; real read-only folder: server exits 1 with a clear message |
-| T2 | S2 | inline | done | fix(server): do not store or announce a report with no ideas and no rating · RED→GREEN |
-| T3 | S1, S2, S3 | inline | done | 117abaa · prompt rules + ratingAlreadyAsked reminder; real DeepSeek: rating asked once (aspect_only 3→1), 'un notable' → 4, other-module leak 3→1 items, emoji chat → no report, invented 'beginner' → unknown |
-| T4 | S5 | inline | done | 117abaa · ids prefixed curso- and titles end in _titulo (ids cannot contain _), RED→GREEN |
-| T5 | S1–S5 | inline | done | 117abaa · all checks pass; personas compared old vs new |
+| ID  | Specs      | Route  | Status | Evidence                                                                                                                                                                                                       |
+| --- | ---------- | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | S4         | inline | done   | feat(server): refuse to start… · RED→GREEN; real read-only folder: server exits 1 with a clear message                                                                                                         |
+| T2  | S2         | inline | done   | fix(server): do not store or announce a report with no ideas and no rating · RED→GREEN                                                                                                                         |
+| T3  | S1, S2, S3 | inline | done   | 117abaa · prompt rules + ratingAlreadyAsked reminder; real DeepSeek: rating asked once (aspect_only 3→1), 'un notable' → 4, other-module leak 3→1 items, emoji chat → no report, invented 'beginner' → unknown |
+| T4  | S5         | inline | done   | 117abaa · ids prefixed curso- and titles end in _titulo (ids cannot contain _), RED→GREEN                                                                                                                      |
+| T5  | S1–S5      | inline | done   | 117abaa · all checks pass; personas compared old vs new                                                                                                                                                        |
 
 ## Log
 

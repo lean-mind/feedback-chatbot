@@ -14,12 +14,12 @@ Objective: a command that synthesises every course's feedback with the LLM into 
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S1, S2, S3 | inline | done | 9df9f45 · RED→GREEN prompt/topic tests · real DeepSeek: frustrated learner 10→5 items, audio→media, injection no longer sets satisfaction, rating asked when missing |
-| T2 | S4, S5 | inline | done | 72b01c7 · internal/insights: Compute (numbers, distinct conversations in funnel), Synthesizer via LanguageModel port, no learnerId to model, retry once; RED→GREEN |
-| T3 | S4, S6, S7 | inline | done | dda1b64 · cmd/synthesize, internal/dashboard (html/template, embedded, no JS), config.LoadModel; tests: escaping, self-contained, token block equals docs/index.html, files 0640 |
-| T4 | S1–S7 | inline | done | dda1b64 · real DeepSeek: 14 reports/3 courses, synthesis 7 s; axe-core 0 violations dark/light/mobile; no learnerId/key in outputs |
+| ID  | Specs      | Route  | Status | Evidence                                                                                                                                                                         |
+| --- | ---------- | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | S1, S2, S3 | inline | done   | 9df9f45 · RED→GREEN prompt/topic tests · real DeepSeek: frustrated learner 10→5 items, audio→media, injection no longer sets satisfaction, rating asked when missing             |
+| T2  | S4, S5     | inline | done   | 72b01c7 · internal/insights: Compute (numbers, distinct conversations in funnel), Synthesizer via LanguageModel port, no learnerId to model, retry once; RED→GREEN               |
+| T3  | S4, S6, S7 | inline | done   | dda1b64 · cmd/synthesize, internal/dashboard (html/template, embedded, no JS), config.LoadModel; tests: escaping, self-contained, token block equals docs/index.html, files 0640 |
+| T4  | S1–S7      | inline | done   | dda1b64 · real DeepSeek: 14 reports/3 courses, synthesis 7 s; axe-core 0 violations dark/light/mobile; no learnerId/key in outputs                                               |
 
 ## Log
 

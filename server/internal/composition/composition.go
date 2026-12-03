@@ -8,16 +8,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"time"
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/dashboard"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 	"github.com/lean-mind/feedback-chatbot/server/internal/insights"
+	"github.com/lean-mind/feedback-chatbot/server/internal/notion"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage/csvfile"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage/notion"
 )
 
 // Stores are the two output ports the domain writes to and reads from.
@@ -35,8 +34,6 @@ func Open(settings config.Storage) (Stores, error) {
 		stores.Reports, err = storage.NewJSONLStore(filepath.Join(settings.DataDir, "reports.jsonl"))
 	case "csv":
 		stores.Reports, err = csvfile.NewReportStore(filepath.Join(settings.DataDir, "reports.csv"))
-	case "notion":
-		stores.Reports, err = openNotion(config.Notion{Token: settings.NotionToken, ReportsDatabase: settings.NotionReportsDatabase, BaseURL: settings.NotionBaseURL})
 	default:
 		err = fmt.Errorf("reports store %q is not available", settings.Reports)
 	}
@@ -57,34 +54,10 @@ func Open(settings config.Storage) (Stores, error) {
 	return stores, nil
 }
 
-// UsesFiles says whether any chosen adapter keeps data in the data folder, which must then be
-// writable.
-func UsesFiles(settings config.Storage) bool {
-	files := []string{"jsonl", "csv"}
-	return slices.Contains(files, settings.Reports) || slices.Contains(files, settings.Events)
-}
-
-// openNotion builds the Notion adapter and checks the database right away, so a wrong token or a
-// database without the expected columns stops the start instead of failing the first student.
-func openNotion(settings config.Notion) (feedback.ReportStore, error) {
-	store, err := notion.NewReportStore(notion.Options{
-		Token: settings.Token, DatabaseID: settings.ReportsDatabase, BaseURL: settings.BaseURL,
-	})
-	if err != nil {
-		return nil, err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	if err := store.Check(ctx); err != nil {
-		return nil, err
-	}
-	return store, nil
-}
-
 // OpenDestination builds a place to export to. "jsonl" writes JSON Lines files into dir and refuses
-// a folder that already has data, so a second export never duplicates events. "notion" takes the
-// reports only. Either way it is the same port the server saves to.
-func OpenDestination(kind, dir string, notionSettings config.Notion) (Stores, error) {
+// a folder that already has data, so a second export never duplicates events. It is the same port
+// the server saves to.
+func OpenDestination(kind, dir string) (Stores, error) {
 	switch kind {
 	case "jsonl":
 		for _, name := range []string{"reports.jsonl", "events.jsonl"} {
@@ -93,12 +66,6 @@ func OpenDestination(kind, dir string, notionSettings config.Notion) (Stores, er
 			}
 		}
 		return Open(config.Storage{DataDir: dir, Reports: "jsonl", Events: "jsonl"})
-	case "notion":
-		reports, err := openNotion(notionSettings)
-		if err != nil {
-			return Stores{}, err
-		}
-		return Stores{Reports: reports}, nil
 	default:
 		return Stores{}, fmt.Errorf("export destination %q is not available", kind)
 	}

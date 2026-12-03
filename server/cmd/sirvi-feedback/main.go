@@ -57,10 +57,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if composition.UsesFiles(cfg.Storage) {
-		if err := storage.CheckWritable(cfg.DataDir); err != nil {
-			return err
-		}
+	if err := storage.CheckWritable(cfg.DataDir); err != nil {
+		return err
 	}
 	stores, err := composition.Open(cfg.Storage)
 	if err != nil {

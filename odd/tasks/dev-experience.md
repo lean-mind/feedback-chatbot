@@ -16,14 +16,14 @@ Objective: make it quick to start working on the project, on macOS, Linux and Wi
 
 ## Tasks
 
-| ID | Specs | Route | Status | Evidence |
-|---|---|---|---|---|
-| T1 | S3, S4 | inline | done | 41b5c06 (devenv + fakellm tests green) |
-| T2 | S2, S3 | inline | done | 41b5c06; real run: server+Vite up, 3-turn chat through the proxy stored a report |
-| T3 | S6 | inline | done | c671a7c, next commit (one line per problem) |
-| T4 | S5, S7 | inline | done | `npm run check` green; Dockerfile aligned to go 1.25 (tests pass with GOTOOLCHAIN=go1.25.0) |
-| T5 | S8 | inline | done | ef09f23 |
-| T6 | S1–S8 | inline | partial: dev process still running (user must stop it); `check:race` and Windows not run | run `npm run dev` for real, stop it, `npm run check` |
+| ID  | Specs  | Route  | Status                                                                                   | Evidence                                                                                    |
+| --- | ------ | ------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| T1  | S3, S4 | inline | done                                                                                     | 41b5c06 (devenv + fakellm tests green)                                                      |
+| T2  | S2, S3 | inline | done                                                                                     | 41b5c06; real run: server+Vite up, 3-turn chat through the proxy stored a report            |
+| T3  | S6     | inline | done                                                                                     | c671a7c, next commit (one line per problem)                                                 |
+| T4  | S5, S7 | inline | done                                                                                     | `npm run check` green; Dockerfile aligned to go 1.25 (tests pass with GOTOOLCHAIN=go1.25.0) |
+| T5  | S8     | inline | done                                                                                     | ef09f23                                                                                     |
+| T6  | S1–S8  | inline | partial: dev process still running (user must stop it); `check:race` and Windows not run | run `npm run dev` for real, stop it, `npm run check`                                        |
 
 ## Log
 

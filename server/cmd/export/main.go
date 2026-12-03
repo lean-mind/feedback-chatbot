@@ -6,7 +6,6 @@
 //	go run ./cmd/export                          # asks where and what
 //	go run ./cmd/export -to csv                  # .data/exports/reports.csv and events.csv
 //	go run ./cmd/export -to jsonl -what reports  # a JSON Lines copy of the reports
-//	go run ./cmd/export -to notion               # uploads the reports to the Notion database
 //	go run ./cmd/export -course agentes-java
 package main
 
@@ -37,7 +36,7 @@ func main() {
 }
 
 var (
-	destinations = []string{"csv", "jsonl", "notion"}
+	destinations = []string{"csv", "jsonl"}
 	kinds        = []string{"both", "reports", "events"}
 )
 
@@ -51,7 +50,7 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 	dataDir := flags.String("data", dataDefault, "data folder, for the adapters that keep files there (default $DATA_DIR or .data)")
 	outDir := flags.String("out", "", "where to write files (default <data>/exports, which git ignores)")
 	course := flags.String("course", "", "export only this course id")
-	to := flags.String("to", "", "where to: csv (files for a spreadsheet), jsonl (a copy) or notion (reports only); asked when omitted on a terminal")
+	to := flags.String("to", "", "where to: csv (files for a spreadsheet) or jsonl (a copy); asked when omitted on a terminal")
 	what := flags.String("what", "", "what: both, reports or events; asked when omitted on a terminal")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -60,7 +59,11 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 		*outDir = filepath.Join(*dataDir, "exports")
 	}
 	if *to != "" && !contains(destinations, *to) {
-		return fmt.Errorf("-to %q is not available (use %s)", *to, strings.Join(destinations, ", "))
+		hint := ""
+		if *to == "notion" {
+			hint = ". Reports are no longer exported to Notion: publish the synthesis there with `npm run dashboard -- -to notion`"
+		}
+		return fmt.Errorf("-to %q is not available (use %s)%s", *to, strings.Join(destinations, ", "), hint)
 	}
 	if *what != "" && !contains(kinds, *what) {
 		return fmt.Errorf("-what %q is not available (use %s)", *what, strings.Join(kinds, ", "))
@@ -84,7 +87,6 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 			index, err := cli.Choose(reader, out, "Where do you want to export to?", []string{
 				"CSV files for a spreadsheet (in " + *outDir + ")",
 				"A JSON Lines copy (in " + filepath.Join(*outDir, "jsonl") + ")",
-				"The Notion database (reports only)",
 			})
 			if err != nil {
 				return err
@@ -92,13 +94,7 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 			destination = destinations[index]
 		}
 	}
-	notionOnly := destination == "notion"
-	switch {
-	case notionOnly && kind == "events":
-		return fmt.Errorf("events cannot be exported to Notion: they are many and small, and Notion allows about 3 requests per second (use csv or jsonl)")
-	case notionOnly:
-		kind = "reports"
-	case kind == "":
+	if kind == "" {
 		kind = "both"
 		if interactive {
 			index, err := cli.Choose(reader, out, "What do you want to export?", []string{"Reports and events", "Reports only", "Events only"})
@@ -123,9 +119,9 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 			fmt.Fprintf(out, "%s  (%d events)\n", result.EventsPath, result.Events)
 		}
 		return nil
-	case "jsonl":
+	default: // jsonl
 		folder := filepath.Join(*outDir, "jsonl")
-		target, err := composition.OpenDestination("jsonl", folder, config.Notion{})
+		target, err := composition.OpenDestination("jsonl", folder)
 		if err != nil {
 			return err
 		}
@@ -134,21 +130,6 @@ func execute(ctx context.Context, args []string, in io.Reader, out io.Writer, in
 			return err
 		}
 		fmt.Fprintf(out, "%s  (%d reports, %d events)\n", folder, counts.Reports, counts.Events)
-		return nil
-	default: // notion
-		settings, err := config.LoadNotion(getenv, config.NotionNeeds{Reports: true})
-		if err != nil {
-			return err
-		}
-		target, err := composition.OpenDestination("notion", "", settings)
-		if err != nil {
-			return err
-		}
-		counts, err := copyTo(ctx, out, source, target, *course, true, false)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(out, "Uploaded %d reports to the Notion database (events are not sent to Notion).\n", counts.Reports)
 		return nil
 	}
 }

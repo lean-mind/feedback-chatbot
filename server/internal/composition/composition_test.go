@@ -13,7 +13,6 @@ import (
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 	"github.com/lean-mind/feedback-chatbot/server/internal/insights"
-	"github.com/lean-mind/feedback-chatbot/server/internal/storage/notion"
 )
 
 func TestOpenBuildsTheJSONLAdaptersInTheDataFolder(t *testing.T) {
@@ -44,12 +43,6 @@ func TestOpenRefusesAnAdapterItDoesNotKnow(t *testing.T) {
 	_, err = Open(config.Storage{DataDir: t.TempDir(), Reports: "jsonl", Events: "mongo"})
 	if err == nil || !strings.Contains(err.Error(), "mongo") {
 		t.Fatalf("want an error naming the adapter, got %v", err)
-	}
-}
-
-func TestUsesFilesTellsWhenTheDataFolderMustBeWritable(t *testing.T) {
-	if !UsesFiles(config.Storage{Reports: "jsonl", Events: "jsonl"}) {
-		t.Error("JSON Lines keeps its data in files")
 	}
 }
 
@@ -92,61 +85,9 @@ func TestReportsAndEventsCanUseDifferentAdapters(t *testing.T) {
 	}
 }
 
-func TestOpenRefusesNotionWithoutSettings(t *testing.T) {
-	_, err := Open(config.Storage{DataDir: t.TempDir(), Reports: "notion", Events: "jsonl"})
-	if err == nil {
-		t.Fatal("Notion without token and database must be refused")
-	}
-}
-
-func TestUsesFilesIsFalseOnlyWhenNothingIsKeptInTheFolder(t *testing.T) {
-	// Events can never go to Notion, so some adapter always writes files: the folder must be writable.
-	if !UsesFiles(config.Storage{Reports: "notion", Events: "jsonl"}) {
-		t.Error("events in JSON Lines still need the data folder")
-	}
-}
-
-func TestOpenNotionChecksTheDatabaseWithTheConfiguredTokenAndAddress(t *testing.T) {
-	var gotAuth, gotPath string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotAuth, gotPath = r.Header.Get("Authorization"), r.URL.Path
-		properties := map[string]any{"Name": map[string]any{"type": "title"}}
-		for name, kind := range notion.Columns() {
-			properties[name] = map[string]any{"type": kind}
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"properties": properties})
-	}))
-	defer server.Close()
-
-	stores, err := Open(config.Storage{
-		DataDir: t.TempDir(), Reports: "notion", Events: "jsonl", NotionToken: "secret_abc",
-		NotionReportsDatabase: "0123456789abcdef0123456789abcdef", NotionBaseURL: server.URL,
-	})
-	if err != nil || stores.Reports == nil {
-		t.Fatalf("a database with the expected columns must open: %v", err)
-	}
-	if gotAuth != "Bearer secret_abc" || gotPath != "/v1/databases/0123456789abcdef0123456789abcdef" {
-		t.Errorf("the check must use the configured token and database: %q %q", gotAuth, gotPath)
-	}
-}
-
-func TestOpenNotionStopsTheStartWhenTheDatabaseLooksWrong(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{"properties": map[string]any{"Name": map[string]any{"type": "title"}}})
-	}))
-	defer server.Close()
-	_, err := Open(config.Storage{
-		DataDir: t.TempDir(), Reports: "notion", Events: "jsonl", NotionToken: "t",
-		NotionReportsDatabase: "0123456789abcdef0123456789abcdef", NotionBaseURL: server.URL,
-	})
-	if err == nil || !strings.Contains(err.Error(), "expected columns") {
-		t.Fatalf("a database without the columns must stop the start, got %v", err)
-	}
-}
-
 func TestOpenJSONLDestinationWritesIntoAFolderAndNeverIntoOneWithData(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "copy")
-	stores, err := OpenDestination("jsonl", dir, config.Notion{})
+	stores, err := OpenDestination("jsonl", dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,26 +98,8 @@ func TestOpenJSONLDestinationWritesIntoAFolderAndNeverIntoOneWithData(t *testing
 	if err := stores.Events.SaveEvent(ctx, feedback.Event{Type: feedback.EventChatOpened, CourseID: "go", OccurredAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := OpenDestination("jsonl", dir, config.Notion{}); err == nil || !strings.Contains(err.Error(), "already has data") {
+	if _, err := OpenDestination("jsonl", dir); err == nil || !strings.Contains(err.Error(), "already has data") {
 		t.Fatalf("copying again into a folder that has data would duplicate events: %v", err)
-	}
-}
-
-func TestOpenNotionDestinationOnlyTakesReports(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		properties := map[string]any{"Name": map[string]any{"type": "title"}}
-		for name, kind := range notion.Columns() {
-			properties[name] = map[string]any{"type": kind}
-		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"properties": properties})
-	}))
-	defer server.Close()
-	stores, err := OpenDestination("notion", "", config.Notion{Token: "t", ReportsDatabase: "0123456789abcdef0123456789abcdef", BaseURL: server.URL})
-	if err != nil || stores.Reports == nil || stores.Events != nil {
-		t.Fatalf("Notion takes reports only: %+v, %v", stores, err)
-	}
-	if _, err := OpenDestination("postgres", "", config.Notion{}); err == nil {
-		t.Fatal("an unknown destination must be refused")
 	}
 }
 
@@ -219,5 +142,13 @@ func TestOpenNotionPublisherChecksTheCoursesDatabase(t *testing.T) {
 	}
 	if _, err := OpenPublisher("slack", "", config.Notion{}); err == nil {
 		t.Fatal("an unknown publisher must be refused")
+	}
+}
+
+func TestOpenDestinationRefusesWhatItDoesNotKnow(t *testing.T) {
+	for _, kind := range []string{"notion", "postgres"} {
+		if _, err := OpenDestination(kind, t.TempDir()); err == nil {
+			t.Errorf("%s is not an export destination", kind)
+		}
 	}
 }

@@ -14,8 +14,14 @@ import (
 	"time"
 )
 
-// Options configure an adapter. Token is required; DatabaseID is what the report store reads and
-// writes (the course publisher is given the courses database separately).
+const (
+	apiVersion = "2022-06-28"
+	// Notion limits a rich text object to 2000 characters. Chunks of 1000 runes stay under it even
+	// for text made of emoji (two UTF-16 units each).
+	chunkRunes = 1000
+)
+
+// Options configure the Notion adapter. Token and DatabaseID (the courses database) are required.
 type Options struct {
 	Token      string
 	DatabaseID string
@@ -27,8 +33,7 @@ type Options struct {
 	// MinGap spaces requests so a burst does not use the budget of about 3 requests per second.
 	MinGap time.Duration
 	// Sleep waits between attempts; tests replace it.
-	Sleep    func(ctx context.Context, d time.Duration) error
-	PageSize int
+	Sleep func(ctx context.Context, d time.Duration) error
 }
 
 // client talks to the Notion API one request at a time, spacing the requests and retrying what
@@ -58,9 +63,6 @@ func newClient(opts Options) (*client, error) {
 	}
 	if opts.Sleep == nil {
 		opts.Sleep = sleep
-	}
-	if opts.PageSize <= 0 || opts.PageSize > 100 {
-		opts.PageSize = 100
 	}
 	return &client{opts: opts}, nil
 }
@@ -158,4 +160,30 @@ func apiError(status int, raw []byte) error {
 		message = message[:200]
 	}
 	return fmt.Errorf("notion answered %d (%s): %s", status, body.Code, message)
+}
+
+func text(value string) []any {
+	if value == "" {
+		return []any{}
+	}
+	return richText(chunk(value))
+}
+
+func richText(chunks []string) []any {
+	parts := make([]any, len(chunks))
+	for i, part := range chunks {
+		parts[i] = map[string]any{"type": "text", "text": map[string]any{"content": part}}
+	}
+	return parts
+}
+
+// chunk splits text into pieces that fit in one rich text object each.
+func chunk(value string) []string {
+	runes := []rune(value)
+	var parts []string
+	for len(runes) > chunkRunes {
+		parts = append(parts, string(runes[:chunkRunes]))
+		runes = runes[chunkRunes:]
+	}
+	return append(parts, string(runes))
 }

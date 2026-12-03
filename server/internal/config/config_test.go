@@ -179,101 +179,41 @@ func TestLoadStorageAcceptsCSVForReportsAndEvents(t *testing.T) {
 	}
 }
 
-func notionEnv(extra map[string]string) func(string) string {
-	env := map[string]string{
-		"REPORTS_STORE": "notion", "NOTION_TOKEN": " secret_abc ",
-		"NOTION_REPORTS_DATABASE_ID": "01234567-89ab-cdef-0123-456789abcdef",
-	}
-	for key, value := range extra {
-		env[key] = value
-	}
-	return func(key string) string { return env[key] }
-}
-
-func TestLoadStorageReadsNotionAndNormalisesTheDatabaseId(t *testing.T) {
-	storage, err := LoadStorage(notionEnv(nil))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if storage.Reports != "notion" || storage.NotionToken != "secret_abc" || storage.NotionReportsDatabase != "0123456789abcdef0123456789abcdef" {
-		t.Fatalf("storage = %+v", storage)
-	}
-}
-
-func TestLoadStorageNotionNeedsAValidTokenAndDatabaseAndSaysAllAtOnce(t *testing.T) {
-	_, err := LoadStorage(notionEnv(map[string]string{"NOTION_TOKEN": "", "NOTION_REPORTS_DATABASE_ID": "not-an-id"}))
-	if err == nil {
-		t.Fatal("a Notion setup without token and with a bad database id must be refused")
-	}
-	for _, want := range []string{"NOTION_TOKEN", "NOTION_REPORTS_DATABASE_ID"} {
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("error should mention %s, got:\n%v", want, err)
+func TestNotionIsNoLongerAStoreAndTheErrorSaysWhereItWent(t *testing.T) {
+	for _, env := range []map[string]string{{"REPORTS_STORE": "notion"}, {"EVENTS_STORE": "notion"}} {
+		_, err := LoadStorage(func(key string) string { return env[key] })
+		if err == nil || !strings.Contains(err.Error(), "notion") || !strings.Contains(err.Error(), "npm run dashboard -- -to notion") {
+			t.Errorf("%v must be refused with a pointer to the Notion publisher, got: %v", env, err)
 		}
 	}
-	if strings.Contains(err.Error(), "not-an-id") && strings.Contains(err.Error(), "secret") {
-		t.Errorf("the error must not echo secrets: %v", err)
+}
+
+func TestLoadNotionNeedsTheTokenAndTheCoursesDatabaseAndNamesEveryMissingOne(t *testing.T) {
+	settings, err := LoadNotion(func(key string) string {
+		return map[string]string{"NOTION_TOKEN": " secret_x ", "NOTION_COURSES_DATABASE_ID": "FEDCBA98-7654-3210-FEDC-BA9876543210"}[key]
+	})
+	if err != nil || settings.Token != "secret_x" || settings.CoursesDatabase != "fedcba9876543210fedcba9876543210" {
+		t.Fatalf("settings = %+v, err = %v", settings, err)
+	}
+	_, err = LoadNotion(func(string) string { return "" })
+	if err == nil || !strings.Contains(err.Error(), "NOTION_TOKEN") || !strings.Contains(err.Error(), "NOTION_COURSES_DATABASE_ID") {
+		t.Fatalf("every missing variable must be named, got %v", err)
+	}
+	if _, err := LoadNotion(func(key string) string {
+		return map[string]string{"NOTION_TOKEN": "x", "NOTION_COURSES_DATABASE_ID": "not-an-id"}[key]
+	}); err == nil || strings.Contains(err.Error(), "not-an-id") {
+		t.Errorf("a bad id is refused without echoing it: %v", err)
 	}
 }
 
-func TestLoadStorageExplainsWhyEventsCannotGoToNotion(t *testing.T) {
-	_, err := LoadStorage(func(key string) string { return map[string]string{"EVENTS_STORE": "notion"}[key] })
-	if err == nil || !strings.Contains(err.Error(), "EVENTS_STORE") || !strings.Contains(err.Error(), "requests per second") {
-		t.Fatalf("the refusal must say why, got: %v", err)
-	}
-}
-
-func TestLoadStorageNotionApiUrlMustBeHTTPSOrLoopback(t *testing.T) {
+func TestNotionApiUrlMustBeHTTPSOrLoopback(t *testing.T) {
 	for url, ok := range map[string]bool{
 		"https://api.notion.com": true, "http://127.0.0.1:9999": true, "http://localhost:9999": true,
 		"http://evil.example.com": false, "ftp://x": false, "api.notion.com": false,
 	} {
-		_, err := LoadStorage(notionEnv(map[string]string{"NOTION_API_URL": url}))
-		if (err == nil) != ok {
+		env := map[string]string{"NOTION_TOKEN": "t", "NOTION_COURSES_DATABASE_ID": strings.Repeat("a", 32), "NOTION_API_URL": url}
+		if _, err := LoadNotion(func(key string) string { return env[key] }); (err == nil) != ok {
 			t.Errorf("%s: err = %v, want ok=%v", url, err, ok)
 		}
-	}
-}
-
-func TestNotionSettingsAreIgnoredWhenNotionIsNotChosen(t *testing.T) {
-	storage, err := LoadStorage(func(key string) string { return map[string]string{"NOTION_TOKEN": "x"}[key] })
-	if err != nil || storage.Reports != "jsonl" {
-		t.Fatalf("a token alone must not change anything: %+v, %v", storage, err)
-	}
-}
-
-func TestLoadNotionCanBeReadOnItsOwnForAnExportDestination(t *testing.T) {
-	settings, err := LoadNotion(func(key string) string {
-		return map[string]string{"NOTION_TOKEN": "secret_x", "NOTION_REPORTS_DATABASE_ID": "0123456789ABCDEF0123456789abcdef"}[key]
-	}, NotionNeeds{Reports: true})
-	if err != nil || settings.Token != "secret_x" || settings.ReportsDatabase != "0123456789abcdef0123456789abcdef" {
-		t.Fatalf("settings = %+v, err = %v", settings, err)
-	}
-	_, err = LoadNotion(func(string) string { return "" }, NotionNeeds{Reports: true})
-	if err == nil || !strings.Contains(err.Error(), "NOTION_TOKEN") || !strings.Contains(err.Error(), "NOTION_REPORTS_DATABASE_ID") {
-		t.Fatalf("a missing setup must list every missing variable, got %v", err)
-	}
-}
-
-func TestLoadNotionReadsTheCoursesDatabaseOnlyWhenThePublisherNeedsIt(t *testing.T) {
-	env := map[string]string{"NOTION_TOKEN": "secret_x", "NOTION_COURSES_DATABASE_ID": "FEDCBA98-7654-3210-FEDC-BA9876543210"}
-	get := func(key string) string { return env[key] }
-
-	settings, err := LoadNotion(get, NotionNeeds{Courses: true})
-	if err != nil || settings.CoursesDatabase != "fedcba9876543210fedcba9876543210" {
-		t.Fatalf("settings = %+v, err = %v", settings, err)
-	}
-	if _, err := LoadNotion(get, NotionNeeds{Reports: true}); err == nil || !strings.Contains(err.Error(), "NOTION_REPORTS_DATABASE_ID") {
-		t.Fatalf("the reports database is not set and this use needs it, got %v", err)
-	}
-	if _, err := LoadNotion(func(key string) string { return map[string]string{"NOTION_TOKEN": "x"}[key] }, NotionNeeds{Courses: true}); err == nil ||
-		!strings.Contains(err.Error(), "NOTION_COURSES_DATABASE_ID") {
-		t.Fatalf("a missing courses database must be named, got %v", err)
-	}
-}
-
-func TestPublishingToNotionDoesNotNeedTheReportsDatabase(t *testing.T) {
-	env := map[string]string{"NOTION_TOKEN": "x", "NOTION_COURSES_DATABASE_ID": strings.Repeat("a", 32)}
-	if _, err := LoadNotion(func(key string) string { return env[key] }, NotionNeeds{Courses: true}); err != nil {
-		t.Fatalf("publishing only needs the token and the courses database: %v", err)
 	}
 }
