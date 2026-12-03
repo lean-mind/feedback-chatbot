@@ -178,3 +178,65 @@ func TestLoadStorageAcceptsCSVForReportsAndEvents(t *testing.T) {
 		t.Fatalf("storage = %+v, err = %v", storage, err)
 	}
 }
+
+func notionEnv(extra map[string]string) func(string) string {
+	env := map[string]string{
+		"REPORTS_STORE": "notion", "NOTION_TOKEN": " secret_abc ",
+		"NOTION_REPORTS_DATABASE_ID": "01234567-89ab-cdef-0123-456789abcdef",
+	}
+	for key, value := range extra {
+		env[key] = value
+	}
+	return func(key string) string { return env[key] }
+}
+
+func TestLoadStorageReadsNotionAndNormalisesTheDatabaseId(t *testing.T) {
+	storage, err := LoadStorage(notionEnv(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if storage.Reports != "notion" || storage.NotionToken != "secret_abc" || storage.NotionReportsDatabase != "0123456789abcdef0123456789abcdef" {
+		t.Fatalf("storage = %+v", storage)
+	}
+}
+
+func TestLoadStorageNotionNeedsAValidTokenAndDatabaseAndSaysAllAtOnce(t *testing.T) {
+	_, err := LoadStorage(notionEnv(map[string]string{"NOTION_TOKEN": "", "NOTION_REPORTS_DATABASE_ID": "not-an-id"}))
+	if err == nil {
+		t.Fatal("a Notion setup without token and with a bad database id must be refused")
+	}
+	for _, want := range []string{"NOTION_TOKEN", "NOTION_REPORTS_DATABASE_ID"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error should mention %s, got:\n%v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), "not-an-id") && strings.Contains(err.Error(), "secret") {
+		t.Errorf("the error must not echo secrets: %v", err)
+	}
+}
+
+func TestLoadStorageExplainsWhyEventsCannotGoToNotion(t *testing.T) {
+	_, err := LoadStorage(func(key string) string { return map[string]string{"EVENTS_STORE": "notion"}[key] })
+	if err == nil || !strings.Contains(err.Error(), "EVENTS_STORE") || !strings.Contains(err.Error(), "requests per second") {
+		t.Fatalf("the refusal must say why, got: %v", err)
+	}
+}
+
+func TestLoadStorageNotionApiUrlMustBeHTTPSOrLoopback(t *testing.T) {
+	for url, ok := range map[string]bool{
+		"https://api.notion.com": true, "http://127.0.0.1:9999": true, "http://localhost:9999": true,
+		"http://evil.example.com": false, "ftp://x": false, "api.notion.com": false,
+	} {
+		_, err := LoadStorage(notionEnv(map[string]string{"NOTION_API_URL": url}))
+		if (err == nil) != ok {
+			t.Errorf("%s: err = %v, want ok=%v", url, err, ok)
+		}
+	}
+}
+
+func TestNotionSettingsAreIgnoredWhenNotionIsNotChosen(t *testing.T) {
+	storage, err := LoadStorage(func(key string) string { return map[string]string{"NOTION_TOKEN": "x"}[key] })
+	if err != nil || storage.Reports != "jsonl" {
+		t.Fatalf("a token alone must not change anything: %+v, %v", storage, err)
+	}
+}

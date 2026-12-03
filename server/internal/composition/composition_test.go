@@ -2,6 +2,9 @@ package composition
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,6 +12,7 @@ import (
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
+	"github.com/lean-mind/feedback-chatbot/server/internal/storage/notion"
 )
 
 func TestOpenBuildsTheJSONLAdaptersInTheDataFolder(t *testing.T) {
@@ -84,5 +88,57 @@ func TestReportsAndEventsCanUseDifferentAdapters(t *testing.T) {
 		if matches, _ := filepath.Glob(filepath.Join(dir, file)); len(matches) != 1 {
 			t.Errorf("%s must exist", file)
 		}
+	}
+}
+
+func TestOpenRefusesNotionWithoutSettings(t *testing.T) {
+	_, err := Open(config.Storage{DataDir: t.TempDir(), Reports: "notion", Events: "jsonl"})
+	if err == nil {
+		t.Fatal("Notion without token and database must be refused")
+	}
+}
+
+func TestUsesFilesIsFalseOnlyWhenNothingIsKeptInTheFolder(t *testing.T) {
+	// Events can never go to Notion, so some adapter always writes files: the folder must be writable.
+	if !UsesFiles(config.Storage{Reports: "notion", Events: "jsonl"}) {
+		t.Error("events in JSON Lines still need the data folder")
+	}
+}
+
+func TestOpenNotionChecksTheDatabaseWithTheConfiguredTokenAndAddress(t *testing.T) {
+	var gotAuth, gotPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth, gotPath = r.Header.Get("Authorization"), r.URL.Path
+		properties := map[string]any{"Name": map[string]any{"type": "title"}}
+		for name, kind := range notion.Columns() {
+			properties[name] = map[string]any{"type": kind}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"properties": properties})
+	}))
+	defer server.Close()
+
+	stores, err := Open(config.Storage{
+		DataDir: t.TempDir(), Reports: "notion", Events: "jsonl", NotionToken: "secret_abc",
+		NotionReportsDatabase: "0123456789abcdef0123456789abcdef", NotionBaseURL: server.URL,
+	})
+	if err != nil || stores.Reports == nil {
+		t.Fatalf("a database with the expected columns must open: %v", err)
+	}
+	if gotAuth != "Bearer secret_abc" || gotPath != "/v1/databases/0123456789abcdef0123456789abcdef" {
+		t.Errorf("the check must use the configured token and database: %q %q", gotAuth, gotPath)
+	}
+}
+
+func TestOpenNotionStopsTheStartWhenTheDatabaseLooksWrong(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"properties": map[string]any{"Name": map[string]any{"type": "title"}}})
+	}))
+	defer server.Close()
+	_, err := Open(config.Storage{
+		DataDir: t.TempDir(), Reports: "notion", Events: "jsonl", NotionToken: "t",
+		NotionReportsDatabase: "0123456789abcdef0123456789abcdef", NotionBaseURL: server.URL,
+	})
+	if err == nil || !strings.Contains(err.Error(), "expected columns") {
+		t.Fatalf("a database without the columns must stop the start, got %v", err)
 	}
 }

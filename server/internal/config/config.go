@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -100,11 +101,15 @@ type Storage struct {
 	DataDir string
 	Reports string
 	Events  string
+	// Notion settings, read only when Reports is "notion". The token is a secret: never log it.
+	NotionToken           string
+	NotionReportsDatabase string
+	NotionBaseURL         string
 }
 
 // Adapters each port can use. Add the name here when an adapter is wired in internal/composition.
 var (
-	reportStores = []string{"jsonl", "csv"}
+	reportStores = []string{"jsonl", "csv", "notion"}
 	eventStores  = []string{"jsonl", "csv"}
 )
 
@@ -119,13 +124,44 @@ func LoadStorage(getenv func(string) string) (Storage, error) {
 	if !slices.Contains(reportStores, storage.Reports) {
 		problems = append(problems, fmt.Errorf("REPORTS_STORE %q is not supported (use %s)", storage.Reports, strings.Join(reportStores, ", ")))
 	}
-	if !slices.Contains(eventStores, storage.Events) {
+	switch {
+	case storage.Events == "notion":
+		problems = append(problems, errors.New("EVENTS_STORE notion is not supported: usage events are many and small, and Notion allows about 3 requests per second (use jsonl or csv for events)"))
+	case !slices.Contains(eventStores, storage.Events):
 		problems = append(problems, fmt.Errorf("EVENTS_STORE %q is not supported (use %s)", storage.Events, strings.Join(eventStores, ", ")))
+	}
+	if storage.Reports == "notion" {
+		storage, problems = loadNotion(getenv, storage, problems)
 	}
 	if err := errors.Join(problems...); err != nil {
 		return Storage{}, err
 	}
 	return storage, nil
+}
+
+var databaseID = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// loadNotion reads the Notion settings. The database id ends up in a URL path, so it is checked to
+// be 32 hex digits (with or without dashes) and stored without dashes.
+func loadNotion(getenv func(string) string, storage Storage, problems []error) (Storage, []error) {
+	storage.NotionToken = strings.TrimSpace(getenv("NOTION_TOKEN"))
+	if storage.NotionToken == "" {
+		problems = append(problems, errors.New("NOTION_TOKEN is required when REPORTS_STORE is notion"))
+	}
+	id := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(getenv("NOTION_REPORTS_DATABASE_ID")), "-", ""))
+	if !databaseID.MatchString(id) {
+		problems = append(problems, errors.New("NOTION_REPORTS_DATABASE_ID is required when REPORTS_STORE is notion, and must be the 32 hexadecimal digits of the database id (dashes optional)"))
+	}
+	storage.NotionReportsDatabase = id
+	if base := strings.TrimRight(strings.TrimSpace(getenv("NOTION_API_URL")), "/"); base != "" {
+		// A token is sent to this address: only HTTPS, or a loopback address for tests and proxies.
+		local := strings.HasPrefix(base, "http://127.0.0.1") || strings.HasPrefix(base, "http://localhost")
+		if !strings.HasPrefix(base, "https://") && !local {
+			problems = append(problems, errors.New("NOTION_API_URL must start with https:// (or http://127.0.0.1 or http://localhost for tests)"))
+		}
+		storage.NotionBaseURL = base
+	}
+	return storage, problems
 }
 
 func rateLimit(getenv func(string) string, name, fallback string) (int, error) {
