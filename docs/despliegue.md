@@ -12,9 +12,11 @@
    `ADMIN_TOKEN` como **Build time: Not available during build**: la imagen no las necesita.
 5. **Configuration › Persistent Storage › Add › Volume Mount**, con **Destination Path** `/data`.
    Sin él, cada redeploy borra los informes.
-6. **Healthcheck:** la imagen no trae `curl`, así que no uses el tipo HTTP. O dejas desactivado
-   el health check del panel (Coolify usa entonces el `HEALTHCHECK` del Dockerfile), o eliges el
-   tipo **CMD** con el comando `/sirvi-feedback healthcheck`.
+6. **Healthcheck:** **desactiva el health check del panel** (pestaña *Healthcheck*). Coolify usa
+   entonces el `HEALTHCHECK` del Dockerfile, que no necesita shell. La imagen no trae `curl` ni
+   `/bin/sh`, así que no sirven ni el tipo HTTP ni *Container command*: en Coolify v4.7.10 este
+   último ejecuta el comando con `/bin/sh` y falla con `exec: "/bin/sh": stat /bin/sh: no such
+   file or directory`, dejando el contenedor «unhealthy» aunque el servidor esté en marcha.
 7. **Deploy**, comprueba `https://feedback.example.com/healthz` e incrusta el widget.
 
 A tener en cuenta:
@@ -31,3 +33,7 @@ A tener en cuenta:
 - Si hay Cloudflare u otro proxy delante de Coolify, la última entrada de `X-Forwarded-For` es
   ese proxy y no el alumno, así que el límite por IP sería compartido. Ajusta `clientIP` en
   `server/internal/httpapi/handler.go` antes de activarlo.
+
+## La imagen también se publica en GHCR
+
+Cada push a `main` que pasa el CI publica la imagen en `ghcr.io/lean-mind/feedback-chatbot`, con las etiquetas `latest` y el SHA del commit. Con el repositorio privado, el paquete también lo es. Coolify sigue construyendo el `Dockerfile` por su cuenta: la imagen publicada sirve para fijar una versión (`:<sha>`) o volver atrás sin recompilar. Para desplegarla en vez de construirla, el servidor necesita un `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
