@@ -21,7 +21,6 @@
   color: var(--sirvi-mascot-fg);
   background: var(--sirvi-mascot-bg);
   cursor: pointer;
-  --mascot-detail: var(--sirvi-mascot-bg);
 }
 .launcher:hover:not(:disabled) {
   border-color: var(--sirvi-accent);
@@ -93,7 +92,6 @@
   border-radius: 50%;
   color: var(--sirvi-mascot-fg);
   background: var(--sirvi-mascot-bg);
-  --mascot-detail: var(--sirvi-mascot-bg);
 }
 .avatar svg {
   width: 100%;

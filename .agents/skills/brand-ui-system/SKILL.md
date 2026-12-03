@@ -27,7 +27,7 @@ No es para el frontend del curso.
 - **Turquesa** (`--sirvi-accent`: `#3AB2C1` en oscuro, `#06707E` en claro) = marca y acción: botón de enviar, indicador de novedad, bordes al pasar el ratón. Superficies de carbón (oscuro) y crema (claro).
 - **Amarillo** (`--sirvi-highlight`) = didáctico: indicador lateral de avisos. **Verde esmeralda** (`--sirvi-success`) = éxito; no es de marca.
 - **Sans-serif** vía `--sirvi-font`: `'Helvetica Neue', Helvetica, Arial` con fallbacks del sistema. No se usa Inter. No hay tipografía monoespaciada.
-- La mascota usa su propio par de tokens (`--sirvi-mascot-bg`, `--sirvi-mascot-fg`) y se pinta con `currentColor` y `--mascot-detail`.
+- La mascota usa su propio par de tokens (`--sirvi-mascot-bg`, `--sirvi-mascot-fg`) y se pinta solo con `currentColor`. Es el robot oficial del logo de Sirviendo Código (un único dibujo; ojos y `</>` son huecos), no lo redibujes: si cambia el logo, actualiza `ServingCodeMascot.vue` y las copias de `docs/*.html` con el nuevo trazo.
 - Las páginas anfitrionas pueden sobrescribir cualquier token en el elemento: `sirvi-feedback { --sirvi-accent: #7c3aed; }`. Por eso los componentes **nunca** asumen un valor concreto.
 
 ## Reglas obligatorias
