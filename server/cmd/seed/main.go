@@ -26,6 +26,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, "seed:", err)
 		os.Exit(1)
 	}
+	if summary.Replaced {
+		fmt.Println("Replaced the sample data of an earlier run (nobody had touched it).")
+	}
 	fmt.Printf("Wrote %d reports and %d events of %d sample courses to %s\n", summary.Reports, summary.Events, summary.Courses, *dataDir)
 	more := ""
 	if *dataDir != dataDefault {

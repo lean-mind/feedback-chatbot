@@ -141,3 +141,68 @@ func TestPopulateNeverMixesWithRealData(t *testing.T) {
 		t.Fatal("nothing may be written when the folder is refused")
 	}
 }
+
+func TestPopulateRefreshesUntouchedSampleData(t *testing.T) {
+	dir := t.TempDir()
+	first, err := Populate(context.Background(), dir, now, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Replaced {
+		t.Fatal("nothing to replace the first time")
+	}
+	before, _ := os.ReadFile(filepath.Join(dir, "reports.jsonl"))
+
+	second, err := Populate(context.Background(), dir, now.Add(48*time.Hour), 2)
+	if err != nil {
+		t.Fatalf("untouched sample data must be refreshed: %v", err)
+	}
+	if !second.Replaced {
+		t.Error("the summary should say the previous sample data was replaced")
+	}
+	after, _ := os.ReadFile(filepath.Join(dir, "reports.jsonl"))
+	if string(before) == string(after) {
+		t.Fatal("the data was not replaced")
+	}
+	store, _ := storage.NewJSONLStore(filepath.Join(dir, "reports.jsonl"))
+	if reports, _ := store.List(context.Background(), ""); len(reports) != second.Reports {
+		t.Fatalf("the folder must hold only the new data: %d reports, want %d", len(reports), second.Reports)
+	}
+}
+
+func TestPopulateNeverReplacesSampleDataThatReceivedMore(t *testing.T) {
+	for _, file := range []string{"reports.jsonl", "events.jsonl"} {
+		dir := t.TempDir()
+		if _, err := Populate(context.Background(), dir, now, 1); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, file)
+		f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = f.WriteString(`{"courseId":"real"}` + "\n")
+		f.Close()
+		before, _ := os.ReadFile(path)
+
+		if _, err := Populate(context.Background(), dir, now, 2); err == nil {
+			t.Fatalf("%s got a new line after seeding: it is no longer pure sample data and must be kept", file)
+		}
+		if after, _ := os.ReadFile(path); string(after) != string(before) {
+			t.Fatalf("%s was modified", file)
+		}
+	}
+}
+
+func TestPopulateIgnoresAForgedMarkerOnRealData(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "reports.jsonl"), []byte(`{"courseId":"real"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerFile), []byte(`{"reports":5,"events":9}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Populate(context.Background(), dir, now, 1); err == nil {
+		t.Fatal("a marker whose counts do not match the files must not allow overwriting")
+	}
+}

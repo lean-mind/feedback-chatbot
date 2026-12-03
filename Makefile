@@ -24,7 +24,7 @@ check-race: ## go test -race, the race detector
 	npm run check:race
 
 ##@ 📊 Sample data and dashboard
-seed: ## Fill server/.data with made-up feedback of 3 courses (never over real data)
+seed: ## Fill server/.data with made-up feedback of 3 courses (refreshes old samples, never real data)
 	npm run seed -- $(ARGS)
 
 export: ## Write the reports and events as CSV files

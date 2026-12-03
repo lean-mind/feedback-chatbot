@@ -4,7 +4,9 @@
 package seed
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -221,15 +223,37 @@ func uuid(rng *rand.Rand) string {
 }
 
 // Summary says what was written.
-type Summary struct{ Courses, Reports, Events int }
+type Summary struct {
+	Courses, Reports, Events int
+	// Replaced is true when untouched sample data of an earlier run was overwritten.
+	Replaced bool
+}
 
-// Populate writes the sample data into dir. It refuses to touch a folder that already holds
-// reports or events, so made-up data is never mixed with real students' feedback.
+// markerFile records how much sample data a run wrote. Only data that still matches it is known to
+// be pure sample data, so only that data may be replaced.
+const markerFile = ".sample-data.json"
+
+type marker struct{ Reports, Events int }
+
+// Populate writes the sample data into dir. A folder that holds sample data nobody has touched
+// since (same number of reports and events as the run wrote) is refreshed. Any other data, even
+// with one line more, is never overwritten or mixed with made-up data: it may belong to students.
 func Populate(ctx context.Context, dir string, now time.Time, seed uint64) (Summary, error) {
 	reportsPath, eventsPath := filepath.Join(dir, "reports.jsonl"), filepath.Join(dir, "events.jsonl")
+	replaced := false
 	for _, path := range []string{reportsPath, eventsPath} {
 		if info, err := os.Stat(path); err == nil && info.Size() > 0 {
-			return Summary{}, fmt.Errorf("%s already has data, and sample data is never mixed with it.\nUse another folder: `npm run seed -- -data .data/demo` (with make: `make seed ARGS=\"-data .data/demo\"`), then `npm run synthesize -- -data .data/demo` or `npm run export -- -data .data/demo`", path)
+			if !isUntouchedSample(dir) {
+				return Summary{}, fmt.Errorf("%s already has data, and sample data is never mixed with it.\nUse another folder: `npm run seed -- -data .data/demo` (with make: `make seed ARGS=\"-data .data/demo\"`), then `npm run synthesize -- -data .data/demo` or `npm run export -- -data .data/demo`", path)
+			}
+			replaced = true
+		}
+	}
+	if replaced {
+		for _, path := range []string{reportsPath, eventsPath} {
+			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return Summary{}, err
+			}
 		}
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -254,5 +278,39 @@ func Populate(ctx context.Context, dir string, now time.Time, seed uint64) (Summ
 	if err := errors.Join(failures...); err != nil {
 		return Summary{}, err
 	}
-	return Summary{Courses: len(profiles), Reports: len(reports), Events: len(events)}, nil
+	written, err := json.Marshal(marker{Reports: len(reports), Events: len(events)})
+	if err != nil {
+		return Summary{}, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, markerFile), written, 0o600); err != nil {
+		return Summary{}, err
+	}
+	return Summary{Courses: len(profiles), Reports: len(reports), Events: len(events), Replaced: replaced}, nil
+}
+
+// isUntouchedSample says whether the folder holds exactly the sample data an earlier run wrote.
+func isUntouchedSample(dir string) bool {
+	raw, err := os.ReadFile(filepath.Join(dir, markerFile))
+	if err != nil {
+		return false
+	}
+	var written marker
+	if json.Unmarshal(raw, &written) != nil {
+		return false
+	}
+	return countLines(filepath.Join(dir, "reports.jsonl")) == written.Reports &&
+		countLines(filepath.Join(dir, "events.jsonl")) == written.Events
+}
+
+// countLines counts the records of a JSON Lines file; a missing file has none, an unreadable one
+// counts as -1 so it never matches a marker.
+func countLines(path string) int {
+	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0
+	}
+	if err != nil {
+		return -1
+	}
+	return bytes.Count(raw, []byte("\n"))
 }
