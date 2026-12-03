@@ -13,6 +13,7 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 - S6 Reports can go to JSON Lines, CSV or Notion. Events (many, small) can go to JSON Lines or CSV only. Assumption (not asked): Notion is a poor home for events (about 3 requests per second, slow listing), so it is refused with a clear message.
 - S7 Docs updated in the same change: README configuration table, `docs/index.html`, the `go-hexagonal-server` skill (layers table and the wiring rule).
 - S8 The Notion adapter is checked against a fake of the Notion API only (no token available). This is disclosed, not hidden.
+- S9 The user wants export to ask what and where: "estaria bien que a la hora de exportar te pregunte a que o a donde". Interpretation (assumption): `npm run export` / `make export` asks, on a terminal, WHAT to export (reports, events, both) and WHERE (CSV files for a spreadsheet as today, a JSON Lines copy, or the Notion database for reports). With flags or without a terminal it never asks and behaves as today (CSV files, both), so scripts keep working. Exporting to Notion uploads the existing reports, which is also how data moves to another store.
 
 ## Tasks
 
@@ -22,6 +23,7 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 | T2  | S1 S4 S6       | inline | done   | 4711bff: internal/storage/csvfile (reports.csv one row per conversation + data JSON column, events.csv), passes the contract, formulas neutralised in readable cells, damaged file quarantined with an untouched copy; real run: server with REPORTS_STORE=csv EVENTS_STORE=csv stored a chat and export read it back                                           |
 | T3  | S1 S4 S5 S6 S8 | inline | done   | dd47608: internal/storage/notion (stdlib net/http, Notion-Version 2022-06-28, upsert by conversation, chunked Data column, retries with Retry-After, schema check at start), passes the contract against a fake of the Notion API that enforces the real limits; mutation check on the chunk size failed the suite; go.mod still has no require; gitleaks clean |
 | T4  | S7             | inline | done   | README (table of stores, Notion setup, how to add an adapter, config table, structure), docs/index.html, go-hexagonal-server skill (layers and wiring rule), .env.example                                                                                                                                                                                       |
+| T5  | S9             | inline | pending | interactive export: what and where; copy to jsonl or notion |
 
 ## Log
 
@@ -34,3 +36,5 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 - L5 (2026-12-03) T2 finding: in CSV an open quote (write cut by a crash) swallows the rows after it, unlike JSONL where one bad line is isolated. Fix: before writing, a damaged file is copied untouched to <name>.damaged-<time> and rewritten with the readable rows. Risk: none new (adapter is opt-in).
 
 - L6 (2026-12-03) T3 notes. (1) Written before its tests, then validated by the fake and a mutation check (not strict test-first). (2) Notion 2025-09-03 deprecates database_id endpoints in favour of data sources; the adapter pins 2022-06-28, which documents the endpoints it uses. (3) Never run against real Notion: no token. (4) A failed report save fails the student turn today for every store (service.Reply); with Notion it is more likely. Retries are bounded; an outbox is left as a decision for the user. Risk: item 3 (new optional env vars) and item 2 (a token and student data sent to a third party, opt-in).
+
+- L7 (2026-12-03, user): "pero estaria bien que a la hora de exportar te pregunte a que o a donde"

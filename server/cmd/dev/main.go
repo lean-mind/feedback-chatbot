@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lean-mind/feedback-chatbot/server/internal/cli"
 	"github.com/lean-mind/feedback-chatbot/server/internal/devenv"
 	"github.com/lean-mind/feedback-chatbot/server/internal/fakellm"
 )
@@ -29,12 +30,32 @@ func main() {
 			command = setup
 		case "synthesize":
 			command = synthesize
+		case "export":
+			command = exportData
 		}
 	}
 	if err := command(); err != nil {
 		fmt.Fprintln(os.Stderr, "dev:", err)
 		os.Exit(1)
 	}
+}
+
+// exportData runs cmd/export with the settings of the root .env (the shell wins), so the Notion
+// token saved there is found, and with the terminal as input so it can ask where and what to
+// export.
+func exportData() error {
+	workDir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	root, err := devenv.FindRoot(workDir)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	args := append([]string{"run", "./cmd/export"}, os.Args[2:]...)
+	return runWithStdin(ctx, os.Stdin, filepath.Join(root, "server"), devenv.LoadDotEnv(root, lookupEnv), "go", args...)
 }
 
 // lookupEnv reads the terminal environment, where an empty variable counts as unset so it cannot
@@ -77,7 +98,7 @@ func synthesize() error {
 		return nil
 	}
 	fmt.Printf("\nDashboard ready: %s\n", page)
-	if info, err := os.Stdout.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
+	if cli.IsTerminal(os.Stdout) {
 		if err := openInBrowser(page); err != nil {
 			fmt.Println("Could not open it automatically; open the file above in your browser.")
 		}
@@ -110,7 +131,7 @@ func setup() error {
 	if err != nil {
 		return err
 	}
-	if info, err := os.Stdin.Stat(); err != nil || info.Mode()&os.ModeCharDevice == 0 {
+	if !cli.IsTerminal(os.Stdin) {
 		fmt.Println("No terminal to ask on: using the fake model. Copy .env.example to .env to use a real one.")
 		return nil
 	}
@@ -219,8 +240,16 @@ func run() error {
 // runOnce runs a program until it ends or ctx is cancelled (interrupt first, kill after a grace
 // period; Windows has no interrupt for child processes, so it is killed directly).
 func runOnce(ctx context.Context, dir string, env map[string]string, program string, args ...string) error {
+	return runWithStdin(ctx, nil, dir, env, program, args...)
+}
+
+// runWithStdin is runOnce with the given input, for tools that ask questions on the terminal.
+func runWithStdin(ctx context.Context, stdin *os.File, dir string, env map[string]string, program string, args ...string) error {
 	cmd := exec.CommandContext(ctx, program, args...)
 	cmd.Dir = dir
+	if stdin != nil {
+		cmd.Stdin = stdin
+	}
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	cmd.Env = os.Environ()
 	for key, value := range env {

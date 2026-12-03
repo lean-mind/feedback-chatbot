@@ -240,3 +240,16 @@ func TestNotionSettingsAreIgnoredWhenNotionIsNotChosen(t *testing.T) {
 		t.Fatalf("a token alone must not change anything: %+v, %v", storage, err)
 	}
 }
+
+func TestLoadNotionCanBeReadOnItsOwnForAnExportDestination(t *testing.T) {
+	settings, err := LoadNotion(func(key string) string {
+		return map[string]string{"NOTION_TOKEN": "secret_x", "NOTION_REPORTS_DATABASE_ID": "0123456789ABCDEF0123456789abcdef"}[key]
+	})
+	if err != nil || settings.Token != "secret_x" || settings.ReportsDatabase != "0123456789abcdef0123456789abcdef" {
+		t.Fatalf("settings = %+v, err = %v", settings, err)
+	}
+	_, err = LoadNotion(func(string) string { return "" })
+	if err == nil || !strings.Contains(err.Error(), "NOTION_TOKEN") || !strings.Contains(err.Error(), "NOTION_REPORTS_DATABASE_ID") {
+		t.Fatalf("a missing setup must list every missing variable, got %v", err)
+	}
+}

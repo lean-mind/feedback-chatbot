@@ -190,19 +190,32 @@ se sigue leyendo, y la siguiente escritura empieza en una línea nueva para no p
 Los eventos del widget no bloquean nada: si fallan (sin red, bloqueador de anuncios), el chat
 sigue funcionando. `conversation-started` solo se registra cuando el modelo responde.
 
-**CSV sin servidor (pruebas).** Lee los `.jsonl` y escribe los CSV en `.data/exports/`, una
-carpeta que git ignora. No necesita el servidor en marcha ni `ADMIN_TOKEN`:
+**Exportar sin servidor.** `npm run export` (o `make export`) saca los datos del almacén configurado, sin servidor en marcha ni `ADMIN_TOKEN`. En una terminal **pregunta a dónde** exportar y **qué** exportar; con flags, o sin terminal (un script, la CI), no pregunta nada y hace lo de siempre:
+
+| A dónde (`-to`) | Qué hace                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `csv`           | Ficheros CSV para una hoja de cálculo, en `.data/exports/` (git los ignora). Es el valor por defecto sin terminal.    |
+| `jsonl`         | Una copia en JSON Lines en `<out>/jsonl`. Se niega si esa carpeta ya tiene datos, para no duplicar eventos.           |
+| `notion`        | Sube los informes a la base de datos de Notion (solo informes). Repetirlo no duplica: cada conversación se actualiza. |
+
+| Qué (`-what`) | Exporta                          |
+| ------------- | -------------------------------- |
+| `both`        | Informes y eventos (por defecto) |
+| `reports`     | Solo informes                    |
+| `events`      | Solo eventos                     |
 
 ```bash
-cd server
-go run ./cmd/export                         # .data/exports/reports.csv y events.csv
-go run ./cmd/export -course agentes-java    # reports-agentes-java.csv y events-agentes-java.csv
-go run ./cmd/export -data /ruta/a/data -out /ruta/salida
+npm run export                                   # pregunta a dónde y qué
+npm run export -- -to csv                        # .data/exports/reports.csv y events.csv
+npm run export -- -to csv -course agentes-java   # reports-agentes-java.csv y events-agentes-java.csv
+npm run export -- -to jsonl -what reports        # copia JSON Lines de los informes
+npm run export -- -to notion                     # sube los informes a Notion
+npm run export -- -data /ruta/a/data -out /ruta/salida
 ```
 
-Cada ejecución sustituye los CSV anteriores. En el servidor desplegado, lo mismo se hace con los
-endpoints `.csv` y el token (ver API). Los ficheros se crean con permisos `0640` y el módulo
-ignora cualquier `*.csv`, para que unas opiniones de alumnos no acaben en un commit.
+Exportar a Notion es también la forma de **llevar los datos que ya tienes a otro almacén**: cada informe se guarda con el mismo puerto que usa el servidor. Necesita `NOTION_TOKEN` y `NOTION_REPORTS_DATABASE_ID` (en el `.env` o en el terminal; ver «Notion»), y avisa de todas las que falten. Subir muchos informes tarda: Notion admite unas 3 peticiones por segundo, y el comando muestra el progreso.
+
+Cada exportación a CSV sustituye los CSV anteriores. En el servidor desplegado, lo mismo se hace con los endpoints `.csv` y el token (ver API). Los ficheros se crean con permisos `0640` y el módulo ignora cualquier `*.csv`, para que unas opiniones de alumnos no acaben en un commit.
 
 **Formato del CSV.** `reports.csv` tiene una fila por elemento (formato largo: `kind`, `topic`, `text` más
 los datos del informe; `course_name` y `module_name` van al final), listo para una tabla dinámica por tema. `events.csv` tiene una fila
@@ -358,7 +371,7 @@ npm run dev          # servidor + demo del widget (+ modelo falso si no hay LLM_
 npm run check        # go vet, go test, formato, tipos y tests del widget
 npm run check:race   # go test -race (en Windows necesita un compilador de C)
 npm run seed         # datos de ejemplo (3 cursos) en server/.data; repite sin problema sobre datos de ejemplo que nadie ha tocado, y se niega si hay otros: npm run seed -- -data .data/demo
-npm run export       # CSV de informes y eventos
+npm run export       # pregunta a dónde (CSV, copia JSON Lines o Notion) y qué exportar
 npm run dashboard    # genera dashboard.html (necesita un modelo real)
 ```
 
@@ -382,7 +395,8 @@ docker run --rm -p 8080:8080 -e LLM_API_KEY=... -e ALLOWED_ORIGINS='*' feedback-
 cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
 cmd/dev/              arranca servidor, demo del widget y modelo falso (npm run dev)
 cmd/seed/             rellena una carpeta de datos con feedback inventado de 3 cursos (npm run seed)
-cmd/export/           vuelca los .jsonl a CSV sin servidor (go run ./cmd/export)
+cmd/export/           saca los datos a CSV, a una copia JSON Lines o a Notion, sin servidor (npm run export)
+internal/cli/         preguntas y detección de terminal de las herramientas de línea de comandos
 internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lectura de la respuesta del modelo, servicio y puertos
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
 internal/storage/     adaptador JSON Lines de ReportStore y EventStore (el de por defecto)

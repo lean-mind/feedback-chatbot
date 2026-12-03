@@ -36,46 +36,65 @@ var courseNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 // before anything is written, so a failure never leaves a half-updated pair of files.
 // Files are 0640: they hold students' opinions.
 func WriteFiles(ctx context.Context, reports ReportLister, events EventLister, dir, courseID string) (Result, error) {
-	suffix := ""
-	if courseID != "" {
-		if !courseNamePattern.MatchString(courseID) {
-			return Result{}, fmt.Errorf("course %q: use lowercase letters, digits and dashes", courseID)
-		}
-		suffix = "-" + courseID
-	}
-	reportRows, err := reports.List(ctx, courseID)
-	if err != nil {
-		return Result{}, fmt.Errorf("read reports: %w", err)
-	}
-	eventRows, err := events.ListEvents(ctx, courseID)
-	if err != nil {
-		return Result{}, fmt.Errorf("read events: %w", err)
-	}
+	return WriteSelected(ctx, reports, events, dir, courseID, true, true)
+}
 
-	var reportsCSV, eventsCSV bytes.Buffer
-	if err := WriteReportsCSV(&reportsCSV, reportRows); err != nil {
+// WriteSelected is WriteFiles for only the kinds of data asked for. The path of a file that was not
+// asked for stays empty.
+func WriteSelected(ctx context.Context, reports ReportLister, events EventLister, dir, courseID string, withReports, withEvents bool) (Result, error) {
+	suffix, err := courseSuffix(courseID)
+	if err != nil {
 		return Result{}, err
 	}
-	if err := WriteEventsCSV(&eventsCSV, eventRows); err != nil {
-		return Result{}, err
+	var result Result
+	var reportsCSV, eventsCSV bytes.Buffer
+	if withReports {
+		rows, err := reports.List(ctx, courseID)
+		if err != nil {
+			return Result{}, fmt.Errorf("read reports: %w", err)
+		}
+		if err := WriteReportsCSV(&reportsCSV, rows); err != nil {
+			return Result{}, err
+		}
+		result.Reports = len(rows)
+	}
+	if withEvents {
+		rows, err := events.ListEvents(ctx, courseID)
+		if err != nil {
+			return Result{}, fmt.Errorf("read events: %w", err)
+		}
+		if err := WriteEventsCSV(&eventsCSV, rows); err != nil {
+			return Result{}, err
+		}
+		result.Events = len(rows)
 	}
 
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return Result{}, fmt.Errorf("create export directory: %w", err)
 	}
-	result := Result{
-		ReportsPath: filepath.Join(dir, "reports"+suffix+".csv"),
-		EventsPath:  filepath.Join(dir, "events"+suffix+".csv"),
-		Reports:     len(reportRows),
-		Events:      len(eventRows),
+	if withReports {
+		result.ReportsPath = filepath.Join(dir, "reports"+suffix+".csv")
+		if err := writeFile(result.ReportsPath, reportsCSV.Bytes()); err != nil {
+			return Result{}, err
+		}
 	}
-	if err := writeFile(result.ReportsPath, reportsCSV.Bytes()); err != nil {
-		return Result{}, err
-	}
-	if err := writeFile(result.EventsPath, eventsCSV.Bytes()); err != nil {
-		return Result{}, err
+	if withEvents {
+		result.EventsPath = filepath.Join(dir, "events"+suffix+".csv")
+		if err := writeFile(result.EventsPath, eventsCSV.Bytes()); err != nil {
+			return Result{}, err
+		}
 	}
 	return result, nil
+}
+
+func courseSuffix(courseID string) (string, error) {
+	if courseID == "" {
+		return "", nil
+	}
+	if !courseNamePattern.MatchString(courseID) {
+		return "", fmt.Errorf("course %q: use lowercase letters, digits and dashes", courseID)
+	}
+	return "-" + courseID, nil
 }
 
 func writeFile(path string, data []byte) error {

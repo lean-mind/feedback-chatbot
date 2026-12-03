@@ -141,26 +141,48 @@ func LoadStorage(getenv func(string) string) (Storage, error) {
 
 var databaseID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-// loadNotion reads the Notion settings. The database id ends up in a URL path, so it is checked to
-// be 32 hex digits (with or without dashes) and stored without dashes.
-func loadNotion(getenv func(string) string, storage Storage, problems []error) (Storage, []error) {
-	storage.NotionToken = strings.TrimSpace(getenv("NOTION_TOKEN"))
-	if storage.NotionToken == "" {
-		problems = append(problems, errors.New("NOTION_TOKEN is required when REPORTS_STORE is notion"))
+// Notion are the settings of the Notion adapter, as a store or as an export destination.
+type Notion struct {
+	Token           string // a secret: never log it
+	ReportsDatabase string
+	BaseURL         string
+}
+
+// LoadNotion reads the Notion settings and lists every problem at once. The database id ends up in
+// a URL path, so it is checked to be 32 hex digits (with or without dashes) and kept without dashes.
+func LoadNotion(getenv func(string) string) (Notion, error) {
+	var problems []error
+	settings := Notion{Token: strings.TrimSpace(getenv("NOTION_TOKEN"))}
+	if settings.Token == "" {
+		problems = append(problems, errors.New("NOTION_TOKEN is required for Notion"))
 	}
-	id := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(getenv("NOTION_REPORTS_DATABASE_ID")), "-", ""))
-	if !databaseID.MatchString(id) {
-		problems = append(problems, errors.New("NOTION_REPORTS_DATABASE_ID is required when REPORTS_STORE is notion, and must be the 32 hexadecimal digits of the database id (dashes optional)"))
+	settings.ReportsDatabase = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(getenv("NOTION_REPORTS_DATABASE_ID")), "-", ""))
+	if !databaseID.MatchString(settings.ReportsDatabase) {
+		problems = append(problems, errors.New("NOTION_REPORTS_DATABASE_ID is required for Notion, and must be the 32 hexadecimal digits of the database id (dashes optional)"))
 	}
-	storage.NotionReportsDatabase = id
 	if base := strings.TrimRight(strings.TrimSpace(getenv("NOTION_API_URL")), "/"); base != "" {
 		// A token is sent to this address: only HTTPS, or a loopback address for tests and proxies.
 		local := strings.HasPrefix(base, "http://127.0.0.1") || strings.HasPrefix(base, "http://localhost")
 		if !strings.HasPrefix(base, "https://") && !local {
 			problems = append(problems, errors.New("NOTION_API_URL must start with https:// (or http://127.0.0.1 or http://localhost for tests)"))
 		}
-		storage.NotionBaseURL = base
+		settings.BaseURL = base
 	}
+	if err := errors.Join(problems...); err != nil {
+		return Notion{}, err
+	}
+	return settings, nil
+}
+
+// loadNotion fills the Notion fields of the storage settings when Notion keeps the reports.
+func loadNotion(getenv func(string) string, storage Storage, problems []error) (Storage, []error) {
+	settings, err := LoadNotion(getenv)
+	if err != nil {
+		// The messages of LoadNotion say "for Notion"; here the cause is the chosen store.
+		problems = append(problems, fmt.Errorf("REPORTS_STORE is notion, but: %w", err))
+		return storage, problems
+	}
+	storage.NotionToken, storage.NotionReportsDatabase, storage.NotionBaseURL = settings.Token, settings.ReportsDatabase, settings.BaseURL
 	return storage, problems
 }
 

@@ -11,7 +11,7 @@
     "check": "go -C server vet ./... && go -C server test ./... && npm --prefix widget run format:check && npm --prefix widget run typecheck && npm --prefix widget test",
     "check:race": "go -C server test -race ./...",
     "seed": "go -C server run ./cmd/seed",
-    "export": "go -C server run ./cmd/export",
+    "export": "go -C server run ./cmd/dev export",
     "dashboard": "go -C server run ./cmd/dev synthesize",
     "synthesize": "go -C server run ./cmd/dev synthesize"
   }

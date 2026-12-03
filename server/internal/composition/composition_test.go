@@ -142,3 +142,39 @@ func TestOpenNotionStopsTheStartWhenTheDatabaseLooksWrong(t *testing.T) {
 		t.Fatalf("a database without the columns must stop the start, got %v", err)
 	}
 }
+
+func TestOpenJSONLDestinationWritesIntoAFolderAndNeverIntoOneWithData(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "copy")
+	stores, err := OpenDestination("jsonl", dir, config.Notion{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := stores.Reports.Save(ctx, feedback.Report{ConversationID: "c-1", CourseID: "go"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stores.Events.SaveEvent(ctx, feedback.Event{Type: feedback.EventChatOpened, CourseID: "go", OccurredAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenDestination("jsonl", dir, config.Notion{}); err == nil || !strings.Contains(err.Error(), "already has data") {
+		t.Fatalf("copying again into a folder that has data would duplicate events: %v", err)
+	}
+}
+
+func TestOpenNotionDestinationOnlyTakesReports(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		properties := map[string]any{"Name": map[string]any{"type": "title"}}
+		for name, kind := range notion.Columns() {
+			properties[name] = map[string]any{"type": kind}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"properties": properties})
+	}))
+	defer server.Close()
+	stores, err := OpenDestination("notion", "", config.Notion{Token: "t", ReportsDatabase: "0123456789abcdef0123456789abcdef", BaseURL: server.URL})
+	if err != nil || stores.Reports == nil || stores.Events != nil {
+		t.Fatalf("Notion takes reports only: %+v, %v", stores, err)
+	}
+	if _, err := OpenDestination("postgres", "", config.Notion{}); err == nil {
+		t.Fatal("an unknown destination must be refused")
+	}
+}

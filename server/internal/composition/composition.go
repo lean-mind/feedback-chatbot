@@ -6,6 +6,7 @@ package composition
 import (
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"time"
@@ -33,7 +34,7 @@ func Open(settings config.Storage) (Stores, error) {
 	case "csv":
 		stores.Reports, err = csvfile.NewReportStore(filepath.Join(settings.DataDir, "reports.csv"))
 	case "notion":
-		stores.Reports, err = openNotion(settings)
+		stores.Reports, err = openNotion(config.Notion{Token: settings.NotionToken, ReportsDatabase: settings.NotionReportsDatabase, BaseURL: settings.NotionBaseURL})
 	default:
 		err = fmt.Errorf("reports store %q is not available", settings.Reports)
 	}
@@ -63,9 +64,9 @@ func UsesFiles(settings config.Storage) bool {
 
 // openNotion builds the Notion adapter and checks the database right away, so a wrong token or a
 // database without the expected columns stops the start instead of failing the first student.
-func openNotion(settings config.Storage) (feedback.ReportStore, error) {
+func openNotion(settings config.Notion) (feedback.ReportStore, error) {
 	store, err := notion.NewReportStore(notion.Options{
-		Token: settings.NotionToken, DatabaseID: settings.NotionReportsDatabase, BaseURL: settings.NotionBaseURL,
+		Token: settings.Token, DatabaseID: settings.ReportsDatabase, BaseURL: settings.BaseURL,
 	})
 	if err != nil {
 		return nil, err
@@ -76,4 +77,27 @@ func openNotion(settings config.Storage) (feedback.ReportStore, error) {
 		return nil, err
 	}
 	return store, nil
+}
+
+// OpenDestination builds a place to export to. "jsonl" writes JSON Lines files into dir and refuses
+// a folder that already has data, so a second export never duplicates events. "notion" takes the
+// reports only. Either way it is the same port the server saves to.
+func OpenDestination(kind, dir string, notionSettings config.Notion) (Stores, error) {
+	switch kind {
+	case "jsonl":
+		for _, name := range []string{"reports.jsonl", "events.jsonl"} {
+			if info, err := os.Stat(filepath.Join(dir, name)); err == nil && info.Size() > 0 {
+				return Stores{}, fmt.Errorf("%s already has data: choose another folder (-out) so exports are never mixed", filepath.Join(dir, name))
+			}
+		}
+		return Open(config.Storage{DataDir: dir, Reports: "jsonl", Events: "jsonl"})
+	case "notion":
+		reports, err := openNotion(notionSettings)
+		if err != nil {
+			return Stores{}, err
+		}
+		return Stores{Reports: reports}, nil
+	default:
+		return Stores{}, fmt.Errorf("export destination %q is not available", kind)
+	}
 }

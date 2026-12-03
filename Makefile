@@ -27,7 +27,7 @@ check-race: ## go test -race, the race detector
 seed: ## Fill server/.data with made-up feedback of 3 courses (refreshes old samples, never real data)
 	npm run seed -- $(ARGS)
 
-export: ## Write the reports and events as CSV files
+export: ## Export the data: asks where (CSV, JSON Lines, Notion) and what
 	npm run export -- $(ARGS)
 
 dashboard: ## Generate dashboard.html and open it (needs a real model, see setup)
