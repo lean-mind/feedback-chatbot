@@ -7,7 +7,7 @@
 help: ## Show the available commands
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  make %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-setup: ## Install the widget dependencies (once)
+setup: ## Install the widget dependencies and choose a fake or real model (once)
 	npm run setup
 
 dev: ## Start the server, the widget demo and a fake model (Ctrl+C stops all)

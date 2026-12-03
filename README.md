@@ -10,11 +10,11 @@ widget.
 Necesitas [Go](https://go.dev/dl/) (la versión de `server/go.mod`) y Node 24 (`.nvmrc`). Funciona igual en macOS, Linux y Windows: no hace falta `make` ni bash.
 
 ```bash
-npm run setup   # una vez: instala las dependencias del widget
+npm run setup   # una vez: instala el widget y te pregunta si usar un modelo falso o uno real (API key)
 npm run dev     # servidor + demo del widget + modelo falso, todo con un comando
 ```
 
-Abre la URL que imprime (`http://127.0.0.1:5180`) y pulsa «Terminar el módulo». Sin `LLM_API_KEY` responde un modelo falso con frases enlatadas, para probar el flujo completo sin cuenta; si quieres uno real, copia `.env.example` a `.env` y pon tu clave. `Ctrl+C` lo para todo. Antes de subir cambios: `npm run check`. Más detalle en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Abre la URL que imprime (`http://127.0.0.1:5180`) y pulsa «Terminar el módulo». Sin `LLM_API_KEY` responde un modelo falso con frases enlatadas, para probar el flujo completo sin cuenta; `npm run setup` te pregunta cuál quieres y, si eliges uno real, guarda la clave en `.env` (ignorado por Git); también puedes copiar `.env.example` a `.env` a mano. `Ctrl+C` lo para todo. Antes de subir cambios: `npm run check`. Más detalle en [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Documentación (abre los `.html` con doble clic; son autocontenidos):
 
@@ -304,7 +304,7 @@ A tener en cuenta:
 ## Desarrollo en local
 
 ```bash
-npm run setup        # una vez
+npm run setup        # una vez: dependencias del widget y pregunta por el modelo (falso o API key)
 npm run dev          # servidor + demo del widget (+ modelo falso si no hay LLM_API_KEY)
 npm run check        # go vet, go test, formato, tipos y tests del widget
 npm run check:race   # go test -race (en Windows necesita un compilador de C)

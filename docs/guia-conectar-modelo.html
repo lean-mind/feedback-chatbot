@@ -556,11 +556,13 @@
       <section aria-labelledby="s5">
         <h2 id="s5"><span class="step-number">5</span>Arranca el servidor en local</h2>
         <p>Necesitas Go y Node instalados. Desde la raíz del repositorio:</p>
-        <p>Crea un <code>.env</code> en la raíz (está en <code>.gitignore</code>) y arranca:</p>
-        <pre tabindex="0"><code>LLM_API_KEY=sk-tu-key-aquí
-ALLOWED_ORIGINS=http://127.0.0.1:5173</code></pre>
-        <pre tabindex="0"><code>npm run setup   # una vez
-npm run dev</code></pre>
+        <p>
+          Ejecuta <code>npm run setup</code> (una vez), elige «modelo real» y pega tu key: la guarda
+          en un <code>.env</code> en la raíz, que está en <code>.gitignore</code>. Después añade a
+          ese fichero la web del curso, que es la que puede usar el chat, y arranca:
+        </p>
+        <pre tabindex="0"><code>ALLOWED_ORIGINS=http://127.0.0.1:5173</code></pre>
+        <pre tabindex="0"><code>npm run dev</code></pre>
         <p>
           <code>npm run dev</code> compila y arranca el servidor (y la demo del widget) y usa
           <code>server/.data</code> para los datos. Con <code>LLM_API_KEY</code> en el

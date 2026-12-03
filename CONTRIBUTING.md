@@ -3,7 +3,7 @@
 ## Primer arranque
 
 1. Instala Go (versión de `server/go.mod`) y Node 24 (`.nvmrc`).
-2. `npm run setup` (una vez) y `npm run dev`.
+2. `npm run setup` (una vez: instala el widget y te pregunta si quieres el modelo falso o uno real con tu API key, que guarda en `.env`) y `npm run dev`.
 3. Abre `http://127.0.0.1:5180`. Sin `LLM_API_KEY` responde un modelo falso; para uno real copia `.env.example` a `.env`.
 
 Todo se lanza con scripts de `npm` desde la raíz, también en Windows. En Unix, `make` a secas lista los comandos y qué hace cada uno; `make setup|dev|check|check-race` son atajos a esos mismos scripts.
