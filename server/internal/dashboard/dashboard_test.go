@@ -2,7 +2,9 @@ package dashboard
 
 import (
 	"bytes"
+	"context"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -292,3 +294,22 @@ func TestRenderOpensInTheLightThemeUnlessAThemeWasChosen(t *testing.T) {
 		t.Error("a theme chosen earlier must still override the default")
 	}
 }
+
+func TestPublisherWritesTheFilesAndSaysWhere(t *testing.T) {
+	dir := t.TempDir()
+	lines, err := NewPublisher(dir).Publish(context.Background(), sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"insights.json", "dashboard.html"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Errorf("%s must be written: %v", name, err)
+		}
+	}
+	joined := strings.Join(lines, "\n")
+	if !strings.Contains(joined, filepath.Join(dir, "dashboard.html")) || !strings.Contains(joined, "courses") {
+		t.Errorf("the lines must say where the dashboard is and how much it holds:\n%s", joined)
+	}
+}
+
+var _ insights.Publisher = (*Publisher)(nil)
