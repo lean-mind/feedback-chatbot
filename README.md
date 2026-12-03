@@ -214,10 +214,13 @@ y pide al modelo un resumen de qué mejorar y qué funciona. Escribe `insights.j
 `dashboard.html` autocontenido (se abre con doble clic, sin servidor; un botón arriba cambia entre tema oscuro y claro y recuerda la elección) en `.data/exports/`:
 
 ```bash
-cd server
-LLM_API_KEY=sk-... go run ./cmd/synthesize          # .data/exports/insights.json y dashboard.html
-LLM_API_KEY=sk-... go run ./cmd/synthesize -data /ruta/a/data -out /ruta/salida
+npm run synthesize                                   # .data/exports/insights.json y dashboard.html
+npm run synthesize -- -data /ruta/a/data -out /ruta/salida
 ```
+
+`npm run synthesize` lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
+ejecutarse sin una clave real**: la prosa del dashboard la tiene que escribir un modelo de verdad, nunca el modelo
+falso de desarrollo. Sin npm: `cd server && LLM_API_KEY=sk-... go run ./cmd/synthesize`.
 
 - Los números (valoración media, temas, embudo) los calcula el código; el modelo solo redacta.
   Al modelo no le llega ningún `learnerId`.

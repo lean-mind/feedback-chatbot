@@ -25,5 +25,5 @@ seed: ## Fill server/.data with made-up feedback of 3 courses (never over real d
 export: ## Write the reports and events CSV files
 	npm run export
 
-synthesize: ## Write insights.json and dashboard.html (needs LLM_API_KEY)
+synthesize: ## Write insights.json and dashboard.html (needs a real model: see setup)
 	npm run synthesize

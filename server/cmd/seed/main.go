@@ -31,5 +31,5 @@ func main() {
 	if *dataDir != dataDefault {
 		more = " -- -data " + *dataDir
 	}
-	fmt.Printf("Next: `npm run synthesize%s` (needs LLM_API_KEY) writes the dashboard; `npm run export%s` writes the CSV files.\n", more, more)
+	fmt.Printf("Next: `npm run synthesize%s` (needs a real model, see `npm run setup`) writes the dashboard; `npm run export%s` writes the CSV files.\n", more, more)
 }
