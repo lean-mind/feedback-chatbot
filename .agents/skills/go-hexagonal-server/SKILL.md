@@ -27,18 +27,18 @@ Si el cambio afecta a lo que el widget manda o guarda, sigue también `widget-pu
 
 ## Capas
 
-| Paquete                                                         | Rol                                                                                                      | Puede importar                                   |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `internal/feedback`                                             | Dominio: conversación, prompt, temas, eventos, lectura del turno del modelo, `Service` y **puertos**     | Solo librería estándar                           |
-| `internal/httpapi`                                              | Adaptador de entrada: rutas, CORS, límite por IP, token de administración, ficheros del widget           | `feedback`, `export`                             |
-| `internal/llm`                                                  | Adaptador de salida: implementa `feedback.LanguageModel` (API compatible con OpenAI)                     | `feedback`                                       |
-| `internal/storage`                                              | Adaptador de salida: implementa `feedback.ReportStore` y `feedback.EventStore` (JSON Lines)              | `feedback`                                       |
-| `internal/insights`                                             | Dominio del dashboard: cifras por curso y síntesis con el puerto `LanguageModel`                         | `feedback`                                       |
-| `internal/dashboard`                                            | Adaptador de salida: `dashboard.html` autocontenido e `insights.json`                                    | `feedback`, `insights`                           |
-| `internal/export`                                               | CSV de informes y eventos                                                                                | `feedback`                                       |
-| `internal/config`                                               | Variables de entorno                                                                                     | Librería estándar y `llm` (presets de proveedor) |
-| `internal/devenv`, `internal/fakellm`                           | Solo desarrollo: `.env`, puertos libres y modelo falso de `npm run dev`. El servidor real no los importa | Librería estándar                                |
-| `cmd/sirvi-feedback`, `cmd/export`, `cmd/synthesize`, `cmd/dev` | Conexión de piezas. Único sitio que conoce todas las implementaciones                                    | todo                                             |
+| Paquete                                                                     | Rol                                                                                                      | Puede importar                                   |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `internal/feedback`                                                         | Dominio: conversación, prompt, temas, eventos, lectura del turno del modelo, `Service` y **puertos**     | Solo librería estándar                           |
+| `internal/httpapi`                                                          | Adaptador de entrada: rutas, CORS, límite por IP, token de administración, ficheros del widget           | `feedback`, `export`                             |
+| `internal/llm`                                                              | Adaptador de salida: implementa `feedback.LanguageModel` (API compatible con OpenAI)                     | `feedback`                                       |
+| `internal/storage`                                                          | Adaptador de salida: implementa `feedback.ReportStore` y `feedback.EventStore` (JSON Lines)              | `feedback`                                       |
+| `internal/insights`                                                         | Dominio del dashboard: cifras por curso y síntesis con el puerto `LanguageModel`                         | `feedback`                                       |
+| `internal/dashboard`                                                        | Adaptador de salida: `dashboard.html` autocontenido e `insights.json`                                    | `feedback`, `insights`                           |
+| `internal/export`                                                           | CSV de informes y eventos                                                                                | `feedback`                                       |
+| `internal/config`                                                           | Variables de entorno                                                                                     | Librería estándar y `llm` (presets de proveedor) |
+| `internal/devenv`, `internal/fakellm`, `internal/seed`                      | Solo desarrollo: `.env`, puertos libres y modelo falso de `npm run dev`. El servidor real no los importa | Librería estándar                                |
+| `cmd/sirvi-feedback`, `cmd/export`, `cmd/synthesize`, `cmd/dev`, `cmd/seed` | Conexión de piezas. Único sitio que conoce todas las implementaciones                                    | todo                                             |
 
 Reglas:
 

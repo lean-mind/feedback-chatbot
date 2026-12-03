@@ -308,6 +308,7 @@ npm run setup        # una vez: dependencias del widget y pregunta por el modelo
 npm run dev          # servidor + demo del widget (+ modelo falso si no hay LLM_API_KEY)
 npm run check        # go vet, go test, formato, tipos y tests del widget
 npm run check:race   # go test -race (en Windows necesita un compilador de C)
+npm run seed         # datos de ejemplo (3 cursos) en server/.data, nunca sobre datos reales
 npm run export       # CSV de informes y eventos
 npm run synthesize   # insights.json y dashboard.html
 ```
@@ -331,6 +332,7 @@ docker run --rm -p 8080:8080 -e LLM_API_KEY=... -e ALLOWED_ORIGINS='*' feedback-
 ```
 cmd/sirvi-feedback/   punto de entrada, conexión de piezas y apagado ordenado
 cmd/dev/              arranca servidor, demo del widget y modelo falso (npm run dev)
+cmd/seed/             rellena una carpeta de datos con feedback inventado de 3 cursos (npm run seed)
 cmd/export/           vuelca los .jsonl a CSV sin servidor (go run ./cmd/export)
 internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lectura de la respuesta del modelo, servicio y puertos
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
@@ -343,4 +345,5 @@ internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth d
 internal/config/      variables de entorno
 internal/devenv/      lógica de cmd/dev: .env, puertos libres, entorno del servidor
 internal/fakellm/     modelo falso compatible con OpenAI, solo para desarrollo
+internal/seed/        genera feedback de ejemplo reproducible (mismo -seed, mismos datos)
 ```
