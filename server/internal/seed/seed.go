@@ -229,7 +229,7 @@ func Populate(ctx context.Context, dir string, now time.Time, seed uint64) (Summ
 	reportsPath, eventsPath := filepath.Join(dir, "reports.jsonl"), filepath.Join(dir, "events.jsonl")
 	for _, path := range []string{reportsPath, eventsPath} {
 		if info, err := os.Stat(path); err == nil && info.Size() > 0 {
-			return Summary{}, fmt.Errorf("%s already has data: sample data is never mixed with it (use another folder with -data)", path)
+			return Summary{}, fmt.Errorf("%s already has data, and sample data is never mixed with it.\nUse another folder: `npm run seed -- -data .data/demo`, then `npm run synthesize -- -data .data/demo` or `npm run export -- -data .data/demo`", path)
 		}
 	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {

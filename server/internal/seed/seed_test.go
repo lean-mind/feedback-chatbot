@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -126,8 +127,12 @@ func TestPopulateNeverMixesWithRealData(t *testing.T) {
 	if err := os.WriteFile(existing, []byte(`{"courseId":"real"}`+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Populate(context.Background(), dir, now, 1); err == nil {
+	_, err := Populate(context.Background(), dir, now, 1)
+	if err == nil {
 		t.Fatal("sample data must not be appended to a folder that already has data")
+	}
+	if !strings.Contains(err.Error(), "npm run seed -- -data .data/demo") {
+		t.Fatalf("the error must say how to go on, got: %v", err)
 	}
 	if got, _ := os.ReadFile(existing); string(got) != `{"courseId":"real"}`+"\n" {
 		t.Fatalf("existing data was modified: %q", got)

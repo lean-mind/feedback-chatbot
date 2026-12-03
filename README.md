@@ -308,7 +308,7 @@ npm run setup        # una vez: dependencias del widget y pregunta por el modelo
 npm run dev          # servidor + demo del widget (+ modelo falso si no hay LLM_API_KEY)
 npm run check        # go vet, go test, formato, tipos y tests del widget
 npm run check:race   # go test -race (en Windows necesita un compilador de C)
-npm run seed         # datos de ejemplo (3 cursos) en server/.data, nunca sobre datos reales
+npm run seed         # datos de ejemplo (3 cursos) en server/.data; si ya hay datos se niega: npm run seed -- -data .data/demo
 npm run export       # CSV de informes y eventos
 npm run synthesize   # insights.json y dashboard.html
 ```

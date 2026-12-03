@@ -27,5 +27,9 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("Wrote %d reports and %d events of %d sample courses to %s\n", summary.Reports, summary.Events, summary.Courses, *dataDir)
-	fmt.Println("Next: `npm run synthesize` (needs LLM_API_KEY) writes the dashboard; `npm run export` writes the CSV files.")
+	more := ""
+	if *dataDir != dataDefault {
+		more = " -- -data " + *dataDir
+	}
+	fmt.Printf("Next: `npm run synthesize%s` (needs LLM_API_KEY) writes the dashboard; `npm run export%s` writes the CSV files.\n", more, more)
 }
