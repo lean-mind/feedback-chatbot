@@ -1,0 +1,16 @@
+{
+  "name": "feedback-chatbot",
+  "private": true,
+  "description": "Entry point for development: every task runs from here, on macOS, Linux and Windows.",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "setup": "npm --prefix widget ci",
+    "dev": "go -C server run ./cmd/dev",
+    "check": "go -C server vet ./... && go -C server test ./... && npm --prefix widget run format:check && npm --prefix widget run typecheck && npm --prefix widget test",
+    "check:race": "go -C server test -race ./...",
+    "export": "go -C server run ./cmd/export",
+    "synthesize": "go -C server run ./cmd/synthesize"
+  }
+}

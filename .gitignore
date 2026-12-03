@@ -9,3 +9,5 @@
 
 # Skill eval results (generated, large).
 .agents/skills/*-workspace/
+# Local development settings (see .env.example).
+.env

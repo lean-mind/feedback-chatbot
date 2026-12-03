@@ -1,0 +1,148 @@
+// Command dev starts everything needed to work on the project with one command: the Go server,
+// the widget demo (Vite) and, when no LLM_API_KEY is set, a fake language model. It only uses the
+// standard library and runs the child programs directly (no make, no shell), so it behaves the
+// same on macOS, Linux and Windows.
+package main
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"time"
+
+	"github.com/lean-mind/feedback-chatbot/server/internal/devenv"
+	"github.com/lean-mind/feedback-chatbot/server/internal/fakellm"
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "dev:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	workDir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	root, err := devenv.FindRoot(workDir)
+	if err != nil {
+		return err
+	}
+	vite := filepath.Join(root, "widget", "node_modules", "vite", "bin", "vite.js")
+	if _, err := os.Stat(vite); err != nil {
+		return fmt.Errorf("the widget dependencies are not installed: run `npm run setup` first")
+	}
+
+	serverPort, err := devenv.FreePort(8080)
+	if err != nil {
+		return err
+	}
+	demoPort, err := devenv.FreePort(5180)
+	if err != nil {
+		return err
+	}
+
+	userEnv := devenv.LoadDotEnv(root, os.LookupEnv)
+	for _, key := range []string{"PORT", "ALLOWED_ORIGINS", "ADMIN_TOKEN", "DATA_DIR", "WIDGET_DIR", "LLM_PROVIDER", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"} {
+		if value, set := os.LookupEnv(key); set && value != "" {
+			userEnv[key] = value
+		}
+	}
+	plan := devenv.Plan{Root: root, ServerPort: serverPort, DemoPort: demoPort}
+	if userEnv["LLM_API_KEY"] == "" {
+		listener, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return err
+		}
+		go func() { _ = http.Serve(listener, fakellm.Handler()) }()
+		plan.FakeModelURL = "http://" + listener.Addr().String()
+	}
+	serverEnv := devenv.ServerEnv(plan, userEnv)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	binDir, err := os.MkdirTemp("", "sirvi-dev-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(binDir)
+	binary := filepath.Join(binDir, "sirvi-feedback")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
+
+	fmt.Println("Building the server and the widget…")
+	if err := runOnce(ctx, filepath.Join(root, "server"), nil, "go", "build", "-o", binary, "./cmd/sirvi-feedback"); err != nil {
+		return fmt.Errorf("build the server: %w", err)
+	}
+	if err := runOnce(ctx, filepath.Join(root, "widget"), nil, "node", vite, "build", "--bypass-lock"); err != nil {
+		return fmt.Errorf("build the widget: %w", err)
+	}
+
+	port := serverEnv["PORT"]
+	demoURL := fmt.Sprintf("http://127.0.0.1:%d", demoPort)
+	fmt.Printf("\n  Widget demo   %s\n  Server        http://127.0.0.1:%s/healthz\n  Admin token   %s  (header: Authorization: Bearer <token>)\n", demoURL, port, serverEnv["ADMIN_TOKEN"])
+	fmt.Printf("  Data          %s\n", serverEnv["DATA_DIR"])
+	if plan.FakeModelURL != "" {
+		fmt.Println("  Model         fake (set LLM_API_KEY in .env to use a real one)")
+	} else {
+		fmt.Println("  Model         real (LLM_API_KEY from .env or the environment)")
+	}
+	fmt.Println("\nCtrl+C stops everything.")
+
+	viteEnv := map[string]string{"FEEDBACK_SERVER_URL": "http://127.0.0.1:" + port}
+	var wg sync.WaitGroup
+	failures := make(chan error, 2)
+	start := func(name, dir string, env map[string]string, program string, args ...string) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := runOnce(ctx, dir, env, program, args...); err != nil && ctx.Err() == nil {
+				failures <- fmt.Errorf("%s stopped: %w", name, err)
+				stop()
+			}
+		}()
+	}
+	start("server", filepath.Join(root, "server"), serverEnv, binary)
+	start("widget demo", filepath.Join(root, "widget"), viteEnv, "node", vite,
+		"--port", fmt.Sprint(demoPort), "--strictPort", "--bypass-lock")
+
+	<-ctx.Done()
+	wg.Wait()
+	select {
+	case err := <-failures:
+		return err
+	default:
+		return nil
+	}
+}
+
+// runOnce runs a program until it ends or ctx is cancelled (interrupt first, kill after a grace
+// period; Windows has no interrupt for child processes, so it is killed directly).
+func runOnce(ctx context.Context, dir string, env map[string]string, program string, args ...string) error {
+	cmd := exec.CommandContext(ctx, program, args...)
+	cmd.Dir = dir
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	cmd.Env = os.Environ()
+	for key, value := range env {
+		cmd.Env = append(cmd.Env, key+"="+value)
+	}
+	cmd.Cancel = func() error {
+		if runtime.GOOS == "windows" {
+			return cmd.Process.Kill()
+		}
+		return cmd.Process.Signal(os.Interrupt)
+	}
+	cmd.WaitDelay = 5 * time.Second
+	return cmd.Run()
+}

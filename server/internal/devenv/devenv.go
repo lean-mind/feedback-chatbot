@@ -1,0 +1,128 @@
+// Package devenv holds the pieces of the development command that have logic: reading a .env
+// file, picking free ports, and building the environment of the server. It is plain standard
+// library so the same command works on macOS, Linux and Windows.
+package devenv
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+// ParseDotEnv reads KEY=VALUE lines. It ignores blank lines, comments and malformed lines, accepts
+// an optional `export` prefix, and removes one pair of matching quotes around the value.
+func ParseDotEnv(r io.Reader) map[string]string {
+	values := map[string]string{}
+	scanner := bufio.NewScanner(r)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimSpace(strings.TrimPrefix(line, "export "))
+		key, value, found := strings.Cut(line, "=")
+		key = strings.TrimSpace(key)
+		if !found || key == "" || strings.ContainsAny(key, " \t") {
+			continue
+		}
+		values[key] = unquote(strings.TrimSpace(value))
+	}
+	return values
+}
+
+func unquote(value string) string {
+	if len(value) >= 2 {
+		first, last := value[0], value[len(value)-1]
+		if (first == '"' || first == '\'') && first == last {
+			return value[1 : len(value)-1]
+		}
+	}
+	return value
+}
+
+// LoadDotEnv reads <dir>/.env. A variable that already exists in the environment (lookup) is left
+// out: what the person typed in the terminal wins over the file.
+func LoadDotEnv(dir string, lookup func(string) (string, bool)) map[string]string {
+	file, err := os.Open(filepath.Join(dir, ".env"))
+	if err != nil {
+		return map[string]string{}
+	}
+	defer file.Close()
+	values := ParseDotEnv(file)
+	for key := range values {
+		if _, set := lookup(key); set {
+			delete(values, key)
+		}
+	}
+	return values
+}
+
+// FreePort returns the first port from start (up to 50 above it) that can be listened on.
+func FreePort(start int) (int, error) {
+	for port := start; port <= start+50; port++ {
+		listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
+		if err == nil {
+			_ = listener.Close()
+			return port, nil
+		}
+	}
+	return 0, fmt.Errorf("no free port between %d and %d", start, start+50)
+}
+
+// Plan is what the development command decided: where everything runs.
+type Plan struct {
+	Root         string
+	ServerPort   int
+	DemoPort     int
+	FakeModelURL string // empty when a real key is used
+}
+
+// ServerEnv builds the environment of the server. Values the person already gave (user) are kept;
+// the rest get development defaults. Without a key the fake model is used.
+func ServerEnv(plan Plan, user map[string]string) map[string]string {
+	env := map[string]string{}
+	for key, value := range user {
+		env[key] = value
+	}
+	setDefault := func(key, value string) {
+		if env[key] == "" {
+			env[key] = value
+		}
+	}
+	setDefault("PORT", strconv.Itoa(plan.ServerPort))
+	demo := strconv.Itoa(plan.DemoPort)
+	setDefault("ALLOWED_ORIGINS", "http://127.0.0.1:"+demo+",http://localhost:"+demo)
+	setDefault("ADMIN_TOKEN", "dev-token")
+	setDefault("DATA_DIR", filepath.Join(plan.Root, "server", ".data"))
+	setDefault("WIDGET_DIR", filepath.Join(plan.Root, "widget", "dist"))
+	if env["LLM_API_KEY"] == "" && plan.FakeModelURL != "" {
+		env["LLM_API_KEY"] = "fake-key-for-development"
+		env["LLM_BASE_URL"] = plan.FakeModelURL
+	}
+	return env
+}
+
+// FindRoot walks up from dir to the repository root: the folder that holds server/go.mod and
+// widget/package.json.
+func FindRoot(dir string) (string, error) {
+	for current := dir; ; {
+		if exists(filepath.Join(current, "server", "go.mod")) && exists(filepath.Join(current, "widget", "package.json")) {
+			return current, nil
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return "", fmt.Errorf("the repository root (with server/go.mod and widget/package.json) was not found above %s", dir)
+		}
+		current = parent
+	}
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
