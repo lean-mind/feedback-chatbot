@@ -15,7 +15,7 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 ## Tasks
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S2 S3 S4 | inline | pending | contract suite + composition + config, JSONL passes, cmds use it |
+| T1 | S2 S3 S4 | inline | done | e49e35f: storagetest contract (JSONL passes; mutation check broke dedup and failed it), config.LoadStorage (REPORTS_STORE, EVENTS_STORE), internal/composition, 3 cmds use it; export output byte-identical to main (all and -course) |
 | T2 | S1 S4 S6 | inline | pending | CSV adapter |
 | T3 | S1 S4 S5 S6 S8 | inline | pending | Notion adapter |
 | T4 | S7 | inline | pending | docs and skill |
@@ -24,3 +24,5 @@ Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./.
 - L1 (2026-12-03, user): "Vale... a ver, una cosa, el backend de Go me gustaria que tuviera un enfoque de arquitectura hexagonal, sobre todo para el ports adapter, porque me gustaria poder bien elegir el adaptador que queiro para sacar los datos, si guardarlos en un postgress, o un csv, o integrarme a notion"
 - L2 (2026-12-03, user): "vale no pongamos postgress en el mapa" (answer to: accept pgx as the one external dependency, or CSV and Notion first with no dependencies).
 - L3 (2026-12-03) Findings: ports `ReportStore`/`EventStore` already live in `internal/feedback`; `export` and `insights` already depend only on ports; the three commands each build `storage.NewJSONL*` by hand. JSONL `List` dedups by `conversationId` (latest wins, first position).
+
+- L4 (2026-12-03) T1 done. Risk: item 3 (new optional env vars REPORTS_STORE and EVENTS_STORE; defaults keep today behavior), none removed.
