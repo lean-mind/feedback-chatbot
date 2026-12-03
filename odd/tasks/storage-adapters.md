@@ -1,0 +1,26 @@
+# Storage adapters: choose where the feedback is kept
+Objective: let the Go server keep reports (and events) in an adapter chosen by configuration: JSON Lines (today), CSV, or Notion. No Postgres.
+Branch: feat/storage-adapters. Delivery: ask-on-risk. Runner: `go test -race ./...` from `server/`.
+
+## Specs
+- S1 The user wants the Go backend to have a hexagonal approach, above all for ports and adapters, "poder bien elegir el adaptador que quiero para sacar los datos, si guardarlos en un postgress, o un csv, o integrarme a notion". Decision: "vale no pongamos postgress en el mapa". So the adapters are JSON Lines, CSV and Notion.
+- S2 The adapter is chosen by configuration (environment variables read in `internal/config`), not by code. Default stays JSON Lines in `DATA_DIR`, so every existing deployment keeps working with no change and its `reports.jsonl` / `events.jsonl` keep being read.
+- S3 One place builds the adapters from the configuration and `cmd/sirvi-feedback`, `cmd/export` and `cmd/synthesize` all use it (today each one builds the JSONL files by hand).
+- S4 Every adapter passes the same contract test suite (the rule of the port: a report saved again for the same `conversationId` replaces the earlier one, keeping its first position; list by course; empty list is not nil; all fields round-trip).
+- S5 Standard library only: no `require` in `go.mod`. Notion is spoken to through its HTTP API with `net/http`.
+- S6 Reports can go to JSON Lines, CSV or Notion. Events (many, small) can go to JSON Lines or CSV only. Assumption (not asked): Notion is a poor home for events (about 3 requests per second, slow listing), so it is refused with a clear message.
+- S7 Docs updated in the same change: README configuration table, `docs/index.html`, the `go-hexagonal-server` skill (layers table and the wiring rule).
+- S8 The Notion adapter is checked against a fake of the Notion API only (no token available). This is disclosed, not hidden.
+
+## Tasks
+| ID | Specs | Route | Status | Evidence |
+|---|---|---|---|---|
+| T1 | S2 S3 S4 | inline | pending | contract suite + composition + config, JSONL passes, cmds use it |
+| T2 | S1 S4 S6 | inline | pending | CSV adapter |
+| T3 | S1 S4 S5 S6 S8 | inline | pending | Notion adapter |
+| T4 | S7 | inline | pending | docs and skill |
+
+## Log
+- L1 (2026-12-03, user): "Vale... a ver, una cosa, el backend de Go me gustaria que tuviera un enfoque de arquitectura hexagonal, sobre todo para el ports adapter, porque me gustaria poder bien elegir el adaptador que queiro para sacar los datos, si guardarlos en un postgress, o un csv, o integrarme a notion"
+- L2 (2026-12-03, user): "vale no pongamos postgress en el mapa" (answer to: accept pgx as the one external dependency, or CSV and Notion first with no dependencies).
+- L3 (2026-12-03) Findings: ports `ReportStore`/`EventStore` already live in `internal/feedback`; `export` and `insights` already depend only on ports; the three commands each build `storage.NewJSONL*` by hand. JSONL `List` dedups by `conversationId` (latest wins, first position).
