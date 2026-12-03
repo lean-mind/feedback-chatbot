@@ -47,7 +47,11 @@ Son los tres momentos en los que Sirvi invita al alumno a hablar. Cada invitaci�
 | Módulo terminado | `window.SirviFeedback?.moduleCompleted({ id, name })` | Al completar un módulo, no una página: botón «Completar», paso a la lección siguiente de **otro** módulo, página de cierre de módulo |
 | Abrir a demanda  | `window.SirviFeedback.open()`                         | Un enlace «Dar feedback» en la cabecera, el pie o el menú                                                                            |
 
-Busca candidatos **reales** (fichero y línea) para «módulo terminado» y para el enlace, y pregunta con selección múltiple: una opción por candidato, más «Solo al empezar el curso» por si no quiere ninguno. Recomienda la opción que dispara una vez por módulo terminado, no la que dispara en cada cambio de página. Si hay más de 4 candidatos, agrúpalos por tipo (módulo terminado / enlace) en preguntas separadas.
+**El inicio del curso no es una opción:** queda activo siempre, porque lo da la etiqueta. Nunca ofrezcas «Solo al empezar el curso» ni ninguna opción que lo presente como alternativa a las demás: las contradice. Dilo en el enunciado de la pregunta («el inicio del curso ya queda activo; ¿qué más conecto?») y ofrece solo lo que se suma. Sale la primera vez que la web carga en un navegador, en la página por la que entre el alumno.
+
+**«Módulo terminado» es el disparador principal**, el que da el feedback más útil. Si el curso tiene módulos (grupos, unidades, capítulos), recomiéndalo y márcalo como recomendado, aunque haya que aproximarlo: que no exista un botón «Completar» no es motivo para degradarlo ni para presentarlo como algo dudoso. El enlace «Dar feedback» es un complemento, no su sustituto.
+
+Busca candidatos **reales** (fichero y línea) y pregunta con selección múltiple: una opción por candidato, y «Ningún disparador más» como última opción. Si hay más de 4 candidatos, agrúpalos por tipo (módulo terminado / enlace) en preguntas separadas.
 
 ## 4. Pasos
 
@@ -67,7 +71,12 @@ Busca candidatos **reales** (fichero y línea) para «módulo terminado» y para
    ```js
    window.SirviFeedback?.moduleCompleted({ id: 'modelos-de-lenguaje', name: 'Modelos de lenguaje' })
    ```
-   El `id` sigue la misma regla que `course-id`. Convierte el identificador interno de la web a ese formato (minúsculas, guiones) y no pases nombres con espacios o guiones bajos: el servidor responde `400`. Pásalo **una vez** por módulo terminado; si el punto está en un router, comprueba que cambia de módulo y no solo de página. Si la web no tiene noción de módulos, sáltate este paso y dilo. Para el enlace «Dar feedback», llama a `window.SirviFeedback.open()` desde su `onclick`.
+   El `id` sigue la misma regla que `course-id`. Convierte el identificador interno de la web a ese formato (minúsculas, guiones) y no pases nombres con espacios o guiones bajos: el servidor responde `400`. Pásalo **una vez** por módulo terminado. Elige cómo detectar «terminado» en este orden y usa el primero que exista:
+   1. Una señal explícita de la web: botón «Completar», evento de la plataforma, progreso guardado.
+   2. El alumno **avanza** al siguiente módulo: compara el orden de los módulos y dispara solo si el destino es posterior. **Nunca al retroceder** ni al saltar a uno anterior.
+   3. El alumno llega a la última página del módulo.
+
+   Cubre también el **último módulo**: no hay un siguiente al que avanzar, así que dispáralo al llegar al final del curso o a su última página, o el último módulo nunca pedirá feedback. Si el alumno vuelve a un módulo ya terminado, no repitas el evento (el widget ya invita una sola vez por módulo, pero no cuentes con ello para tu lógica). Si la web no tiene noción de módulos, sáltate este paso y dilo. Para el enlace «Dar feedback», llama a `window.SirviFeedback.open()` desde su `onclick`.
 5. **Content Security Policy.** Si la web define una, añade el dominio del servidor a `script-src` y a `connect-src`.
 6. **Opcional:** `theme="light"` si la web tiene fondo claro.
 
