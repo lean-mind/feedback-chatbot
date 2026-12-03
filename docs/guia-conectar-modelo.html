@@ -556,13 +556,16 @@
       <section aria-labelledby="s5">
         <h2 id="s5"><span class="step-number">5</span>Arranca el servidor en local</h2>
         <p>Necesitas Go y Node instalados. Desde la raíz del repositorio:</p>
-        <pre tabindex="0"><code>(cd widget &amp;&amp; npm install &amp;&amp; npm run build)
-cd server
-LLM_API_KEY=sk-tu-key-aquí \
-ALLOWED_ORIGINS=http://127.0.0.1:5173 \
-DATA_DIR=./.data \
-WIDGET_DIR=../widget/dist \
-go run ./cmd/sirvi-feedback</code></pre>
+        <p>Crea un <code>.env</code> en la raíz (está en <code>.gitignore</code>) y arranca:</p>
+        <pre tabindex="0"><code>LLM_API_KEY=sk-tu-key-aquí
+ALLOWED_ORIGINS=http://127.0.0.1:5173</code></pre>
+        <pre tabindex="0"><code>npm run setup   # una vez
+npm run dev</code></pre>
+        <p>
+          <code>npm run dev</code> compila y arranca el servidor (y la demo del widget) y usa
+          <code>server/.data</code> para los datos. Con <code>LLM_API_KEY</code> en el
+          <code>.env</code> usa tu modelo real; sin ella usaría uno falso.
+        </p>
         <ul>
           <li>
             <code>ALLOWED_ORIGINS</code> son las webs que pueden usar el chat. Cualquier otra recibe

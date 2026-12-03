@@ -1302,17 +1302,17 @@ window.SirviFeedback?.open()</code></pre>
 ├── docs/        esta página, guía de integración, guía del modelo y registro de la migración
 ├── .agents/     skills para agentes de IA (symlinks en .claude, .codex, .github)
 ├── odd/         especificaciones y decisiones por funcionalidad
+├── package.json scripts de npm: dev, check, setup (y un Makefile con atajos)
 ├── Dockerfile   servidor + widget en una imagen
 └── README.md    referencia técnica: API, variables, Coolify</code></pre>
-        <p>En local, con dos terminales:</p>
-        <pre tabindex="0"><code># 1. Servidor (sirve el widget de widget/dist)
-cd widget &amp;&amp; npm install &amp;&amp; npm run build
-cd ../server
-LLM_API_KEY=sk-… ALLOWED_ORIGINS=http://127.0.0.1:5180 \
-DATA_DIR=./.data WIDGET_DIR=../widget/dist go run ./cmd/sirvi-feedback
-
-# 2. Página de demo que incrusta el widget
-cd widget &amp;&amp; npm run dev     # http://127.0.0.1:5180</code></pre>
+        <p>En local, con un solo comando (también en Windows):</p>
+        <pre tabindex="0"><code>npm run setup   # una vez
+npm run dev     # servidor + demo en http://127.0.0.1:5180 + modelo falso sin key
+npm run check   # vet, tests y comprobaciones del widget</code></pre>
+        <p>
+          Para usar un modelo real, copia <code>.env.example</code> a <code>.env</code> y pon
+          <code>LLM_API_KEY</code>. Detalle en <code>CONTRIBUTING.md</code>.
+        </p>
       </section>
 
       <footer>

@@ -118,7 +118,7 @@ En el repo nuevo, `sirvi-feedback/` pasa a ser la raíz. Pendientes:
 - [ ] **Versión:** etiqueta `v0.1.0` y apunta en `CHANGELOG.md` los cambios del contrato.
 - [ ] **Licencia y propietarios:** `LICENSE` (o privado) y `CODEOWNERS`.
 - [ ] **Dependabot o Renovate** para Go, npm y las imágenes base del Dockerfile
-      (`node:24-alpine`, `golang:1.27-alpine`, `distroless/static-debian12`).
+      (`node:24-alpine`, `golang:1.25-alpine`, `distroless/static-debian12`).
 - [x] **Módulo Go:** ya se llama `github.com/lean-mind/feedback-chatbot/server`, para que
       `go install` funcione desde el repositorio nuevo.
 - [x] **Documentos de seguimiento (`odd/`)**: ya viajan dentro del módulo (`odd/tasks/`). Las
