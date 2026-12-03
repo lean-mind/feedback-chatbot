@@ -83,6 +83,10 @@ func safeRow(row []string) []string {
 	return row
 }
 
+// SafeCells applies the same protection to any CSV a spreadsheet may open, for adapters that keep
+// their data in CSV files too.
+func SafeCells(row []string) []string { return safeRow(row) }
+
 func timestamp(at time.Time) string {
 	if at.IsZero() {
 		return ""

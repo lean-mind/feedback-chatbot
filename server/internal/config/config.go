@@ -104,8 +104,8 @@ type Storage struct {
 
 // Adapters each port can use. Add the name here when an adapter is wired in internal/composition.
 var (
-	reportStores = []string{"jsonl"}
-	eventStores  = []string{"jsonl"}
+	reportStores = []string{"jsonl", "csv"}
+	eventStores  = []string{"jsonl", "csv"}
 )
 
 // LoadStorage reads the storage settings, for the server and for the commands that read the data.

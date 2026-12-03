@@ -170,3 +170,11 @@ func TestLoadExposesTheStorageSettings(t *testing.T) {
 		t.Fatalf("cfg.Storage = %+v, DataDir = %q", cfg.Storage, cfg.DataDir)
 	}
 }
+
+func TestLoadStorageAcceptsCSVForReportsAndEvents(t *testing.T) {
+	env := map[string]string{"REPORTS_STORE": "csv", "EVENTS_STORE": "CSV"}
+	storage, err := LoadStorage(func(key string) string { return env[key] })
+	if err != nil || storage.Reports != "csv" || storage.Events != "csv" {
+		t.Fatalf("storage = %+v, err = %v", storage, err)
+	}
+}

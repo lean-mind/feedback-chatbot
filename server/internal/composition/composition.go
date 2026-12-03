@@ -6,10 +6,12 @@ package composition
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 	"github.com/lean-mind/feedback-chatbot/server/internal/storage"
+	"github.com/lean-mind/feedback-chatbot/server/internal/storage/csvfile"
 )
 
 // Stores are the two output ports the domain writes to and reads from.
@@ -25,6 +27,8 @@ func Open(settings config.Storage) (Stores, error) {
 	switch settings.Reports {
 	case "jsonl":
 		stores.Reports, err = storage.NewJSONLStore(filepath.Join(settings.DataDir, "reports.jsonl"))
+	case "csv":
+		stores.Reports, err = csvfile.NewReportStore(filepath.Join(settings.DataDir, "reports.csv"))
 	default:
 		err = fmt.Errorf("reports store %q is not available", settings.Reports)
 	}
@@ -34,6 +38,8 @@ func Open(settings config.Storage) (Stores, error) {
 	switch settings.Events {
 	case "jsonl":
 		stores.Events, err = storage.NewJSONLEventLog(filepath.Join(settings.DataDir, "events.jsonl"))
+	case "csv":
+		stores.Events, err = csvfile.NewEventLog(filepath.Join(settings.DataDir, "events.csv"))
 	default:
 		err = fmt.Errorf("events store %q is not available", settings.Events)
 	}
@@ -46,5 +52,6 @@ func Open(settings config.Storage) (Stores, error) {
 // UsesFiles says whether any chosen adapter keeps data in the data folder, which must then be
 // writable.
 func UsesFiles(settings config.Storage) bool {
-	return settings.Reports == "jsonl" || settings.Events == "jsonl"
+	files := []string{"jsonl", "csv"}
+	return slices.Contains(files, settings.Reports) || slices.Contains(files, settings.Events)
 }

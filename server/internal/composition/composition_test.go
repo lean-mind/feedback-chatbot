@@ -47,3 +47,42 @@ func TestUsesFilesTellsWhenTheDataFolderMustBeWritable(t *testing.T) {
 		t.Error("JSON Lines keeps its data in files")
 	}
 }
+
+func TestOpenBuildsTheCSVAdaptersInTheDataFolder(t *testing.T) {
+	dir := t.TempDir()
+	stores, err := Open(config.Storage{DataDir: dir, Reports: "csv", Events: "csv"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := stores.Reports.Save(ctx, feedback.Report{ConversationID: "c-1", CourseID: "go"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stores.Events.SaveEvent(ctx, feedback.Event{Type: feedback.EventChatOpened, CourseID: "go", OccurredAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"reports.csv", "events.csv"} {
+		if matches, _ := filepath.Glob(filepath.Join(dir, file)); len(matches) != 1 {
+			t.Errorf("%s must be created in the data folder", file)
+		}
+	}
+	if got, _ := stores.Reports.List(ctx, ""); len(got) != 1 {
+		t.Errorf("a report saved in CSV must be listed back, got %d", len(got))
+	}
+}
+
+func TestReportsAndEventsCanUseDifferentAdapters(t *testing.T) {
+	dir := t.TempDir()
+	stores, err := Open(config.Storage{DataDir: dir, Reports: "csv", Events: "jsonl"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	_ = stores.Reports.Save(ctx, feedback.Report{ConversationID: "c-1", CourseID: "go"})
+	_ = stores.Events.SaveEvent(ctx, feedback.Event{Type: feedback.EventChatOpened, CourseID: "go", OccurredAt: time.Now()})
+	for _, file := range []string{"reports.csv", "events.jsonl"} {
+		if matches, _ := filepath.Glob(filepath.Join(dir, file)); len(matches) != 1 {
+			t.Errorf("%s must exist", file)
+		}
+	}
+}
