@@ -24,7 +24,19 @@ npm run setup   # una vez: instala el widget y pregunta si usar un modelo falso 
 npm run dev     # servidor + demo del widget, todo con un comando
 ```
 
-Abre `http://127.0.0.1:5180` y pulsa «Terminar el módulo». Sin `LLM_API_KEY` responde un modelo falso con frases enlatadas, para probar el flujo completo sin cuenta. Si eliges un modelo real, `setup` guarda la clave en `.env` (ignorado por Git). `Ctrl+C` lo para todo.
+Abre `http://127.0.0.1:5180` y pulsa «Terminar el módulo». **Sin `LLM_API_KEY` responde un modelo falso** con frases enlatadas: vale para probar el flujo, no para recoger feedback real. Para eso, [consigue una API key](#usar-un-modelo-real-api-key). `Ctrl+C` lo para todo.
+
+## Usar un modelo real (API key)
+
+> El modelo falso solo sirve para probar el flujo. **Para feedback de alumnos reales, y para `npm run dashboard`, necesitas una API key real.**
+
+1. Crea la key en [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys). La cuenta necesita saldo: sin él, DeepSeek responde `402` y el chat devuelve `502 upstream`.
+2. Guárdala en `.env`, en la raíz del repo:
+   - Lo más fácil: `npm run setup` y elige el modelo real; te pide la clave y la guarda.
+   - A mano: copia `.env.example` a `.env` y rellena `LLM_API_KEY=...`.
+3. Reinicia `npm run dev`. Ya no usa el modelo falso.
+
+Nunca subas la key a Git (`.env` está ignorado) ni la pongas en el widget o en el build: solo la lee el servidor, en tiempo de ejecución. En producción va como variable de entorno (ver [Despliegue](docs/despliegue.md)). Para usar OpenRouter u otro modelo: [Configuración](docs/configuracion.md).
 
 ## Comandos
 
