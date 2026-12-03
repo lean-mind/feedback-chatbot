@@ -1,52 +1,53 @@
 /*
  * Design tokens of the embeddable widget. They live here, not in the host page, so the widget
  * looks right on any site. Host pages can override any of them on the element:
- *   sirvi-feedback { --sirvi-accent: #5046e5; }
- * Values match the AI Dev Labs dark theme; theme="light" switches to the light palette.
+ *   sirvi-feedback { --sirvi-accent: #7c3aed; }
+ * Values are the LeanMind brandboard palette used by AI Dev Labs; theme="light" switches to the light palette.
  */
 :host {
   all: initial;
-  --sirvi-canvas: #0b0d17;
-  --sirvi-header: #131624;
-  --sirvi-surface: #131624;
-  --sirvi-surface-raised: #1a1e31;
-  --sirvi-border: #23273d;
-  --sirvi-text: #f1f2fa;
-  --sirvi-text-muted: #a3a8c3;
-  --sirvi-text-disabled: #6b7090;
-  --sirvi-accent: #635bff;
-  --sirvi-accent-hover: #7c3aed;
-  --sirvi-accent-soft: #1e1b4b;
-  --sirvi-accent-text: #a5a0ff;
-  --sirvi-on-accent: #ffffff;
-  --sirvi-focus: #a5a0ff;
-  --sirvi-error: #ff8a8a;
-  --sirvi-mascot-bg: #f1f2fa;
-  --sirvi-mascot-fg: #0b0d17;
-  --sirvi-font:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sirvi-canvas: #2a2a2b;
+  --sirvi-header: #343435;
+  --sirvi-surface: #343435;
+  --sirvi-surface-raised: #404041;
+  --sirvi-border: #515153;
+  --sirvi-border-strong: #8e8e91;
+  --sirvi-text: #fbf9f3;
+  --sirvi-text-muted: #d1d0cf;
+  --sirvi-text-disabled: #8a8a8c;
+  --sirvi-accent: #3ab2c1;
+  --sirvi-accent-hover: #5cc6d3;
+  --sirvi-accent-soft: #20393c;
+  --sirvi-accent-text: #5cc6d3;
+  --sirvi-on-accent: #1f1f20;
+  --sirvi-focus: #5cc6d3;
+  --sirvi-error: #ff9b9b;
+  --sirvi-mascot-bg: #fbf9f3;
+  --sirvi-mascot-fg: #2a2a2b;
+  --sirvi-font: 'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
   --sirvi-z-index: 2147483000;
   font-family: var(--sirvi-font);
   font-size: 16px;
   line-height: 1.5;
 }
 :host([theme='light']) {
-  --sirvi-canvas: #f7f8fc;
-  --sirvi-header: #eef0f8;
+  --sirvi-canvas: #fbf9f3;
+  --sirvi-header: #f1eee6;
   --sirvi-surface: #ffffff;
-  --sirvi-surface-raised: #eef0f8;
-  --sirvi-border: #d9dceb;
-  --sirvi-text: #14172b;
-  --sirvi-text-muted: #50567a;
-  --sirvi-text-disabled: #8c91ad;
-  --sirvi-accent: #5046e5;
-  --sirvi-accent-hover: #4338ca;
-  --sirvi-accent-soft: #eeedff;
-  --sirvi-accent-text: #5046e5;
+  --sirvi-surface-raised: #f1eee6;
+  --sirvi-border: #d1d0cf;
+  --sirvi-border-strong: #858483;
+  --sirvi-text: #404041;
+  --sirvi-text-muted: #6a6a6c;
+  --sirvi-text-disabled: #a3a2a0;
+  --sirvi-accent: #06707e;
+  --sirvi-accent-hover: #055963;
+  --sirvi-accent-soft: #ddf1f3;
+  --sirvi-accent-text: #06707e;
   --sirvi-on-accent: #ffffff;
-  --sirvi-focus: #5046e5;
+  --sirvi-focus: #06707e;
   --sirvi-error: #b91c1c;
-  --sirvi-mascot-bg: #14172b;
+  --sirvi-mascot-bg: #404041;
   --sirvi-mascot-fg: #ffffff;
 }
 *,

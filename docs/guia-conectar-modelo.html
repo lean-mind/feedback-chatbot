@@ -6,72 +6,77 @@
     <title>Conectar el chatbot de feedback</title>
     <style>
       /*
-       * Design tokens of the documentation pages. Same names and values as the widget
-       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
-       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
-       * data-theme="light" forces it. Keep the shared values in sync with the widget.
-       * Rules: .agents/skills/brand-ui-system/SKILL.md
-       * This block is inlined, identical, in every docs/*.html and widget/index.html so each page works on its own.
+       * Design tokens of the documentation pages, the widget demo and the dashboard. Same names and values
+       * as the widget (widget/src/tokens.css): the LeanMind brandboard palette. Dark by default; light
+       * follows the system preference (and print) unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every page that uses it so each one works on its own.
        */
       :root {
-        --sirvi-canvas: #0b0d17;
-        --sirvi-surface: #131624;
-        --sirvi-surface-raised: #1a1e31;
-        --sirvi-border: #23273d;
-        --sirvi-text: #f1f2fa;
-        --sirvi-text-muted: #a3a8c3;
-        --sirvi-accent: #635bff;
-        --sirvi-accent-hover: #7c3aed;
-        --sirvi-accent-soft: #1e1b4b;
-        --sirvi-accent-text: #a5a0ff;
-        --sirvi-on-accent: #ffffff;
-        --sirvi-focus: #a5a0ff;
-        --sirvi-teal: #3ab2c1;
-        --sirvi-teal-soft: #12313a;
-        --sirvi-success: #34d399;
-        --sirvi-highlight: #fbbf24;
-        --sirvi-highlight-soft: #2e2410;
+        --sirvi-canvas: #2a2a2b;
+        --sirvi-surface: #343435;
+        --sirvi-surface-raised: #404041;
+        --sirvi-border: #515153;
+        --sirvi-border-strong: #8e8e91;
+        --sirvi-text: #fbf9f3;
+        --sirvi-text-muted: #d1d0cf;
+        --sirvi-text-disabled: #8a8a8c;
+        --sirvi-accent: #3ab2c1;
+        --sirvi-accent-hover: #5cc6d3;
+        --sirvi-accent-soft: #20393c;
+        --sirvi-accent-text: #5cc6d3;
+        --sirvi-on-accent: #1f1f20;
+        --sirvi-focus: #5cc6d3;
+        --sirvi-success: #5ed1a0;
+        --sirvi-success-soft: #24413a;
+        --sirvi-highlight: #fbd84b;
+        --sirvi-on-highlight: #2a2a2b;
+        --sirvi-highlight-soft: #454027;
         --sirvi-code-bg: #0d1117;
         --sirvi-code-text: #e6edf3;
       }
       :root[data-theme='light'] {
-        --sirvi-canvas: #f7f8fc;
+        --sirvi-canvas: #fbf9f3;
         --sirvi-surface: #ffffff;
-        --sirvi-surface-raised: #eef0f8;
-        --sirvi-border: #d9dceb;
-        --sirvi-text: #14172b;
-        --sirvi-text-muted: #50567a;
-        --sirvi-accent: #5046e5;
-        --sirvi-accent-hover: #4338ca;
-        --sirvi-accent-soft: #eeedff;
-        --sirvi-accent-text: #5046e5;
+        --sirvi-surface-raised: #f1eee6;
+        --sirvi-border: #d1d0cf;
+        --sirvi-border-strong: #858483;
+        --sirvi-text: #404041;
+        --sirvi-text-muted: #6a6a6c;
+        --sirvi-text-disabled: #a3a2a0;
+        --sirvi-accent: #06707e;
+        --sirvi-accent-hover: #055963;
+        --sirvi-accent-soft: #ddf1f3;
+        --sirvi-accent-text: #06707e;
         --sirvi-on-accent: #ffffff;
-        --sirvi-focus: #5046e5;
-        --sirvi-teal: #06707e;
-        --sirvi-teal-soft: #dff3f5;
-        --sirvi-success: #047857;
-        --sirvi-highlight: #8a5a00;
-        --sirvi-highlight-soft: #fcf0d2;
+        --sirvi-focus: #06707e;
+        --sirvi-success: #1b7350;
+        --sirvi-success-soft: #dff2e9;
+        --sirvi-highlight: #fbd84b;
+        --sirvi-on-highlight: #404041;
+        --sirvi-highlight-soft: #fef3c2;
       }
       @media (prefers-color-scheme: light), print {
         :root:not([data-theme='dark']) {
-          --sirvi-canvas: #f7f8fc;
+          --sirvi-canvas: #fbf9f3;
           --sirvi-surface: #ffffff;
-          --sirvi-surface-raised: #eef0f8;
-          --sirvi-border: #d9dceb;
-          --sirvi-text: #14172b;
-          --sirvi-text-muted: #50567a;
-          --sirvi-accent: #5046e5;
-          --sirvi-accent-hover: #4338ca;
-          --sirvi-accent-soft: #eeedff;
-          --sirvi-accent-text: #5046e5;
+          --sirvi-surface-raised: #f1eee6;
+          --sirvi-border: #d1d0cf;
+          --sirvi-border-strong: #858483;
+          --sirvi-text: #404041;
+          --sirvi-text-muted: #6a6a6c;
+          --sirvi-text-disabled: #a3a2a0;
+          --sirvi-accent: #06707e;
+          --sirvi-accent-hover: #055963;
+          --sirvi-accent-soft: #ddf1f3;
+          --sirvi-accent-text: #06707e;
           --sirvi-on-accent: #ffffff;
-          --sirvi-focus: #5046e5;
-          --sirvi-teal: #06707e;
-          --sirvi-teal-soft: #dff3f5;
-          --sirvi-success: #047857;
-          --sirvi-highlight: #8a5a00;
-          --sirvi-highlight-soft: #fcf0d2;
+          --sirvi-focus: #06707e;
+          --sirvi-success: #1b7350;
+          --sirvi-success-soft: #dff2e9;
+          --sirvi-highlight: #fbd84b;
+          --sirvi-on-highlight: #404041;
+          --sirvi-highlight-soft: #fef3c2;
         }
       }
       * {
@@ -82,7 +87,9 @@
         color: var(--sirvi-text);
         background: var(--sirvi-canvas);
         font:
-          16px/1.6 Inter,
+          16px/1.6 'Helvetica Neue',
+          Helvetica,
+          Arial,
           ui-sans-serif,
           system-ui,
           -apple-system,
@@ -180,6 +187,10 @@
         font-size: 0.85rem;
         line-height: 1.5;
       }
+      pre:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
       pre code {
         padding: 0;
         background: none;
@@ -193,7 +204,7 @@
         background: var(--sirvi-highlight-soft);
       }
       .callout strong {
-        color: var(--sirvi-highlight);
+        color: var(--sirvi-text);
       }
       .tip {
         border-left-color: var(--sirvi-accent);
@@ -210,7 +221,9 @@
       .flow text {
         fill: var(--sirvi-text);
         font:
-          600 13px Inter,
+          600 13px 'Helvetica Neue',
+          Helvetica,
+          Arial,
           system-ui,
           sans-serif;
       }
@@ -254,6 +267,10 @@
       }
       .table-wrap {
         overflow-x: auto;
+      }
+      .table-wrap:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
       }
       .checklist {
         padding-left: 0;
@@ -400,7 +417,12 @@
           La API es de prepago: sin saldo, DeepSeek responde <code>402 Insufficient Balance</code>
           y el chat no funciona. Recarga desde la plataforma; pagas lo que gastas.
         </p>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="2 Recarga saldo (tabla desplazable)"
+        >
           <table>
             <caption class="lead" style="text-align: left; padding-bottom: 0.4rem">
               Precio de
@@ -433,7 +455,7 @@
       <section aria-labelledby="s3">
         <h2 id="s3"><span class="step-number">3</span>Elige el modelo</h2>
         <p>El servidor usa por defecto:</p>
-        <pre><code>deepseek-flash</code></pre>
+        <pre tabindex="0"><code>deepseek-flash</code></pre>
         <p>
           Es el más barato y rápido, y admite salida JSON, que el bot necesita. La alternativa es
           <code>deepseek-v4-pro</code>, más capaz y más cara; para conversaciones de feedback no
@@ -463,7 +485,7 @@
       <section aria-labelledby="s5">
         <h2 id="s5"><span class="step-number">5</span>Arranca el servidor en local</h2>
         <p>Necesitas Go y Node instalados. Desde la raíz del repositorio:</p>
-        <pre><code>(cd widget &amp;&amp; npm install &amp;&amp; npm run build)
+        <pre tabindex="0"><code>(cd widget &amp;&amp; npm install &amp;&amp; npm run build)
 cd server
 LLM_API_KEY=sk-tu-key-aquí \
 ALLOWED_ORIGINS=http://127.0.0.1:5173 \
@@ -486,7 +508,7 @@ go run ./cmd/sirvi-feedback</code></pre>
           <strong>a) La key, sin el chatbot</strong> (si esto falla, el problema está en la key o el
           saldo):
         </p>
-        <pre><code>curl https://api.deepseek.com/chat/completions \
+        <pre tabindex="0"><code>curl https://api.deepseek.com/chat/completions \
   -H "Authorization: Bearer sk-tu-key-aquí" \
   -H "Content-Type: application/json" \
   -d '{"model":"deepseek-flash","thinking":{"type":"disabled"},"messages":[{"role":"user","content":"Di hola"}]}'</code></pre>
@@ -495,7 +517,7 @@ go run ./cmd/sirvi-feedback</code></pre>
           widget como cualquier web y reenvía <code>/widget</code> y <code>/api/feedback</code> al
           servidor del paso 5:
         </p>
-        <pre><code>cd frontend
+        <pre tabindex="0"><code>cd frontend
 npm install
 npm run dev</code></pre>
         <ol>
@@ -534,14 +556,16 @@ npm run dev</code></pre>
           </li>
         </ol>
         <p>Detalles y todas las variables en <code>README.md</code>. Para leer los informes:</p>
-        <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+        <pre tabindex="0"><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" \
   "https://feedback.tudominio.com/api/feedback/reports?courseId=agentes-java"</code></pre>
       </section>
 
       <section aria-labelledby="s8">
         <h2 id="s8"><span class="step-number">8</span>Incrústalo en cualquier curso</h2>
         <p>Dos líneas en el HTML de la página. No hace falta Vue ni nada más:</p>
-        <pre><code>&lt;script src="https://feedback.tudominio.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
+        <pre
+          tabindex="0"
+        ><code>&lt;script src="https://feedback.tudominio.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
 &lt;sirvi-feedback
   endpoint="https://feedback.tudominio.com/api/feedback/chat"
   course-id="agentes-java"
@@ -551,7 +575,9 @@ npm run dev</code></pre>
           Sirvi invita solo al empezar el curso. Cuando el alumno termine un módulo, avísale desde
           la página:
         </p>
-        <pre><code>window.SirviFeedback.moduleCompleted({ id: 'modelos', name: 'Modelos' })</code></pre>
+        <pre
+          tabindex="0"
+        ><code>window.SirviFeedback.moduleCompleted({ id: 'modelos', name: 'Modelos' })</code></pre>
         <p class="callout tip">
           <strong>Recuerda:</strong> añade el dominio del curso a <code>ALLOWED_ORIGINS</code> en
           Coolify. Si no, el chat responde con <code>403</code>.
@@ -560,7 +586,12 @@ npm run dev</code></pre>
 
       <section aria-labelledby="errors">
         <h2 id="errors">Si algo falla</h2>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Si algo falla (tabla desplazable)"
+        >
           <table>
             <thead>
               <tr>
@@ -621,7 +652,7 @@ npm run dev</code></pre>
           <a href="https://openrouter.ai/settings/credits">Settings › Credits</a>) y arranca el
           servidor con:
         </p>
-        <pre><code>LLM_PROVIDER=openrouter
+        <pre tabindex="0"><code>LLM_PROVIDER=openrouter
 LLM_API_KEY=sk-or-v1-…
 LLM_MODEL=deepseek/deepseek-chat   # o cualquier modelo con response_format</code></pre>
       </section>

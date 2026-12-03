@@ -10,72 +10,77 @@
     />
     <style>
       /*
-       * Design tokens of the documentation pages. Same names and values as the widget
-       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
-       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
-       * data-theme="light" forces it. Keep the shared values in sync with the widget.
-       * Rules: .agents/skills/brand-ui-system/SKILL.md
-       * This block is inlined, identical, in every docs/*.html and widget/index.html so each page works on its own.
+       * Design tokens of the documentation pages, the widget demo and the dashboard. Same names and values
+       * as the widget (widget/src/tokens.css): the LeanMind brandboard palette. Dark by default; light
+       * follows the system preference (and print) unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every page that uses it so each one works on its own.
        */
       :root {
-        --sirvi-canvas: #0b0d17;
-        --sirvi-surface: #131624;
-        --sirvi-surface-raised: #1a1e31;
-        --sirvi-border: #23273d;
-        --sirvi-text: #f1f2fa;
-        --sirvi-text-muted: #a3a8c3;
-        --sirvi-accent: #635bff;
-        --sirvi-accent-hover: #7c3aed;
-        --sirvi-accent-soft: #1e1b4b;
-        --sirvi-accent-text: #a5a0ff;
-        --sirvi-on-accent: #ffffff;
-        --sirvi-focus: #a5a0ff;
-        --sirvi-teal: #3ab2c1;
-        --sirvi-teal-soft: #12313a;
-        --sirvi-success: #34d399;
-        --sirvi-highlight: #fbbf24;
-        --sirvi-highlight-soft: #2e2410;
+        --sirvi-canvas: #2a2a2b;
+        --sirvi-surface: #343435;
+        --sirvi-surface-raised: #404041;
+        --sirvi-border: #515153;
+        --sirvi-border-strong: #8e8e91;
+        --sirvi-text: #fbf9f3;
+        --sirvi-text-muted: #d1d0cf;
+        --sirvi-text-disabled: #8a8a8c;
+        --sirvi-accent: #3ab2c1;
+        --sirvi-accent-hover: #5cc6d3;
+        --sirvi-accent-soft: #20393c;
+        --sirvi-accent-text: #5cc6d3;
+        --sirvi-on-accent: #1f1f20;
+        --sirvi-focus: #5cc6d3;
+        --sirvi-success: #5ed1a0;
+        --sirvi-success-soft: #24413a;
+        --sirvi-highlight: #fbd84b;
+        --sirvi-on-highlight: #2a2a2b;
+        --sirvi-highlight-soft: #454027;
         --sirvi-code-bg: #0d1117;
         --sirvi-code-text: #e6edf3;
       }
       :root[data-theme='light'] {
-        --sirvi-canvas: #f7f8fc;
+        --sirvi-canvas: #fbf9f3;
         --sirvi-surface: #ffffff;
-        --sirvi-surface-raised: #eef0f8;
-        --sirvi-border: #d9dceb;
-        --sirvi-text: #14172b;
-        --sirvi-text-muted: #50567a;
-        --sirvi-accent: #5046e5;
-        --sirvi-accent-hover: #4338ca;
-        --sirvi-accent-soft: #eeedff;
-        --sirvi-accent-text: #5046e5;
+        --sirvi-surface-raised: #f1eee6;
+        --sirvi-border: #d1d0cf;
+        --sirvi-border-strong: #858483;
+        --sirvi-text: #404041;
+        --sirvi-text-muted: #6a6a6c;
+        --sirvi-text-disabled: #a3a2a0;
+        --sirvi-accent: #06707e;
+        --sirvi-accent-hover: #055963;
+        --sirvi-accent-soft: #ddf1f3;
+        --sirvi-accent-text: #06707e;
         --sirvi-on-accent: #ffffff;
-        --sirvi-focus: #5046e5;
-        --sirvi-teal: #06707e;
-        --sirvi-teal-soft: #dff3f5;
-        --sirvi-success: #047857;
-        --sirvi-highlight: #8a5a00;
-        --sirvi-highlight-soft: #fcf0d2;
+        --sirvi-focus: #06707e;
+        --sirvi-success: #1b7350;
+        --sirvi-success-soft: #dff2e9;
+        --sirvi-highlight: #fbd84b;
+        --sirvi-on-highlight: #404041;
+        --sirvi-highlight-soft: #fef3c2;
       }
       @media (prefers-color-scheme: light), print {
         :root:not([data-theme='dark']) {
-          --sirvi-canvas: #f7f8fc;
+          --sirvi-canvas: #fbf9f3;
           --sirvi-surface: #ffffff;
-          --sirvi-surface-raised: #eef0f8;
-          --sirvi-border: #d9dceb;
-          --sirvi-text: #14172b;
-          --sirvi-text-muted: #50567a;
-          --sirvi-accent: #5046e5;
-          --sirvi-accent-hover: #4338ca;
-          --sirvi-accent-soft: #eeedff;
-          --sirvi-accent-text: #5046e5;
+          --sirvi-surface-raised: #f1eee6;
+          --sirvi-border: #d1d0cf;
+          --sirvi-border-strong: #858483;
+          --sirvi-text: #404041;
+          --sirvi-text-muted: #6a6a6c;
+          --sirvi-text-disabled: #a3a2a0;
+          --sirvi-accent: #06707e;
+          --sirvi-accent-hover: #055963;
+          --sirvi-accent-soft: #ddf1f3;
+          --sirvi-accent-text: #06707e;
           --sirvi-on-accent: #ffffff;
-          --sirvi-focus: #5046e5;
-          --sirvi-teal: #06707e;
-          --sirvi-teal-soft: #dff3f5;
-          --sirvi-success: #047857;
-          --sirvi-highlight: #8a5a00;
-          --sirvi-highlight-soft: #fcf0d2;
+          --sirvi-focus: #06707e;
+          --sirvi-success: #1b7350;
+          --sirvi-success-soft: #dff2e9;
+          --sirvi-highlight: #fbd84b;
+          --sirvi-on-highlight: #404041;
+          --sirvi-highlight-soft: #fef3c2;
         }
       }
       * {
@@ -86,7 +91,9 @@
         color: var(--sirvi-text);
         background: var(--sirvi-canvas);
         font:
-          16px/1.6 Inter,
+          16px/1.6 'Helvetica Neue',
+          Helvetica,
+          Arial,
           ui-sans-serif,
           system-ui,
           -apple-system,
@@ -146,6 +153,10 @@
         background: var(--sirvi-code-bg);
         font-size: 0.85rem;
         line-height: 1.5;
+      }
+      pre:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
       }
       pre code {
         padding: 0;
@@ -243,7 +254,7 @@
         background: var(--sirvi-highlight-soft);
       }
       .callout strong {
-        color: var(--sirvi-highlight);
+        color: var(--sirvi-text);
       }
       .callout.tip {
         border-left-color: var(--sirvi-accent);
@@ -282,6 +293,10 @@
         margin-bottom: 0.85rem;
         overflow-x: auto;
       }
+      .table-wrap:focus-visible {
+        outline: 2px solid var(--sirvi-focus);
+        outline-offset: 2px;
+      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -314,7 +329,9 @@
       .diagram text {
         fill: var(--sirvi-text);
         font:
-          600 13px Inter,
+          600 13px 'Helvetica Neue',
+          Helvetica,
+          Arial,
           system-ui,
           sans-serif;
       }
@@ -337,9 +354,10 @@
         fill: var(--sirvi-accent-soft);
         stroke: var(--sirvi-accent);
       }
-      .diagram .box.teal {
-        fill: var(--sirvi-teal-soft);
-        stroke: var(--sirvi-teal);
+      .diagram .box.server {
+        fill: var(--sirvi-surface);
+        stroke: var(--sirvi-border-strong);
+        stroke-width: 2;
       }
       .diagram .zone {
         fill: none;
@@ -514,7 +532,7 @@
           gráficas. Curso, momento, módulo e ids los pone el servidor, no el modelo. Si la charla
           sigue, el informe se actualiza: cuenta una sola vez.
         </p>
-        <pre><code>{
+        <pre tabindex="0"><code>{
   "receivedAt": "2026-12-02T10:31:25Z",
   "conversationId": "3f1c…",
   "learnerId": "9a07…",
@@ -537,7 +555,12 @@
           <code>applicability</code>, <code>support</code>, <code>media</code> y <code>other</code>.
         </p>
         <h3>2. El embudo de uso de Sirvi</h3>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="2. El embudo de uso de Sirvi (tabla desplazable)"
+        >
           <table>
             <thead>
               <tr>
@@ -575,7 +598,7 @@
           widget, sin bloquear nada si fallan. Todo va por curso, módulo y alumno anónimo.
         </p>
         <h3>3. CSV para la hoja de cálculo</h3>
-        <pre><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" -o informes.csv \
+        <pre tabindex="0"><code>curl -H "Authorization: Bearer $ADMIN_TOKEN" -o informes.csv \
   "https://feedback.example.com/api/feedback/reports.csv?courseId=agentes-java"
 curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
   "https://feedback.example.com/api/feedback/events.csv?courseId=agentes-java"</code></pre>
@@ -636,7 +659,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
 
             <rect class="zone" x="320" y="20" width="290" height="290" rx="14" />
             <text class="label" x="336" y="42">Servidor (Docker en Coolify)</text>
-            <rect class="box teal" x="340" y="60" width="250" height="110" rx="10" />
+            <rect class="box server" x="340" y="60" width="250" height="110" rx="10" />
             <text x="465" y="86" text-anchor="middle">sirvi-feedback (Go)</text>
             <text class="small" x="465" y="108" text-anchor="middle">
               /widget/sirvi-feedback.js
@@ -719,7 +742,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
               <text x="85" y="35" text-anchor="middle">Alumno</text>
               <rect class="box accent" x="210" y="10" width="150" height="40" rx="8" />
               <text x="285" y="35" text-anchor="middle">Widget</text>
-              <rect class="box teal" x="440" y="10" width="170" height="40" rx="8" />
+              <rect class="box server" x="440" y="10" width="170" height="40" rx="8" />
               <text x="525" y="35" text-anchor="middle">Servidor Go</text>
               <rect class="box" x="700" y="10" width="170" height="40" rx="8" />
               <text x="785" y="35" text-anchor="middle">DeepSeek</text>
@@ -807,7 +830,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
               1 vez por curso y navegador
             </text>
 
-            <rect class="box teal" x="620" y="100" width="260" height="86" rx="10" />
+            <rect class="box server" x="620" y="100" width="260" height="86" rx="10" />
             <text x="750" y="129" text-anchor="middle">Conversación</text>
             <text class="small" x="750" y="149" text-anchor="middle">
               3–6 respuestas · 1 pregunta cada vez
@@ -882,7 +905,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
               implementa ReportStore (JSONL)
             </text>
 
-            <rect class="box teal" x="300" y="270" width="300" height="50" rx="10" />
+            <rect class="box server" x="300" y="270" width="300" height="50" rx="10" />
             <text x="450" y="300" text-anchor="middle">cmd/sirvi-feedback + internal/config</text>
 
             <path class="line" d="M210 145 H256" marker-end="url(#a4)" />
@@ -898,7 +921,12 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
           </figcaption>
         </figure>
         <h3>Decisiones clave</h3>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Decisiones clave (tabla desplazable)"
+        >
           <table>
             <thead>
               <tr>
@@ -963,7 +991,9 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
           </li>
           <li>
             <strong>Pega dos etiquetas</strong> antes de cerrar <code>&lt;body&gt;</code>:
-            <pre><code>&lt;script src="https://feedback.example.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
+            <pre
+              tabindex="0"
+            ><code>&lt;script src="https://feedback.example.com/widget/sirvi-feedback.js" defer&gt;&lt;/script&gt;
 &lt;sirvi-feedback
   endpoint="https://feedback.example.com/api/feedback/chat"
   course-id="agentes-java"
@@ -973,14 +1003,21 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
           <li>
             <strong>Avisa de los módulos terminados</strong> (opcional, pero es donde está el
             valor):
-            <pre><code>window.SirviFeedback?.moduleCompleted({ id: 'modelos', name: 'Modelos' })
+            <pre
+              tabindex="0"
+            ><code>window.SirviFeedback?.moduleCompleted({ id: 'modelos', name: 'Modelos' })
 // y, si quieres un enlace «Dar feedback»:
 window.SirviFeedback?.open()</code></pre>
           </li>
         </ol>
 
         <h3>Atributos</h3>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Atributos (tabla desplazable)"
+        >
           <table>
             <thead>
               <tr>
@@ -1020,7 +1057,12 @@ window.SirviFeedback?.open()</code></pre>
         </div>
 
         <h3>Con frameworks</h3>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Con frameworks (tabla desplazable)"
+        >
           <table>
             <thead>
               <tr>
@@ -1068,8 +1110,8 @@ window.SirviFeedback?.open()</code></pre>
 
         <h3>Adaptar el aspecto</h3>
         <p>Los colores son variables CSS que la página puede sobrescribir:</p>
-        <pre><code>sirvi-feedback {
-  --sirvi-accent: #3ab2c1;
+        <pre tabindex="0"><code>sirvi-feedback {
+  --sirvi-accent: #7c3aed;
   --sirvi-mascot-bg: #ffffff;
   --sirvi-z-index: 1000;
 }</code></pre>
@@ -1086,7 +1128,12 @@ window.SirviFeedback?.open()</code></pre>
           Dockerfile, puerto <code>8080</code>, dominio con HTTPS, volumen en <code>/data</code> y
           estas variables:
         </p>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Desplegar (tabla desplazable)"
+        >
           <table>
             <thead>
               <tr>
@@ -1178,7 +1225,7 @@ window.SirviFeedback?.open()</code></pre>
 
       <section id="repo" aria-labelledby="repo-title">
         <h2 id="repo-title">Estructura y desarrollo</h2>
-        <pre><code>feedback-chatbot/
+        <pre tabindex="0"><code>feedback-chatbot/
 ├── server/      Go: API, prompt, adaptadores (go test -race ./...)
 ├── widget/      Web Component: build ➜ dist/sirvi-feedback.js · demo en npm run dev
 ├── docs/        esta página, guía de integración, guía del modelo y registro de la migración
@@ -1187,7 +1234,7 @@ window.SirviFeedback?.open()</code></pre>
 ├── Dockerfile   servidor + widget en una imagen
 └── README.md    referencia técnica: API, variables, Coolify</code></pre>
         <p>En local, con dos terminales:</p>
-        <pre><code># 1. Servidor (sirve el widget de widget/dist)
+        <pre tabindex="0"><code># 1. Servidor (sirve el widget de widget/dist)
 cd widget &amp;&amp; npm install &amp;&amp; npm run build
 cd ../server
 LLM_API_KEY=sk-… ALLOWED_ORIGINS=http://127.0.0.1:5180 \

@@ -6,72 +6,77 @@
     <title>Feedback de los cursos</title>
     <style>
       /*
-       * Design tokens of the documentation pages. Same names and values as the widget
-       * (widget/src/tokens.css) plus a few extras only the docs need (teal, success, highlight, code).
-       * Dark by default; light follows the system preference unless data-theme="dark" is set, and
-       * data-theme="light" forces it. Keep the shared values in sync with the widget.
-       * Rules: .agents/skills/brand-ui-system/SKILL.md
-       * This block is inlined, identical, in every docs/*.html and widget/index.html so each page works on its own.
+       * Design tokens of the documentation pages, the widget demo and the dashboard. Same names and values
+       * as the widget (widget/src/tokens.css): the LeanMind brandboard palette. Dark by default; light
+       * follows the system preference (and print) unless data-theme="dark" is set, and
+       * data-theme="light" forces it. Rules: .agents/skills/brand-ui-system/SKILL.md
+       * This block is inlined, identical, in every page that uses it so each one works on its own.
        */
       :root {
-        --sirvi-canvas: #0b0d17;
-        --sirvi-surface: #131624;
-        --sirvi-surface-raised: #1a1e31;
-        --sirvi-border: #23273d;
-        --sirvi-text: #f1f2fa;
-        --sirvi-text-muted: #a3a8c3;
-        --sirvi-accent: #635bff;
-        --sirvi-accent-hover: #7c3aed;
-        --sirvi-accent-soft: #1e1b4b;
-        --sirvi-accent-text: #a5a0ff;
-        --sirvi-on-accent: #ffffff;
-        --sirvi-focus: #a5a0ff;
-        --sirvi-teal: #3ab2c1;
-        --sirvi-teal-soft: #12313a;
-        --sirvi-success: #34d399;
-        --sirvi-highlight: #fbbf24;
-        --sirvi-highlight-soft: #2e2410;
+        --sirvi-canvas: #2a2a2b;
+        --sirvi-surface: #343435;
+        --sirvi-surface-raised: #404041;
+        --sirvi-border: #515153;
+        --sirvi-border-strong: #8e8e91;
+        --sirvi-text: #fbf9f3;
+        --sirvi-text-muted: #d1d0cf;
+        --sirvi-text-disabled: #8a8a8c;
+        --sirvi-accent: #3ab2c1;
+        --sirvi-accent-hover: #5cc6d3;
+        --sirvi-accent-soft: #20393c;
+        --sirvi-accent-text: #5cc6d3;
+        --sirvi-on-accent: #1f1f20;
+        --sirvi-focus: #5cc6d3;
+        --sirvi-success: #5ed1a0;
+        --sirvi-success-soft: #24413a;
+        --sirvi-highlight: #fbd84b;
+        --sirvi-on-highlight: #2a2a2b;
+        --sirvi-highlight-soft: #454027;
         --sirvi-code-bg: #0d1117;
         --sirvi-code-text: #e6edf3;
       }
       :root[data-theme='light'] {
-        --sirvi-canvas: #f7f8fc;
+        --sirvi-canvas: #fbf9f3;
         --sirvi-surface: #ffffff;
-        --sirvi-surface-raised: #eef0f8;
-        --sirvi-border: #d9dceb;
-        --sirvi-text: #14172b;
-        --sirvi-text-muted: #50567a;
-        --sirvi-accent: #5046e5;
-        --sirvi-accent-hover: #4338ca;
-        --sirvi-accent-soft: #eeedff;
-        --sirvi-accent-text: #5046e5;
+        --sirvi-surface-raised: #f1eee6;
+        --sirvi-border: #d1d0cf;
+        --sirvi-border-strong: #858483;
+        --sirvi-text: #404041;
+        --sirvi-text-muted: #6a6a6c;
+        --sirvi-text-disabled: #a3a2a0;
+        --sirvi-accent: #06707e;
+        --sirvi-accent-hover: #055963;
+        --sirvi-accent-soft: #ddf1f3;
+        --sirvi-accent-text: #06707e;
         --sirvi-on-accent: #ffffff;
-        --sirvi-focus: #5046e5;
-        --sirvi-teal: #06707e;
-        --sirvi-teal-soft: #dff3f5;
-        --sirvi-success: #047857;
-        --sirvi-highlight: #8a5a00;
-        --sirvi-highlight-soft: #fcf0d2;
+        --sirvi-focus: #06707e;
+        --sirvi-success: #1b7350;
+        --sirvi-success-soft: #dff2e9;
+        --sirvi-highlight: #fbd84b;
+        --sirvi-on-highlight: #404041;
+        --sirvi-highlight-soft: #fef3c2;
       }
       @media (prefers-color-scheme: light), print {
         :root:not([data-theme='dark']) {
-          --sirvi-canvas: #f7f8fc;
+          --sirvi-canvas: #fbf9f3;
           --sirvi-surface: #ffffff;
-          --sirvi-surface-raised: #eef0f8;
-          --sirvi-border: #d9dceb;
-          --sirvi-text: #14172b;
-          --sirvi-text-muted: #50567a;
-          --sirvi-accent: #5046e5;
-          --sirvi-accent-hover: #4338ca;
-          --sirvi-accent-soft: #eeedff;
-          --sirvi-accent-text: #5046e5;
+          --sirvi-surface-raised: #f1eee6;
+          --sirvi-border: #d1d0cf;
+          --sirvi-border-strong: #858483;
+          --sirvi-text: #404041;
+          --sirvi-text-muted: #6a6a6c;
+          --sirvi-text-disabled: #a3a2a0;
+          --sirvi-accent: #06707e;
+          --sirvi-accent-hover: #055963;
+          --sirvi-accent-soft: #ddf1f3;
+          --sirvi-accent-text: #06707e;
           --sirvi-on-accent: #ffffff;
-          --sirvi-focus: #5046e5;
-          --sirvi-teal: #06707e;
-          --sirvi-teal-soft: #dff3f5;
-          --sirvi-success: #047857;
-          --sirvi-highlight: #8a5a00;
-          --sirvi-highlight-soft: #fcf0d2;
+          --sirvi-focus: #06707e;
+          --sirvi-success: #1b7350;
+          --sirvi-success-soft: #dff2e9;
+          --sirvi-highlight: #fbd84b;
+          --sirvi-on-highlight: #404041;
+          --sirvi-highlight-soft: #fef3c2;
         }
       }
       * {
@@ -82,7 +87,7 @@
         color: var(--sirvi-text);
         background: var(--sirvi-canvas);
         font:
-          16px/1.6 Inter,
+          16px/1.6 'Helvetica Neue', Helvetica, Arial,
           ui-sans-serif,
           system-ui,
           -apple-system,
@@ -291,7 +296,7 @@
         white-space: nowrap;
       }
       .tag.warn {
-        color: var(--sirvi-highlight);
+        color: var(--sirvi-text);
         background: var(--sirvi-highlight-soft);
       }
       .course-head {
@@ -321,7 +326,7 @@
         display: block;
       }
       .improve li::marker {
-        color: var(--sirvi-highlight);
+        color: var(--sirvi-accent-text);
         font-weight: 700;
       }
       .works li::marker {

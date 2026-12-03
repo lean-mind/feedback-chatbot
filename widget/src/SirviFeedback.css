@@ -184,7 +184,7 @@
   min-height: 2.75rem;
   max-height: 8rem;
   padding: 0.55rem 0.7rem;
-  border: 1px solid var(--sirvi-text-muted);
+  border: 1px solid var(--sirvi-border-strong);
   border-radius: 0.6rem;
   color: var(--sirvi-text);
   background: var(--sirvi-canvas);

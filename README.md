@@ -90,7 +90,7 @@ Para adaptar el aspecto, sobrescribe sus variables desde la página (la lista co
 
 ```css
 sirvi-feedback {
-  --sirvi-accent: #3ab2c1;
+  --sirvi-accent: #7c3aed;
   --sirvi-z-index: 1000;
 }
 ```
