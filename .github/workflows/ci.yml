@@ -110,6 +110,10 @@ jobs:
             echo "::warning::COOLIFY_DEPLOY_WEBHOOK or COOLIFY_TOKEN is not set: skipping the deploy"
             exit 0
           fi
-          curl --fail --silent --show-error --max-time 30 \
-            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_DEPLOY_WEBHOOK" > /dev/null
-          echo "Coolify was asked to deploy this commit"
+          status=$(curl --silent --show-error --max-time 30 --output response.txt --write-out '%{http_code}' \
+            -H "Authorization: Bearer $COOLIFY_TOKEN" "$COOLIFY_DEPLOY_WEBHOOK")
+          if [ "$status" -ge 400 ]; then
+            echo "::error::Coolify answered HTTP $status: $(head -c 300 response.txt)"
+            exit 1
+          fi
+          echo "Coolify was asked to deploy this commit (HTTP $status)"
