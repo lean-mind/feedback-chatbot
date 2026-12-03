@@ -227,9 +227,13 @@ y pide al modelo un resumen de qué mejorar y qué funciona. Escribe `insights.j
 `dashboard.html` autocontenido (se abre con doble clic, sin servidor; un botón arriba cambia entre tema oscuro y claro y recuerda la elección) en `.data/exports/`:
 
 ```bash
-npm run dashboard                                    # .data/exports/insights.json y dashboard.html
+npm run dashboard                                    # en una terminal pregunta dónde publicar
+npm run dashboard -- -to dashboard                   # .data/exports/insights.json y dashboard.html
+npm run dashboard -- -to notion                      # una página «Feedback» dentro de la página de cada curso
 npm run dashboard -- -data /ruta/a/data -out /ruta/salida
 ```
+
+En una terminal pregunta **dónde publicar la síntesis** (la página `dashboard.html` o Notion); con `-to`, o sin terminal (un script), no pregunta nada y escribe el `dashboard.html` de siempre. Ver «Publicar la síntesis en Notion».
 
 `npm run dashboard` (antes `synthesize`, que sigue valiendo) imprime la ruta del HTML y, en una terminal, lo abre en el navegador. Lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
 ejecutarse sin una clave real**: la prosa del dashboard la tiene que escribir un modelo de verdad, nunca el modelo
@@ -261,7 +265,30 @@ Cualquier combinación vale: por ejemplo informes en Notion y eventos en `jsonl`
 
 `npm run export`, `npm run dashboard` y el propio servidor leen los datos del adaptador elegido, así que cambiar `REPORTS_STORE` cambia también de dónde salen el dashboard y los CSV exportados. Los datos **no se migran** de un adaptador a otro.
 
-### Notion
+### Publicar la síntesis en Notion
+
+Es el uso recomendado de Notion: en vez de (o además de) el `dashboard.html`, el feedback ya sintetizado queda **dentro de la página de cada curso**. Lo sintetizado no lleva ningún `learnerId` ni los textos literales de los alumnos, así que sale del servidor mucho menos que un informe completo.
+
+Para cada curso, `npm run dashboard -- -to notion` busca su página en una base de datos de Notion y mantiene dentro una subpágina **«Feedback»** que se reemplaza en cada ejecución (siempre lo último, con la misma dirección). Contiene: el titular, «Qué mejorar», «Qué funciona», los temas de los problemas, una tabla por módulo y el embudo de uso.
+
+1. Ten (o crea) una **base de datos «Cursos»** en Notion, con una página por curso.
+2. Añade a esa base de datos una columna de texto llamada exactamente `Course ID`, y rellénala con el id de cada curso, el mismo que usa el widget (`course-id`), por ejemplo `agentes-java`. También vale que la columna de título se llame `Course ID`.
+3. Crea una integración en [notion.so/profile/integrations](https://www.notion.so/profile/integrations) y añádela como conexión a la base de datos (menú `···` → _Connections_); así podrá escribir en la base y en las páginas que contiene.
+4. Pon en el `.env` (o en el terminal): `NOTION_TOKEN` y `NOTION_COURSES_DATABASE_ID` (los 32 caracteres hexadecimales de la URL de la base de datos; vale con o sin guiones).
+5. Ejecuta `npm run dashboard -- -to notion`.
+
+Lo que conviene saber:
+
+- **No crea páginas de curso.** Si un curso no tiene página (o su `Course ID` no coincide), lo dice y sigue con los demás. Si hay varias páginas con el mismo `Course ID`, usa la primera y lo avisa.
+- **Comprueba antes de gastar.** Lee la base de datos y valida la configuración **antes** de preguntar nada al modelo; una configuración mal puesta no cuesta dinero.
+- **Nunca deja una página vacía.** Escribe el contenido nuevo primero y borra el viejo después: si falla a medias, se queda lo anterior. Un fallo de un curso no detiene a los demás.
+- Sigue exigiendo una API key real del modelo, y si ningún curso se pudo sintetizar no publica nada, como con el dashboard.
+- Al reemplazar el contenido, los bloques anteriores van a la papelera de Notion, de donde se pueden recuperar.
+- Está probado contra un doble de la API de Notion que impone los límites reales, no contra un espacio de trabajo real. Usa `Notion-Version: 2022-06-28`.
+
+### Notion como almacén de informes (opcional)
+
+Opción distinta de la anterior: guardar **cada informe completo** en Notion (`REPORTS_STORE=notion`). El texto de los alumnos y su `learnerId` salen de tu servidor, así que para ver el feedback en Notion se recomienda publicar la síntesis (arriba). Se mantiene para quien quiera los informes crudos allí.
 
 1. Crea una integración en [notion.so/profile/integrations](https://www.notion.so/profile/integrations) y copia su token (`NOTION_TOKEN`). Una integración **solo para esto**, con acceso solo a esa base de datos.
 2. Crea una base de datos (tabla) con estas columnas, con **estos nombres y tipos exactos**. La columna de título (`Name`, por defecto) puede llamarse como quieras: guarda el id de la conversación.
@@ -312,6 +339,7 @@ Lo que conviene saber:
 | `EVENTS_STORE`                | `jsonl`                                                    | Adaptador de los eventos de uso: `jsonl` o `csv`.                                                                                                          |
 | `NOTION_TOKEN`                | —                                                          | Obligatoria con `REPORTS_STORE=notion`. Token de la integración. Solo en tiempo de ejecución: nunca en el código ni en los logs.                           |
 | `NOTION_REPORTS_DATABASE_ID`  | —                                                          | Obligatoria con `REPORTS_STORE=notion`. Los 32 caracteres hexadecimales del id de la base de datos.                                                        |
+| `NOTION_COURSES_DATABASE_ID`  | —                                                          | Obligatoria con `npm run dashboard -- -to notion`. Los 32 caracteres hexadecimales del id de la base de datos de cursos, con la columna `Course ID`.       |
 | `NOTION_API_URL`              | `https://api.notion.com`                                   | Solo para pruebas o un proxy. Debe ser `https://` (o `http://127.0.0.1`).                                                                                  |
 | `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                                                |
 | `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                                         |
@@ -401,7 +429,7 @@ internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lec
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
 internal/storage/     adaptador JSON Lines de ReportStore y EventStore (el de por defecto)
 internal/storage/csvfile/   adaptador CSV legible en hojas de cálculo
-internal/storage/notion/    adaptador de informes en Notion (solo net/http)
+internal/storage/notion/    adaptadores de Notion con net/http: almacén de informes y publicador de la síntesis en cada curso
 internal/storage/storagetest/ el contrato que todo adaptador de almacén debe pasar
 internal/composition/ elige y construye los adaptadores según la configuración
 internal/export/      exportación CSV de informes y eventos

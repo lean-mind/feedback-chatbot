@@ -30,7 +30,7 @@ seed: ## Fill server/.data with made-up feedback of 3 courses (refreshes old sam
 export: ## Export the data: asks where (CSV, JSON Lines, Notion) and what
 	npm run export -- $(ARGS)
 
-dashboard: ## Generate dashboard.html and open it (needs a real model, see setup)
+dashboard: ## Synthesize the feedback and publish it: dashboard.html or Notion (needs a real model)
 	npm run dashboard -- $(ARGS)
 
 # Older name of `dashboard`, kept so existing habits keep working (not listed in the help).
