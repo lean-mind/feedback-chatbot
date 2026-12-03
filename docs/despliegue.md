@@ -37,3 +37,21 @@ A tener en cuenta:
 ## La imagen también se publica en GHCR
 
 Cada push a `main` que pasa el CI publica la imagen en `ghcr.io/lean-mind/feedback-chatbot`, con las etiquetas `latest` y el SHA del commit. Con el repositorio privado, el paquete también lo es. Coolify sigue construyendo el `Dockerfile` por su cuenta: la imagen publicada sirve para fijar una versión (`:<sha>`) o volver atrás sin recompilar. Para desplegarla en vez de construirla, el servidor necesita un `docker login ghcr.io` con un token de GitHub con permiso `read:packages`.
+
+## Despliegue automático desde el CI
+
+Con el repositorio conectado por deploy key, GitHub no puede avisar a Coolify, así que un push a
+`main` **no** despliega solo. El job `deploy` del CI lo pide al final, y solo si los tests, el
+smoke test y la publicación de la imagen pasaron.
+
+1. En la aplicación de Coolify, pestaña **Webhooks**, copia la URL de **Deploy Webhook**
+   (`https://TU-COOLIFY/api/v1/deploy?uuid=...`).
+2. En Coolify, **Keys & Tokens → API tokens**, crea un token con permiso de despliegue (`deploy`)
+   y cópialo; solo se ve una vez.
+3. En GitHub, repo → **Settings → Secrets and variables → Actions → New repository secret**:
+   - `COOLIFY_DEPLOY_WEBHOOK`: la URL del paso 1.
+   - `COOLIFY_TOKEN`: el token del paso 2.
+
+Si falta alguno de los dos, el job avisa y no despliega (el CI no falla). Si Coolify responde con
+error, el job falla y se ve en la pestaña *Actions*. Para desplegar a mano sigue valiendo
+**Redeploy** en el panel.
