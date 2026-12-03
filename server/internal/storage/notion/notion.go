@@ -7,17 +7,13 @@
 package notion
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
@@ -31,69 +27,25 @@ const (
 	maxChunks  = 100
 )
 
-// Options configure a store. Token and DatabaseID are required.
-type Options struct {
-	Token      string
-	DatabaseID string
-	// BaseURL defaults to https://api.notion.com; tests and proxies can change it.
-	BaseURL    string
-	HTTPClient *http.Client
-	// Attempts is how many times a request is tried when Notion answers 429, 529 or a 5xx.
-	Attempts int
-	// MinGap spaces requests so a burst does not use the budget of about 3 requests per second.
-	MinGap time.Duration
-	// Sleep waits between attempts; tests replace it.
-	Sleep    func(ctx context.Context, d time.Duration) error
-	PageSize int
-}
-
 // ReportStore implements feedback.ReportStore on a Notion database.
 type ReportStore struct {
-	opts Options
-	mu   sync.Mutex // one request at a time: Notion rate limits, and it keeps the upsert simple
-	last time.Time
-
-	schema *schema
+	*client
+	databaseID string
+	schema     *schema
 }
 
 // schema is what the database looks like, learned once.
 type schema struct{ title string }
 
 func NewReportStore(opts Options) (*ReportStore, error) {
-	if strings.TrimSpace(opts.Token) == "" || strings.TrimSpace(opts.DatabaseID) == "" {
-		return nil, errors.New("notion needs a token and a database id")
+	if strings.TrimSpace(opts.DatabaseID) == "" {
+		return nil, errors.New("notion needs a database id")
 	}
-	if opts.BaseURL == "" {
-		opts.BaseURL = "https://api.notion.com"
+	client, err := newClient(opts)
+	if err != nil {
+		return nil, err
 	}
-	opts.BaseURL = strings.TrimRight(opts.BaseURL, "/")
-	if opts.HTTPClient == nil {
-		opts.HTTPClient = &http.Client{Timeout: 15 * time.Second}
-	}
-	if opts.Attempts <= 0 {
-		opts.Attempts = 4
-	}
-	if opts.MinGap == 0 {
-		opts.MinGap = 350 * time.Millisecond
-	}
-	if opts.Sleep == nil {
-		opts.Sleep = sleep
-	}
-	if opts.PageSize <= 0 || opts.PageSize > 100 {
-		opts.PageSize = 100
-	}
-	return &ReportStore{opts: opts}, nil
-}
-
-func sleep(ctx context.Context, d time.Duration) error {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-timer.C:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	}
+	return &ReportStore{client: client, databaseID: strings.TrimSpace(opts.DatabaseID)}, nil
 }
 
 // Columns every report page uses besides the title. The title column may have any name.
@@ -131,7 +83,7 @@ func (s *ReportStore) ensureSchema(ctx context.Context) error {
 			Type string `json:"type"`
 		} `json:"properties"`
 	}
-	if err := s.do(ctx, http.MethodGet, "/v1/databases/"+s.opts.DatabaseID, nil, &database); err != nil {
+	if err := s.do(ctx, http.MethodGet, "/v1/databases/"+s.databaseID, nil, &database); err != nil {
 		return fmt.Errorf("read the notion database: %w", err)
 	}
 	var problems []string
@@ -196,7 +148,7 @@ func (s *ReportStore) Save(ctx context.Context, report feedback.Report) error {
 			return s.do(ctx, http.MethodPatch, "/v1/pages/"+id, map[string]any{"properties": properties}, nil)
 		}
 	}
-	body := map[string]any{"parent": map[string]any{"database_id": s.opts.DatabaseID}, "properties": properties}
+	body := map[string]any{"parent": map[string]any{"database_id": s.databaseID}, "properties": properties}
 	return s.do(ctx, http.MethodPost, "/v1/pages", body, nil)
 }
 
@@ -210,7 +162,7 @@ func (s *ReportStore) findPage(ctx context.Context, conversationID string) (stri
 		"filter":    map[string]any{"property": s.schema.title, "title": map[string]any{"equals": conversationID}},
 		"page_size": 1,
 	}
-	if err := s.do(ctx, http.MethodPost, "/v1/databases/"+s.opts.DatabaseID+"/query", body, &found); err != nil {
+	if err := s.do(ctx, http.MethodPost, "/v1/databases/"+s.databaseID+"/query", body, &found); err != nil {
 		return "", err
 	}
 	if len(found.Results) == 0 {
@@ -288,7 +240,7 @@ func (s *ReportStore) List(ctx context.Context, courseID string) ([]feedback.Rep
 			HasMore    bool   `json:"has_more"`
 			NextCursor string `json:"next_cursor"`
 		}
-		if err := s.do(ctx, http.MethodPost, "/v1/databases/"+s.opts.DatabaseID+"/query", body, &page); err != nil {
+		if err := s.do(ctx, http.MethodPost, "/v1/databases/"+s.databaseID+"/query", body, &page); err != nil {
 			return nil, err
 		}
 		for _, result := range page.Results {
@@ -316,90 +268,6 @@ func (s *ReportStore) List(ctx context.Context, courseID string) ([]feedback.Rep
 		}
 		cursor = page.NextCursor
 	}
-}
-
-// do sends one request, retrying what Notion says is temporary (429, 529, 5xx) and honouring
-// Retry-After. The caller holds the lock.
-func (s *ReportStore) do(ctx context.Context, method, path string, body, out any) error {
-	var payload []byte
-	if body != nil {
-		var err error
-		if payload, err = json.Marshal(body); err != nil {
-			return err
-		}
-	}
-	var failure error
-	for attempt := 1; attempt <= s.opts.Attempts; attempt++ {
-		if wait := s.opts.MinGap - time.Since(s.last); wait > 0 {
-			if err := s.opts.Sleep(ctx, wait); err != nil {
-				return err
-			}
-		}
-		request, err := http.NewRequestWithContext(ctx, method, s.opts.BaseURL+path, bytes.NewReader(payload))
-		if err != nil {
-			return err
-		}
-		request.Header.Set("Authorization", "Bearer "+s.opts.Token)
-		request.Header.Set("Notion-Version", apiVersion)
-		request.Header.Set("Content-Type", "application/json")
-		response, err := s.opts.HTTPClient.Do(request)
-		s.last = time.Now()
-		if err != nil {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			failure = fmt.Errorf("call notion: %w", err)
-			if err := s.opts.Sleep(ctx, backoff(attempt)); err != nil {
-				return err
-			}
-			continue
-		}
-		raw, _ := io.ReadAll(io.LimitReader(response.Body, 8<<20))
-		response.Body.Close()
-		if response.StatusCode/100 == 2 {
-			if out == nil {
-				return nil
-			}
-			return json.Unmarshal(raw, out)
-		}
-		failure = apiError(response.StatusCode, raw)
-		if !retryable(response.StatusCode) {
-			return failure
-		}
-		wait := backoff(attempt)
-		if seconds, err := strconv.Atoi(response.Header.Get("Retry-After")); err == nil && seconds >= 0 {
-			wait = min(time.Duration(seconds)*time.Second, 10*time.Second)
-		}
-		if attempt < s.opts.Attempts {
-			if err := s.opts.Sleep(ctx, wait); err != nil {
-				return err
-			}
-		}
-	}
-	return failure
-}
-
-func retryable(status int) bool {
-	return status == http.StatusTooManyRequests || status == 529 || status >= 500
-}
-
-func backoff(attempt int) time.Duration {
-	return time.Duration(1<<(attempt-1)) * 500 * time.Millisecond
-}
-
-// apiError names what Notion said (its code and message) and never echoes the request, which
-// holds student text.
-func apiError(status int, raw []byte) error {
-	var body struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	}
-	_ = json.Unmarshal(raw, &body)
-	message := body.Message
-	if len(message) > 200 {
-		message = message[:200]
-	}
-	return fmt.Errorf("notion answered %d (%s): %s", status, body.Code, message)
 }
 
 func text(value string) []any {
