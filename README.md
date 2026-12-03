@@ -218,7 +218,7 @@ npm run dashboard                                    # .data/exports/insights.js
 npm run dashboard -- -data /ruta/a/data -out /ruta/salida
 ```
 
-`npm run dashboard` (antes `synthesize`, que sigue valiendo) lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
+`npm run dashboard` (antes `synthesize`, que sigue valiendo) imprime la ruta del HTML y, en una terminal, lo abre en el navegador. Lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
 ejecutarse sin una clave real**: la prosa del dashboard la tiene que escribir un modelo de verdad, nunca el modelo
 falso de desarrollo. Sin npm: `cd server && LLM_API_KEY=sk-... go run ./cmd/synthesize`.
 

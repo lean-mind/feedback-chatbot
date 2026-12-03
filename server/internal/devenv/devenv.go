@@ -6,6 +6,7 @@ package devenv
 import (
 	"bufio"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -155,4 +156,31 @@ func RequireRealModel(lookup func(string) (string, bool), dotenv map[string]stri
 		return errors.New("this command needs a real language model: run `npm run setup` and choose the real model, or set LLM_API_KEY in .env or in your terminal")
 	}
 	return nil
+}
+
+// DashboardPath is where cmd/synthesize writes dashboard.html for these arguments: -out, or
+// <data>/exports, where data is -data, then DATA_DIR (dataDirEnv), then .data. Relative paths are
+// relative to serverDir, the folder the command runs in.
+func DashboardPath(args []string, dataDirEnv, serverDir string) string {
+	flags := flag.NewFlagSet("synthesize", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	data := flags.String("data", "", "")
+	out := flags.String("out", "", "")
+	_ = flags.Parse(args)
+
+	dataDir := *data
+	if dataDir == "" {
+		dataDir = dataDirEnv
+	}
+	if dataDir == "" {
+		dataDir = ".data"
+	}
+	outDir := *out
+	if outDir == "" {
+		outDir = filepath.Join(dataDir, "exports")
+	}
+	if !filepath.IsAbs(outDir) {
+		outDir = filepath.Join(serverDir, outDir)
+	}
+	return filepath.Join(outDir, "dashboard.html")
 }

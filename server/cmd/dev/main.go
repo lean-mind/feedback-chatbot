@@ -62,8 +62,41 @@ func synthesize() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	serverDir := filepath.Join(root, "server")
 	args := append([]string{"run", "./cmd/synthesize"}, os.Args[2:]...)
-	return runOnce(ctx, filepath.Join(root, "server"), settings, "go", args...)
+	if err := runOnce(ctx, serverDir, settings, "go", args...); err != nil {
+		return err
+	}
+
+	dataDir, _ := lookupEnv("DATA_DIR")
+	if dataDir == "" {
+		dataDir = settings["DATA_DIR"]
+	}
+	page := devenv.DashboardPath(os.Args[2:], dataDir, serverDir)
+	if _, err := os.Stat(page); err != nil {
+		return nil
+	}
+	fmt.Printf("\nDashboard ready: %s\n", page)
+	if info, err := os.Stdout.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
+		if err := openInBrowser(page); err != nil {
+			fmt.Println("Could not open it automatically; open the file above in your browser.")
+		}
+	}
+	return nil
+}
+
+// openInBrowser asks the system to open a file with its default program, without waiting for it.
+func openInBrowser(path string) error {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", path)
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", path)
+	default:
+		cmd = exec.Command("xdg-open", path)
+	}
+	return cmd.Start()
 }
 
 // setup asks which model to use. Without a terminal (CI, a pipe) there is nobody to ask, so it
