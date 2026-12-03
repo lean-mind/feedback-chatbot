@@ -62,16 +62,26 @@ func LoadDotEnv(dir string, lookup func(string) (string, bool)) map[string]strin
 	return values
 }
 
-// FreePort returns the first port from start (up to 50 above it) that can be listened on.
+// FreePort returns the first port from start (up to 50 above it) that nobody listens on. The server
+// listens on every interface and Vite on the loopback one, so a port is free only when both work:
+// on some systems the loopback bind succeeds even while another process holds the port on all
+// interfaces.
 func FreePort(start int) (int, error) {
 	for port := start; port <= start+50; port++ {
-		listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
-		if err == nil {
-			_ = listener.Close()
+		if canListen(":"+strconv.Itoa(port)) && canListen("127.0.0.1:"+strconv.Itoa(port)) {
 			return port, nil
 		}
 	}
 	return 0, fmt.Errorf("no free port between %d and %d", start, start+50)
+}
+
+func canListen(address string) bool {
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return false
+	}
+	_ = listener.Close()
+	return true
 }
 
 // Plan is what the development command decided: where everything runs.

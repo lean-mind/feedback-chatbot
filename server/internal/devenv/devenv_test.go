@@ -130,3 +130,22 @@ func TestFindRoot(t *testing.T) {
 		t.Fatal("outside the repository there is no root")
 	}
 }
+
+// The server listens on every interface (":PORT"); a port held that way must count as busy even
+// though binding the loopback address alone may succeed on some systems.
+func TestFreePortSkipsPortsHeldOnAllInterfaces(t *testing.T) {
+	busy, err := net.Listen("tcp", ":0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
+	start := busy.Addr().(*net.TCPAddr).Port
+
+	got, err := FreePort(start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got == start {
+		t.Fatalf("FreePort returned the port %d held on all interfaces", start)
+	}
+}
