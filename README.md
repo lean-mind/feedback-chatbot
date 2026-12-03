@@ -229,34 +229,80 @@ falso de desarrollo. Sin npm: `cd server && LLM_API_KEY=sk-... go run ./cmd/synt
 - Usa las mismas variables `LLM_*` que el servidor. Cada ejecución sustituye los ficheros
   anteriores (permisos `0640`).
 
-**Siguientes fases.** `reports.jsonl` y `events.jsonl` sirven para las primeras pruebas, con una
-sola instancia. Después:
+## Dónde se guardan los datos
 
-1. **Postgres:** implementar `feedback.ReportStore` y `feedback.EventStore` con tablas
-   `conversations`, `reports` (_upsert_ por `conversation_id`), `report_items` (una fila por
-   elemento con su tema) y `events`.
-2. **Dashboard:** Metabase sobre Postgres, con satisfacción y sentimiento por curso y módulo,
-   temas más repetidos y el embudo de uso.
-3. **Síntesis:** un proceso periódico que resuma con el LLM, por curso, qué esperaba la gente y
-   qué acabó encontrando.
+El dominio solo conoce dos puertos, `feedback.ReportStore` (informes) y `feedback.EventStore` (eventos de uso). Qué hay detrás se elige con variables de entorno, sin tocar código:
+
+| Variable        | Valores                  | Por defecto | Qué guarda                                            |
+| --------------- | ------------------------ | ----------- | ----------------------------------------------------- |
+| `REPORTS_STORE` | `jsonl`, `csv`, `notion` | `jsonl`     | Un informe por conversación                           |
+| `EVENTS_STORE`  | `jsonl`, `csv`           | `jsonl`     | Eventos de uso (invitación vista, chat abierto, etc.) |
+
+| Adaptador | Dónde queda                                 | Para qué                                                                                                                                              |
+| --------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `jsonl`   | `DATA_DIR/reports.jsonl` y `events.jsonl`   | Lo de siempre: lo más robusto, una línea mala no afecta a las demás. Es el valor por defecto.                                                         |
+| `csv`     | `DATA_DIR/reports.csv` y `events.csv`       | Abrir los datos en Excel o en una herramienta de BI. Una fila legible por conversación, más una columna `data` con el informe completo; no la edites. |
+| `notion`  | Una base de datos de Notion (solo informes) | Que el equipo vea y filtre el feedback en Notion. Los eventos no pueden ir a Notion (son muchos y Notion admite unas 3 peticiones por segundo).       |
+
+Cualquier combinación vale: por ejemplo informes en Notion y eventos en `jsonl`. Los adaptadores `jsonl` y `csv` usan `DATA_DIR`, que debe poder escribirse. Quien ya tenía el servidor desplegado no cambia nada: sin estas variables sigue usando `jsonl`.
+
+`npm run export`, `npm run dashboard` y el propio servidor leen los datos del adaptador elegido, así que cambiar `REPORTS_STORE` cambia también de dónde salen el dashboard y los CSV exportados. Los datos **no se migran** de un adaptador a otro.
+
+### Notion
+
+1. Crea una integración en [notion.so/profile/integrations](https://www.notion.so/profile/integrations) y copia su token (`NOTION_TOKEN`). Una integración **solo para esto**, con acceso solo a esa base de datos.
+2. Crea una base de datos (tabla) con estas columnas, con **estos nombres y tipos exactos**. La columna de título (`Name`, por defecto) puede llamarse como quieras: guarda el id de la conversación.
+
+   | Columna                                                                | Tipo   |
+   | ---------------------------------------------------------------------- | ------ |
+   | `Course ID`, `Course`, `Module`, `Summary`, `Data`                     | Text   |
+   | `Expectations`, `Concerns`, `Highlights`, `Pain points`, `Suggestions` | Text   |
+   | `Moment`, `Experience level`, `Sentiment`                              | Select |
+   | `Satisfaction`                                                         | Number |
+   | `Received at`                                                          | Date   |
+
+3. En la base de datos, añade tu integración como conexión (menú `···` → _Connections_).
+4. Copia el id de la base de datos: los 32 caracteres hexadecimales de su URL (`NOTION_REPORTS_DATABASE_ID`; vale con o sin guiones).
+5. Arranca con `REPORTS_STORE=notion`, `NOTION_TOKEN=…` y `NOTION_REPORTS_DATABASE_ID=…`.
+
+Al arrancar, el servidor lee la base de datos y **no arranca** si falta una columna o tiene otro tipo: lista todas las que fallan. La columna `Data` guarda el informe completo en JSON (la lectura se fía de ella, no de las columnas legibles): no la borres ni la edites.
+
+Lo que conviene saber:
+
+- **Privacidad:** el texto de los alumnos y su `learnerId` salen de tu servidor hacia Notion, un tercero. Revisa el contrato de tratamiento de datos de tu organización antes de activarlo.
+- **Latencia y fallos:** guardar el informe se hace dentro de la petición del chat. Con Notion tarda más (unos cientos de milisegundos) y Notion limita las peticiones. El adaptador reintenta con espera cuando Notion responde 429 o 5xx, hasta 4 veces; si aun así falla, el guardado falla como con cualquier otro almacén.
+- **Versión de la API:** usa `Notion-Version: 2022-06-28`. Notion ha publicado `2025-09-03` (bases de datos y _data sources_ separadas) y marca como obsoletos los endpoints por `database_id` en esa versión, pero los mantiene documentados para `2022-06-28`.
+- `NOTION_API_URL` (opcional) cambia la dirección de la API; debe ser `https://` (o `http://127.0.0.1` / `http://localhost` para pruebas). El token se envía a esa dirección.
+- Este adaptador está probado contra un doble de la API de Notion que impone los límites reales (2000 caracteres por texto, 100 elementos por lista, tipos por columna), no contra un espacio de trabajo real.
+
+### Añadir otro adaptador
+
+1. Implementa `feedback.ReportStore` (y, si procede, `feedback.EventStore`) en `internal/storage/<nombre>`; no importes otros adaptadores.
+2. Haz que su test llame a `storagetest.RunReportStore` / `storagetest.RunEventStore`: es el contrato que cualquier adaptador debe pasar (un informe guardado otra vez sustituye al anterior y conserva su posición, filtro por curso, lista vacía no nula, todos los campos intactos, concurrencia).
+3. Añade el nombre en `internal/config` (`reportStores` / `eventStores`) y su `case` en `internal/composition`.
 
 ## Configuración
 
-| Variable                      | Por defecto                                                | Descripción                                                                                                                                       |
-| ----------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LLM_API_KEY`                 | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                                |
-| `ALLOWED_ORIGINS`             | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web.               |
-| `LLM_PROVIDER`                | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                                      |
-| `LLM_MODEL`                   | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                               |
-| `LLM_BASE_URL`                | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                                      |
-| `ADMIN_TOKEN`                 | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                                          |
-| `EVENT_RATE_LIMIT_PER_MINUTE` | `60`                                                       | Eventos de uso por IP y minuto, aparte del límite del chat. `0` lo desactiva.                                                                     |
-| `RATE_LIMIT_PER_MINUTE`       | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                                             |
-| `TRUST_PROXY`                 | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                                |
-| `DATA_DIR`                    | `/data`                                                    | Dónde se escriben `reports.jsonl` y `events.jsonl`. Monta aquí un volumen persistente. Si no se puede escribir, el servidor no arranca y lo dice. |
-| `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                                       |
-| `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                                |
-| `HOST`                        | vacío (todas)                                              | Dirección de escucha. `npm run dev` la fija a `127.0.0.1`; en producción déjala vacía.                                                            |
+| Variable                      | Por defecto                                                | Descripción                                                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LLM_API_KEY`                 | — (obligatoria)                                            | API key del proveedor. Solo en tiempo de ejecución: nunca la expongas en el build.                                                                         |
+| `ALLOWED_ORIGINS`             | — (obligatoria)                                            | Orígenes de los cursos separados por comas, p. ej. `https://curso.leanmind.es,https://labs.leanmind.es`. `*` permite cualquier web.                        |
+| `LLM_PROVIDER`                | `deepseek`                                                 | `deepseek` (API de DeepSeek) u `openrouter`.                                                                                                               |
+| `LLM_MODEL`                   | `deepseek-flash` (`deepseek/deepseek-chat` con OpenRouter) | Modelo del proveedor. Debe admitir salida JSON (`response_format`).                                                                                        |
+| `LLM_BASE_URL`                | la del proveedor                                           | Solo para apuntar a otra URL compatible con OpenAI (un proxy, otra región…).                                                                               |
+| `ADMIN_TOKEN`                 | vacío                                                      | Activa el endpoint de informes. Usa un valor largo y aleatorio (`openssl rand -hex 32`).                                                                   |
+| `EVENT_RATE_LIMIT_PER_MINUTE` | `60`                                                       | Eventos de uso por IP y minuto, aparte del límite del chat. `0` lo desactiva.                                                                              |
+| `RATE_LIMIT_PER_MINUTE`       | `20`                                                       | Peticiones de chat por IP y minuto. `0` lo desactiva.                                                                                                      |
+| `TRUST_PROXY`                 | `false` (`true` en la imagen)                              | Toma la IP del cliente de la última entrada de `X-Forwarded-For`. Solo detrás de un proxy inverso.                                                         |
+| `DATA_DIR`                    | `/data`                                                    | Dónde escriben sus ficheros los adaptadores `jsonl` y `csv`. Monta aquí un volumen persistente. Si no se puede escribir, el servidor no arranca y lo dice. |
+| `REPORTS_STORE`               | `jsonl`                                                    | Adaptador de los informes: `jsonl`, `csv` o `notion`. Ver «Dónde se guardan los datos».                                                                    |
+| `EVENTS_STORE`                | `jsonl`                                                    | Adaptador de los eventos de uso: `jsonl` o `csv`.                                                                                                          |
+| `NOTION_TOKEN`                | —                                                          | Obligatoria con `REPORTS_STORE=notion`. Token de la integración. Solo en tiempo de ejecución: nunca en el código ni en los logs.                           |
+| `NOTION_REPORTS_DATABASE_ID`  | —                                                          | Obligatoria con `REPORTS_STORE=notion`. Los 32 caracteres hexadecimales del id de la base de datos.                                                        |
+| `NOTION_API_URL`              | `https://api.notion.com`                                   | Solo para pruebas o un proxy. Debe ser `https://` (o `http://127.0.0.1`).                                                                                  |
+| `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                                                |
+| `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                                         |
+| `HOST`                        | vacío (todas)                                              | Dirección de escucha. `npm run dev` la fija a `127.0.0.1`; en producción déjala vacía.                                                                     |
 
 ### Proveedor del modelo
 
@@ -339,7 +385,11 @@ cmd/seed/             rellena una carpeta de datos con feedback inventado de 3 c
 cmd/export/           vuelca los .jsonl a CSV sin servidor (go run ./cmd/export)
 internal/feedback/    dominio: conversación, prompt, temas, eventos de uso, lectura de la respuesta del modelo, servicio y puertos
 internal/llm/         adaptador LanguageModel: API compatible con OpenAI (DeepSeek, OpenRouter)
-internal/storage/     adaptadores ReportStore y EventStore (ficheros JSON Lines)
+internal/storage/     adaptador JSON Lines de ReportStore y EventStore (el de por defecto)
+internal/storage/csvfile/   adaptador CSV legible en hojas de cálculo
+internal/storage/notion/    adaptador de informes en Notion (solo net/http)
+internal/storage/storagetest/ el contrato que todo adaptador de almacén debe pasar
+internal/composition/ elige y construye los adaptadores según la configuración
 internal/export/      exportación CSV de informes y eventos
 internal/insights/    cifras por curso y síntesis con el modelo (dominio del dashboard)
 internal/dashboard/   página HTML autocontenida del dashboard

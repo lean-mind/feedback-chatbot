@@ -890,7 +890,10 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
         <p>
           Hexagonal: el dominio (<code>internal/feedback</code>) define las reglas y dos puertos;
           los adaptadores los implementan. Cambiar de proveedor de LLM o de almacenamiento es
-          escribir otro adaptador, sin tocar el dominio.
+          escribir otro adaptador, sin tocar el dominio. El almacén se elige por configuración
+          (<code>REPORTS_STORE</code> y <code>EVENTS_STORE</code>: <code>jsonl</code>,
+          <code>csv</code> o <code>notion</code> para los informes) y todos pasan la misma prueba de
+          contrato.
         </p>
         <figure>
           <svg class="diagram" viewBox="0 0 900 330" role="img" aria-labelledby="d4-title d4-desc">
@@ -936,7 +939,7 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
             <rect class="box" x="690" y="180" width="200" height="80" rx="10" />
             <text x="790" y="210" text-anchor="middle">internal/reports</text>
             <text class="small" x="790" y="232" text-anchor="middle">
-              implementa ReportStore (JSONL)
+              ReportStore: JSONL · CSV · Notion
             </text>
 
             <rect class="box server" x="300" y="270" width="300" height="50" rx="10" />
@@ -1001,8 +1004,9 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" -o eventos.csv \
               <tr>
                 <td>JSON Lines en un volumen</td>
                 <td>
-                  Lo más simple para un PoC con una instancia. Se cambia por una base de datos
-                  implementando <code>ReportStore</code>.
+                  Lo más simple y robusto con una instancia: es el valor por defecto. Se puede
+                  cambiar a CSV o a Notion con una variable de entorno, o escribir otro adaptador
+                  que implemente <code>ReportStore</code> y pase el contrato.
                 </td>
               </tr>
             </tbody>
