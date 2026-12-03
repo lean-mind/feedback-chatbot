@@ -348,6 +348,12 @@ describe('SirviFeedback', () => {
 describe('SirviFeedback keyboard and screen reader behaviour', () => {
   const input = () => screen.getByLabelText('Tu mensaje para Sirvi') as HTMLTextAreaElement
 
+  /**
+   * Vue ignores a DOM event stamped in the same millisecond its listener was attached, which a
+   * real person never triggers but a test that acts right after mounting the panel does.
+   */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+
   it('moves the focus into the text box when the chat opens', async () => {
     render(SirviFeedback, { props: course })
     await fireEvent.click(screen.getByRole('button', { name: openLabel }))
@@ -361,6 +367,7 @@ describe('SirviFeedback keyboard and screen reader behaviour', () => {
     const launcher = screen.getByRole('button', { name: openLabel })
     await fireEvent.click(launcher)
     await nextTick()
+    await settle()
 
     await fireEvent.keyDown(input(), { key: 'Escape' })
     await nextTick()
@@ -374,6 +381,7 @@ describe('SirviFeedback keyboard and screen reader behaviour', () => {
     const launcher = screen.getByRole('button', { name: openLabel })
     await fireEvent.click(launcher)
     await nextTick()
+    await settle()
 
     await fireEvent.click(screen.getByRole('button', { name: 'Cerrar el chat de feedback' }))
     await nextTick()
@@ -394,6 +402,7 @@ describe('SirviFeedback keyboard and screen reader behaviour', () => {
     const fetchMock = replyWith({ reply: 'Hola', feedback: null, conversationComplete: false })
     render(SirviFeedback, { props: course })
     await fireEvent.click(screen.getByRole('button', { name: openLabel }))
+    await settle()
     await fireEvent.update(input(), 'こんにちは')
 
     await fireEvent.keyDown(input(), { key: 'Enter', isComposing: true })
