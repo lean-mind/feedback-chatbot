@@ -244,7 +244,7 @@ func Populate(ctx context.Context, dir string, now time.Time, seed uint64) (Summ
 	for _, path := range []string{reportsPath, eventsPath} {
 		if info, err := os.Stat(path); err == nil && info.Size() > 0 {
 			if !isUntouchedSample(dir) {
-				return Summary{}, fmt.Errorf("%s already has data, and sample data is never mixed with it.\nUse another folder: `npm run seed -- -data .data/demo` (with make: `make seed ARGS=\"-data .data/demo\"`), then `npm run synthesize -- -data .data/demo` or `npm run export -- -data .data/demo`", path)
+				return Summary{}, fmt.Errorf("%s already has data, and sample data is never mixed with it.\nUse another folder: `npm run seed -- -data .data/demo` (with make: `make seed ARGS=\"-data .data/demo\"`), then `npm run dashboard -- -data .data/demo` or `npm run export -- -data .data/demo`", path)
 			}
 			replaced = true
 		}

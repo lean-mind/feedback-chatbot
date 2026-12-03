@@ -214,11 +214,11 @@ y pide al modelo un resumen de qué mejorar y qué funciona. Escribe `insights.j
 `dashboard.html` autocontenido (se abre con doble clic, sin servidor; un botón arriba cambia entre tema oscuro y claro y recuerda la elección) en `.data/exports/`:
 
 ```bash
-npm run synthesize                                   # .data/exports/insights.json y dashboard.html
-npm run synthesize -- -data /ruta/a/data -out /ruta/salida
+npm run dashboard                                    # .data/exports/insights.json y dashboard.html
+npm run dashboard -- -data /ruta/a/data -out /ruta/salida
 ```
 
-`npm run synthesize` lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
+`npm run dashboard` (antes `synthesize`, que sigue valiendo) lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
 ejecutarse sin una clave real**: la prosa del dashboard la tiene que escribir un modelo de verdad, nunca el modelo
 falso de desarrollo. Sin npm: `cd server && LLM_API_KEY=sk-... go run ./cmd/synthesize`.
 
@@ -313,7 +313,7 @@ npm run check        # go vet, go test, formato, tipos y tests del widget
 npm run check:race   # go test -race (en Windows necesita un compilador de C)
 npm run seed         # datos de ejemplo (3 cursos) en server/.data; repite sin problema sobre datos de ejemplo que nadie ha tocado, y se niega si hay otros: npm run seed -- -data .data/demo
 npm run export       # CSV de informes y eventos
-npm run synthesize   # insights.json y dashboard.html
+npm run dashboard    # genera dashboard.html (necesita un modelo real)
 ```
 
 En Unix, `make` a secas lista los comandos agrupados por categoría y qué hace cada uno; `make setup`, `make dev`, `make check`… son atajos a los mismos scripts de `npm`.
