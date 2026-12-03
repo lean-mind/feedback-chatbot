@@ -97,19 +97,19 @@ sirvi-feedback {
 
 ## API
 
-| Método | Ruta                                  | Descripción                                                                                                                             |
-| ------ | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/api/feedback/chat`                  | `{ context, messages }` → `{ reply, feedback, conversationComplete }`. CORS limitado a `ALLOWED_ORIGINS` y límite de peticiones por IP. |
-| `POST` | `/api/feedback/events`                | Evento de uso del widget: `{ type, courseId, learnerId, moment, moduleId?, conversationId? }` → `204`. CORS y límite propio por IP.     |
-| `GET`  | `/api/feedback/reports?courseId=`     | Informes (el último de cada conversación) en JSON. Requiere `Authorization: Bearer $ADMIN_TOKEN`; sin `ADMIN_TOKEN` no existe.          |
-| `GET`  | `/api/feedback/reports.csv?courseId=` | Los mismos informes en CSV, una fila por elemento. Mismo token.                                                                         |
-| `GET`  | `/api/feedback/events?courseId=`      | Eventos de uso en JSON. Mismo token.                                                                                                    |
-| `GET`  | `/api/feedback/events.csv?courseId=`  | Eventos de uso en CSV. Mismo token.                                                                                                     |
-| `GET`  | `/healthz`                            | Estado del servicio: `{"status":"ok"}`.                                                                                                 |
-| `GET`  | `/widget/sirvi-feedback.js`           | Bundle del widget.                                                                                                                      |
+| Método | Ruta                                  | Descripción                                                                                                                                                                                                        |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST` | `/api/feedback/chat`                  | `{ context, messages }` → `{ reply, feedback, conversationComplete }`. CORS limitado a `ALLOWED_ORIGINS` y límite de peticiones por IP.                                                                            |
+| `POST` | `/api/feedback/events`                | Evento de uso del widget: `{ type, courseId, learnerId, moment, moduleId?, conversationId? }` → `204`. CORS y límite propio por IP.                                                                                |
+| `GET`  | `/api/feedback/reports?courseId=`     | Informes (el último de cada conversación) en JSON. Requiere `Authorization: Bearer $ADMIN_TOKEN` (un token sin `Bearer` se rechaza; las respuestas llevan `Cache-Control: no-store`); sin `ADMIN_TOKEN` no existe. |
+| `GET`  | `/api/feedback/reports.csv?courseId=` | Los mismos informes en CSV, una fila por elemento. Mismo token.                                                                                                                                                    |
+| `GET`  | `/api/feedback/events?courseId=`      | Eventos de uso en JSON. Mismo token.                                                                                                                                                                               |
+| `GET`  | `/api/feedback/events.csv?courseId=`  | Eventos de uso en CSV. Mismo token.                                                                                                                                                                                |
+| `GET`  | `/healthz`                            | Estado del servicio: `{"status":"ok"}`.                                                                                                                                                                            |
+| `GET`  | `/widget/sirvi-feedback.js`           | Bundle del widget.                                                                                                                                                                                                 |
 
 Errores del chat: `400 invalid-request`, `403 origin-not-allowed`, `413 request-too-large`,
-`429 rate-limited`, `502 upstream` (key no válida, sin saldo o ID de modelo incorrecto) y
+`429 rate-limited` (con la cabecera `Retry-After`, en segundos), `502 upstream` (key no válida, sin saldo o ID de modelo incorrecto) y
 `502 invalid-model-output` (el modelo no respondió con el JSON esperado ni tras un reintento).
 
 Descargar los CSV de un servidor en marcha (necesita que arrancara con `ADMIN_TOKEN`; sin él,
@@ -272,8 +272,11 @@ A tener en cuenta:
 
 - El límite de peticiones es **por IP**: en un aula o una oficina todos los alumnos comparten
   IP y pueden agotarlo. Ajusta `RATE_LIMIT_PER_MINUTE` según el uso real.
-- `POST /api/feedback/events` no lleva autenticación (lo llama el navegador), así que quien
-  conozca la URL puede falsear cifras del embudo. Los informes y las notas no se ven afectados.
+- `POST /api/feedback/events` no lleva autenticación, y no puede llevarla: lo llama el navegador
+  del alumno y cualquier secreto que viajara en el widget sería público. Quien conozca la URL
+  puede falsear `invitation-shown`, `invitation-dismissed` y `chat-opened`, limitado por IP.
+  `conversation-started` y `conversation-completed` los registra el servidor, y los informes y
+  las notas no se ven afectados: trata esas tres cifras del embudo como orientativas.
 - `reports.jsonl` sirve para una sola instancia. Antes de tener varias réplicas, pasa el
   almacenamiento a una base de datos (implementando `feedback.ReportStore`).
 - Si hay Cloudflare u otro proxy delante de Coolify, la última entrada de `X-Forwarded-For` es

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -223,6 +224,58 @@ func TestReports(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAdminTokenMustUseTheBearerScheme(t *testing.T) {
+	tests := []struct {
+		name, header string
+		want         int
+	}{
+		{"bearer", "Bearer admin-secret", http.StatusOK},
+		{"scheme is case-insensitive", "bearer admin-secret", http.StatusOK},
+		{"bare token without a scheme", "admin-secret", http.StatusUnauthorized},
+		{"another scheme", "Basic admin-secret", http.StatusUnauthorized},
+		{"extra space before the token", "Bearer  admin-secret", http.StatusUnauthorized},
+		{"scheme only", "Bearer", http.StatusUnauthorized},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := newTestHandler(&fakeService{}, nil)
+			request := httptest.NewRequest(http.MethodGet, "/api/feedback/reports", nil)
+			request.Header.Set("Authorization", tt.header)
+			if code := serve(handler, request).Code; code != tt.want {
+				t.Fatalf("Authorization %q = %d, want %d", tt.header, code, tt.want)
+			}
+		})
+	}
+}
+
+func TestAdminResponsesAreNeverCached(t *testing.T) {
+	for _, path := range []string{"/api/feedback/reports", "/api/feedback/reports.csv", "/api/feedback/events", "/api/feedback/events.csv"} {
+		for _, token := range []string{"Bearer admin-secret", "Bearer wrong"} {
+			handler := newTestHandler(&fakeService{}, nil)
+			request := httptest.NewRequest(http.MethodGet, path, nil)
+			request.Header.Set("Authorization", token)
+			response := serve(handler, request)
+			if got := response.Header().Get("Cache-Control"); got != "no-store" {
+				t.Errorf("%s with %q (status %d): Cache-Control = %q, want no-store", path, token, response.Code, got)
+			}
+		}
+	}
+}
+
+func TestRateLimitedAnswersSayWhenToRetry(t *testing.T) {
+	handler := newTestHandler(&fakeService{}, func(o *Options) { o.RateLimitPerMinute = 1 })
+	serve(handler, chatRequest(validBody, ""))
+	response := serve(handler, chatRequest(validBody, ""))
+
+	if response.Code != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429", response.Code)
+	}
+	seconds, err := strconv.Atoi(response.Header().Get("Retry-After"))
+	if err != nil || seconds < 1 || seconds > 60 {
+		t.Fatalf("Retry-After = %q, want whole seconds between 1 and 60", response.Header().Get("Retry-After"))
 	}
 }
 

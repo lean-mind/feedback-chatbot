@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -86,7 +87,7 @@ func NewHandler(service Service, options Options) http.Handler {
 
 func (h *handler) chat(w http.ResponseWriter, r *http.Request) {
 	if !h.limiter.allow(h.clientIP(r)) {
-		writeError(w, http.StatusTooManyRequests, "rate-limited")
+		writeRateLimited(w, h.limiter)
 		return
 	}
 
@@ -121,7 +122,7 @@ func (h *handler) chat(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) recordEvent(w http.ResponseWriter, r *http.Request) {
 	if !h.eventLimiter.allow(h.clientIP(r)) {
-		writeError(w, http.StatusTooManyRequests, "rate-limited")
+		writeRateLimited(w, h.eventLimiter)
 		return
 	}
 	var event feedback.Event
@@ -199,12 +200,14 @@ func (h *handler) listReports(w http.ResponseWriter, r *http.Request) ([]feedbac
 // withAdmin protects the export endpoints with the admin token. Without one they do not exist.
 func (h *handler) withAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		// Student feedback must never sit in a browser or proxy cache, answer or not.
+		w.Header().Set("Cache-Control", "no-store")
 		if h.options.AdminToken == "" {
 			http.NotFound(w, r)
 			return
 		}
-		token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if subtle.ConstantTimeCompare([]byte(token), []byte(h.options.AdminToken)) != 1 {
+		token, ok := bearerToken(r.Header.Get("Authorization"))
+		if !ok || subtle.ConstantTimeCompare([]byte(token), []byte(h.options.AdminToken)) != 1 {
 			writeError(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}
@@ -270,6 +273,21 @@ func widgetAssets(dir string) http.Handler {
 		w.Header().Set("Cache-Control", "public, max-age=300")
 		files.ServeHTTP(w, r)
 	})
+}
+
+// bearerToken reads "Authorization: Bearer <token>". The scheme is case-insensitive (RFC 7235);
+// a bare token without a scheme is not accepted.
+func bearerToken(header string) (string, bool) {
+	scheme, token, found := strings.Cut(header, " ")
+	if !found || !strings.EqualFold(scheme, "Bearer") {
+		return "", false
+	}
+	return token, true
+}
+
+func writeRateLimited(w http.ResponseWriter, limiter *rateLimiter) {
+	w.Header().Set("Retry-After", strconv.Itoa(limiter.retryAfter()))
+	writeError(w, http.StatusTooManyRequests, "rate-limited")
 }
 
 func securityHeaders(next http.Handler) http.Handler {

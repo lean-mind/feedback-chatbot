@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"math"
 	"sync"
 	"time"
 )
@@ -17,6 +18,15 @@ type rateLimiter struct {
 
 func newRateLimiter(limit int, now func() time.Time) *rateLimiter {
 	return &rateLimiter{limit: limit, now: now, counter: map[string]int{}}
+}
+
+// retryAfter is the number of whole seconds until the current window ends and the count resets.
+func (l *rateLimiter) retryAfter() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	end := now.Truncate(time.Minute).Add(time.Minute)
+	return max(1, int(math.Ceil(end.Sub(now).Seconds())))
 }
 
 func (l *rateLimiter) allow(key string) bool {
