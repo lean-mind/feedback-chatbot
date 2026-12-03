@@ -311,6 +311,8 @@ npm run export       # CSV de informes y eventos
 npm run synthesize   # insights.json y dashboard.html
 ```
 
+En Unix también vale `make setup`, `make dev`, `make check` y `make check-race`: son atajos a los mismos scripts de `npm`.
+
 `npm run dev` ejecuta `server/cmd/dev`: busca puertos libres (desde 8080 y 5180), compila el servidor y
 el widget, arranca todo con valores de desarrollo (`ADMIN_TOKEN=dev-token`, datos en `server/.data`) y
 los para a la vez con `Ctrl+C`. Lee un `.env` opcional de la raíz (ver `.env.example`); lo que ya tengas
