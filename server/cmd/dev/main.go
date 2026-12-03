@@ -22,10 +22,32 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	command := run
+	if len(os.Args) > 1 && os.Args[1] == "setup" {
+		command = setup
+	}
+	if err := command(); err != nil {
 		fmt.Fprintln(os.Stderr, "dev:", err)
 		os.Exit(1)
 	}
+}
+
+// setup asks which model to use. Without a terminal (CI, a pipe) there is nobody to ask, so it
+// keeps the fake model and says how to change it.
+func setup() error {
+	workDir, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	root, err := devenv.FindRoot(workDir)
+	if err != nil {
+		return err
+	}
+	if info, err := os.Stdin.Stat(); err != nil || info.Mode()&os.ModeCharDevice == 0 {
+		fmt.Println("No terminal to ask on: using the fake model. Copy .env.example to .env to use a real one.")
+		return nil
+	}
+	return devenv.ConfigureModel(os.Stdin, os.Stdout, root)
 }
 
 func run() error {

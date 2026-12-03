@@ -4,6 +4,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -157,5 +158,92 @@ func TestServerEnvListensOnLoopbackOnlyUnlessAsked(t *testing.T) {
 	}
 	if got := ServerEnv(plan, map[string]string{"HOST": "0.0.0.0"})["HOST"]; got != "0.0.0.0" {
 		t.Errorf("an explicit HOST must win, got %q", got)
+	}
+}
+
+func configure(t *testing.T, input string, existingEnv string) (string, string, error) {
+	t.Helper()
+	root := t.TempDir()
+	if existingEnv != "" {
+		if err := os.WriteFile(filepath.Join(root, ".env"), []byte(existingEnv), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var out strings.Builder
+	err := ConfigureModel(strings.NewReader(input), &out, root)
+	written, _ := os.ReadFile(filepath.Join(root, ".env"))
+	return string(written), out.String(), err
+}
+
+func TestConfigureModelFakeWritesNothing(t *testing.T) {
+	written, out, err := configure(t, "1\n", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if written != "" {
+		t.Errorf("the fake model needs no .env, got %q", written)
+	}
+	if !strings.Contains(out, "fake") {
+		t.Errorf("the prompt should explain the fake option: %q", out)
+	}
+}
+
+func TestConfigureModelRealSavesTheKeyPrivately(t *testing.T) {
+	root := t.TempDir()
+	var out strings.Builder
+	if err := ConfigureModel(strings.NewReader("2\n1\n  sk-abc  \n"), &out, root); err != nil {
+		t.Fatal(err)
+	}
+	written, _ := os.ReadFile(filepath.Join(root, ".env"))
+	if !strings.Contains(string(written), "LLM_API_KEY=sk-abc\n") {
+		t.Errorf(".env = %q, want the trimmed key", written)
+	}
+	if strings.Contains(string(written), "LLM_PROVIDER") {
+		t.Errorf("deepseek is the default and needs no LLM_PROVIDER: %q", written)
+	}
+	if info, _ := os.Stat(filepath.Join(root, ".env")); runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Errorf("mode = %v, want 0600: it holds a secret", info.Mode().Perm())
+	}
+	if strings.Contains(out.String(), "sk-abc") {
+		t.Errorf("the key must not be echoed back: %q", out.String())
+	}
+}
+
+func TestConfigureModelOtherProvider(t *testing.T) {
+	written, _, err := configure(t, "2\n2\nsk-or\n", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(written, "LLM_PROVIDER=openrouter\n") || !strings.Contains(written, "LLM_API_KEY=sk-or\n") {
+		t.Errorf(".env = %q", written)
+	}
+}
+
+func TestConfigureModelAsksAgainOnInvalidAnswers(t *testing.T) {
+	written, _, err := configure(t, "x\n3\n2\n\n1\nhas space\nsk-ok\n", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(written, "LLM_API_KEY=sk-ok\n") {
+		t.Errorf(".env = %q", written)
+	}
+}
+
+func TestConfigureModelKeepsAnExistingEnv(t *testing.T) {
+	written, out, err := configure(t, "", "LLM_API_KEY=mine\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if written != "LLM_API_KEY=mine\n" {
+		t.Errorf("an existing .env must not be touched: %q", written)
+	}
+	if !strings.Contains(out, ".env") {
+		t.Errorf("should say it kept the file: %q", out)
+	}
+}
+
+func TestConfigureModelStopsWhenInputEnds(t *testing.T) {
+	if _, _, err := configure(t, "2\n", ""); err == nil {
+		t.Error("an input that ends in the middle of the questions must be an error, not a loop")
 	}
 }
