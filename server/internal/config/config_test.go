@@ -101,3 +101,18 @@ func TestLoadReportsEveryProblemAtOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadHostDefaultsToAllInterfaces(t *testing.T) {
+	env := map[string]string{"LLM_API_KEY": "k", "ALLOWED_ORIGINS": "*"}
+	cfg, err := Load(func(key string) string { return env[key] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Host != "" {
+		t.Fatalf("Host = %q, want empty (all interfaces) so deployments keep working", cfg.Host)
+	}
+	env["HOST"] = " 127.0.0.1 "
+	if cfg, _ = Load(func(key string) string { return env[key] }); cfg.Host != "127.0.0.1" {
+		t.Fatalf("Host = %q, want 127.0.0.1", cfg.Host)
+	}
+}

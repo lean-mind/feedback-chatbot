@@ -149,3 +149,13 @@ func TestFreePortSkipsPortsHeldOnAllInterfaces(t *testing.T) {
 		t.Fatalf("FreePort returned the port %d held on all interfaces", start)
 	}
 }
+
+func TestServerEnvListensOnLoopbackOnlyUnlessAsked(t *testing.T) {
+	plan := Plan{ServerPort: 8081, DemoPort: 5181, Root: "/repo"}
+	if got := ServerEnv(plan, nil)["HOST"]; got != "127.0.0.1" {
+		t.Errorf("HOST = %q, want 127.0.0.1: the development token must not be reachable from the network", got)
+	}
+	if got := ServerEnv(plan, map[string]string{"HOST": "0.0.0.0"})["HOST"]; got != "0.0.0.0" {
+		t.Errorf("an explicit HOST must win, got %q", got)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -70,7 +71,7 @@ func run() error {
 	model := llm.New(cfg.Provider, cfg.APIKey, cfg.Model)
 	service := feedback.NewService(model, store, events, time.Now)
 	server := &http.Server{
-		Addr: ":" + cfg.Port,
+		Addr: net.JoinHostPort(cfg.Host, cfg.Port),
 		Handler: httpapi.NewHandler(service, httpapi.Options{
 			AllowedOrigins:          cfg.AllowedOrigins,
 			AdminToken:              cfg.AdminToken,

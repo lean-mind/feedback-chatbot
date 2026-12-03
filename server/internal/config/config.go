@@ -11,6 +11,8 @@ import (
 )
 
 type Config struct {
+	// Host is the address to listen on; empty means every interface (what a deployment needs).
+	Host     string
 	Port     string
 	Provider llm.Provider
 	APIKey   string
@@ -31,6 +33,7 @@ func Load(getenv func(string) string) (Config, error) {
 	model, modelErr := LoadModel(getenv)
 	problems := []error{modelErr}
 	cfg := Config{
+		Host:           strings.TrimSpace(getenv("HOST")),
 		Port:           withDefault(getenv("PORT"), "8080"),
 		Provider:       model.Provider,
 		APIKey:         model.APIKey,

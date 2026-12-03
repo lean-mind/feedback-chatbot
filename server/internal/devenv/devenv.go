@@ -105,6 +105,8 @@ func ServerEnv(plan Plan, user map[string]string) map[string]string {
 		}
 	}
 	setDefault("PORT", strconv.Itoa(plan.ServerPort))
+	// The development token is public: keep the server reachable from this machine only.
+	setDefault("HOST", "127.0.0.1")
 	demo := strconv.Itoa(plan.DemoPort)
 	setDefault("ALLOWED_ORIGINS", "http://127.0.0.1:"+demo+",http://localhost:"+demo)
 	setDefault("ADMIN_TOKEN", "dev-token")

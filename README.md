@@ -253,6 +253,7 @@ sola instancia. Después:
 | `DATA_DIR`                    | `/data`                                                    | Dónde se escriben `reports.jsonl` y `events.jsonl`. Monta aquí un volumen persistente. Si no se puede escribir, el servidor no arranca y lo dice. |
 | `WIDGET_DIR`                  | vacío (`/widget` en la imagen)                             | Sirve el bundle del widget bajo `/widget/`.                                                                                                       |
 | `PORT`                        | `8080`                                                     | Puerto de escucha.                                                                                                                                |
+| `HOST`                        | vacío (todas)                                              | Dirección de escucha. `npm run dev` la fija a `127.0.0.1`; en producción déjala vacía.                                                            |
 
 ### Proveedor del modelo
 
