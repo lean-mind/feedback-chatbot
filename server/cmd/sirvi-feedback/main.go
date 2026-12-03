@@ -9,12 +9,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/lean-mind/feedback-chatbot/server/internal/composition"
 	"github.com/lean-mind/feedback-chatbot/server/internal/config"
+	"github.com/lean-mind/feedback-chatbot/server/internal/dashboardjob"
 	"github.com/lean-mind/feedback-chatbot/server/internal/feedback"
 	"github.com/lean-mind/feedback-chatbot/server/internal/httpapi"
 	"github.com/lean-mind/feedback-chatbot/server/internal/llm"
@@ -66,6 +68,8 @@ func run() error {
 	}
 	model := llm.New(cfg.Provider, cfg.APIKey, cfg.Model)
 	service := feedback.NewService(model, stores.Reports, stores.Events, time.Now)
+	// The dashboard page lives in its own folder so it never mixes with the stores' files.
+	dashboard := dashboardjob.New(service, model, filepath.Join(cfg.DataDir, "dashboard"), time.Now)
 	server := &http.Server{
 		Addr: net.JoinHostPort(cfg.Host, cfg.Port),
 		Handler: httpapi.NewHandler(service, httpapi.Options{
@@ -75,6 +79,7 @@ func run() error {
 			EventRateLimitPerMinute: cfg.EventRateLimitPerMinute,
 			TrustProxy:              cfg.TrustProxy,
 			WidgetDir:               cfg.WidgetDir,
+			Dashboard:               dashboard,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

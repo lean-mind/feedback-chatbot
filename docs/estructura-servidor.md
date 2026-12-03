@@ -16,6 +16,7 @@ internal/composition/ elige y construye los adaptadores según la configuración
 internal/export/      exportación CSV de informes y eventos
 internal/insights/    cifras por curso y síntesis con el modelo (dominio del dashboard)
 internal/dashboard/   página HTML autocontenida del dashboard
+internal/dashboardjob/ refresca el dashboard en segundo plano a petición del administrador (POST /api/feedback/dashboard)
 cmd/synthesize/       genera insights.json y dashboard.html (go run ./cmd/synthesize)
 internal/httpapi/     adaptador HTTP: rutas, CORS, límite de peticiones, auth de administración, ficheros del widget
 internal/config/      variables de entorno

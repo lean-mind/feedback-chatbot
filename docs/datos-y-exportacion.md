@@ -98,6 +98,8 @@ npm run dashboard -- -data /ruta/a/data -out /ruta/salida
 
 En una terminal pregunta **dónde publicar la síntesis** (la página `dashboard.html` o Notion); con `-to`, o sin terminal (un script), no pregunta nada y escribe el `dashboard.html` de siempre. Ver [Publicar la síntesis en Notion](almacenamiento-y-notion.md#publicar-la-síntesis-en-notion).
 
+**En el servidor desplegado** no hace falta ejecutar nada en local: `POST /api/feedback/dashboard` genera el dashboard con la key que ya tiene el servidor y `GET /api/feedback/dashboard` lo descarga (ver [API](api.md)). Solo genera `dashboard.html`; Notion sigue publicándose con `npm run dashboard -- -to notion`.
+
 `npm run dashboard` (antes `synthesize`, que sigue valiendo) imprime la ruta del HTML y, en una terminal, lo abre en el navegador. Lee la clave del `.env` (la que guarda `npm run setup`) o de tu terminal y **se niega a
 ejecutarse sin una clave real**: la prosa del dashboard la tiene que escribir un modelo de verdad, nunca el modelo
 falso de desarrollo. Sin npm: `cd server && LLM_API_KEY=sk-... go run ./cmd/synthesize`.

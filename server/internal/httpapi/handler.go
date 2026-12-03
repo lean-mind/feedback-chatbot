@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -34,6 +35,18 @@ type Service interface {
 	Events(ctx context.Context, courseID string) ([]feedback.Event, error)
 }
 
+// Dashboard lets an operator refresh and download the synthesised dashboard. A refresh takes
+// minutes, so Start only begins it in the background and Status tells how it is going.
+type Dashboard interface {
+	// Start begins a refresh. It returns false, doing nothing, when one is already running.
+	Start() bool
+	// Status gives the state (none, running, ready, failed), when the current page was written
+	// and, when failed, a short code.
+	Status() (state string, generatedAt time.Time, failure string)
+	// Page returns the last dashboard.html; its error wraps fs.ErrNotExist when there is none.
+	Page() ([]byte, error)
+}
+
 type Options struct {
 	// AllowedOrigins lists the course sites that may call the chat. "*" allows any origin.
 	AllowedOrigins []string
@@ -47,6 +60,8 @@ type Options struct {
 	TrustProxy bool
 	// WidgetDir serves the built widget under /widget/. Empty disables it.
 	WidgetDir string
+	// Dashboard enables the admin dashboard routes. Nil leaves them out.
+	Dashboard Dashboard
 }
 
 type handler struct {
@@ -76,6 +91,11 @@ func NewHandler(service Service, options Options) http.Handler {
 	mux.HandleFunc("GET /api/feedback/events.csv", h.withAdmin(h.eventsCSV))
 	mux.HandleFunc("GET /api/feedback/reports", h.withAdmin(h.reports))
 	mux.HandleFunc("GET /api/feedback/reports.csv", h.withAdmin(h.reportsCSV))
+	if options.Dashboard != nil {
+		mux.HandleFunc("POST /api/feedback/dashboard", h.withAdmin(h.refreshDashboard))
+		mux.HandleFunc("GET /api/feedback/dashboard", h.withAdmin(h.dashboardPage))
+		mux.HandleFunc("GET /api/feedback/dashboard/status", h.withAdmin(h.dashboardStatus))
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
@@ -212,6 +232,42 @@ func (h *handler) withAdmin(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		next(w, r)
+	}
+}
+
+func (h *handler) refreshDashboard(w http.ResponseWriter, _ *http.Request) {
+	// Asking again during a run is not an error: it is the same run, so the answer is the same.
+	h.options.Dashboard.Start()
+	h.dashboardStatus(w, nil)
+}
+
+func (h *handler) dashboardStatus(w http.ResponseWriter, _ *http.Request) {
+	state, generatedAt, failure := h.options.Dashboard.Status()
+	status := map[string]string{"state": state}
+	if !generatedAt.IsZero() {
+		status["generatedAt"] = generatedAt.UTC().Format(time.RFC3339)
+	}
+	if failure != "" {
+		status["error"] = failure
+	}
+	code := http.StatusOK
+	if state == "running" {
+		code = http.StatusAccepted
+	}
+	writeJSON(w, code, status)
+}
+
+func (h *handler) dashboardPage(w http.ResponseWriter, _ *http.Request) {
+	page, err := h.options.Dashboard.Page()
+	switch {
+	case err == nil:
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(page)
+	case errors.Is(err, fs.ErrNotExist):
+		writeError(w, http.StatusNotFound, "no-dashboard")
+	default:
+		slog.Error("read dashboard failed", "error", err)
+		writeError(w, http.StatusInternalServerError, "internal")
 	}
 }
 
